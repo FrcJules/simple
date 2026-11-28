@@ -7,6 +7,24 @@
       "Bash(git diff*)",
       "Bash(git log*)"
     ],
-    "deny": ["Read(./.env)", "Read(./.env.*)", "Read(**/*.jks)", "Read(**/*.keystore)"]
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/cloud-setup.sh\"",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
   }
 }

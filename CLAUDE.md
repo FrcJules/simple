@@ -17,7 +17,8 @@ Application Android open source (Apache-2.0) pour personne âgée : écran d'acc
 ## Commandes
 - Android : `cd apps/launcher-android && gradle :app:lintDebug :app:lintRelease :app:testDebugUnitTest :app:assembleDebug`
 - Captures d'écran (JVM, Roborazzi) : ajouter `-Proborazzi.test.record=true` ; images dans `app/build/outputs/roborazzi/`, variante `store` = format Play.
-- Sur la machine de dev partagée, **ne pas compiler localement** (cela fait planter la VM) : pousser la branche, ouvrir la PR, et lire la CI (`gh pr checks`, `gh run download` pour les captures).
+- **Où compiler** : jamais sur la machine de dev partagée (cela fait planter la VM) ; dans une session Claude Code sur le web (`CLAUDE_CODE_REMOTE=true`), le hook `SessionStart` installe Gradle 9.6 et le SDK Android (`scripts/cloud-setup.sh`) et la commande Android ci-dessus fonctionne, un build à la fois ; pas d'émulateur dans le cloud. Dans tous les cas, la CI fait foi (`gh pr checks`, `gh run download` pour les captures).
+- **État du projet et ce qui reste à faire** : [`docs/etat-du-projet.md`](docs/etat-du-projet.md), à lire en début de session et à mettre à jour en fin de session.
 
 ## Conventions
 - Commits : Conventional Commits (`feat(launcher): …`, `fix(launcher): …`). Scopes : `launcher`, `docs`, `ci`.
