@@ -1,1 +1,6 @@
 * @FrcJules
+
+# Executed or trusted automatically by tools: reviewed explicitly.
+/.claude/ @FrcJules
+/scripts/ @FrcJules
+/.github/ @FrcJules

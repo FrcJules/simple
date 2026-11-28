@@ -17,7 +17,7 @@ Application Android open source (Apache-2.0) pour personne âgée : écran d'acc
 ## Commandes
 - Android : `cd apps/launcher-android && gradle :app:lintDebug :app:lintRelease :app:testDebugUnitTest :app:assembleDebug`
 - Captures d'écran (JVM, Roborazzi) : ajouter `-Proborazzi.test.record=true` ; images dans `app/build/outputs/roborazzi/`, variante `store` = format Play.
-- **Où compiler** : jamais sur la machine de dev partagée (cela fait planter la VM) ; dans une session Claude Code sur le web (`CLAUDE_CODE_REMOTE=true`), le hook `SessionStart` installe Gradle 9.6 et le SDK Android (`scripts/cloud-setup.sh`) et la commande Android ci-dessus fonctionne, un build à la fois ; pas d'émulateur dans le cloud. Dans tous les cas, la CI fait foi (`gh pr checks`, `gh run download` pour les captures).
+- **Où compiler** : jamais sur la machine de dev partagée (cela fait planter la VM) ; dans une session Claude Code sur le web (`CLAUDE_CODE_REMOTE=true`), le « Setup script » de l'environnement cloud (copie de `scripts/cloud-setup.sh`, configuré par le mainteneur sur claude.ai) installe Gradle 9.6 et le SDK Android, et la commande Android ci-dessus fonctionne, un build à la fois ; pas d'émulateur dans le cloud. Aucun hook de démarrage dans le dépôt : une branche ne doit pas pouvoir décider de ce qui s'exécute. Ne jamais ouvrir de session cloud sur la branche d'un fork. Dans tous les cas, la CI fait foi (`gh pr checks`, `gh run download` pour les captures).
 - **État du projet et ce qui reste à faire** : [`docs/etat-du-projet.md`](docs/etat-du-projet.md), à lire en début de session et à mettre à jour en fin de session.
 
 ## Conventions
@@ -42,7 +42,7 @@ L'apparence de l'accueil (thème, tuiles) vient d'un JSON validé : `docs/custom
 ## Agents (`.claude/agents`) et revue
 - Dév : `android-dev` (launcher), `ci-release` (`.github/`, versions, publication Play).
 - Revue (lecture seule) : `code-reviewer` (bugs, tests, règles), `senior-ux-reviewer` (accessibilité, compréhension par le senior), `ui-designer-reviewer` (cohérence visuelle, états), `privacy-reviewer` (données personnelles, minimisation), `security-reviewer` (surface d'attaque : composants Android, intents, SMS/MMS, dépendances, CI et publication).
-- Avant chaque PR : `code-reviewer` ; + `senior-ux-reviewer` et `ui-designer-reviewer` si l'UI change (leur fournir les captures d'écran) ; + `privacy-reviewer` si photos, appels, messages, contacts, réseau ou stockage sont touchés ; + `security-reviewer` si les SMS/MMS, la sécurité, le manifeste, les permissions, le stockage, les dépendances ou `.github/` changent. Corriger, re-pousser, CI verte sur le dernier commit avant fusion.
+- Avant chaque PR : `code-reviewer` ; + `senior-ux-reviewer` et `ui-designer-reviewer` si l'UI change (leur fournir les captures d'écran) ; + `privacy-reviewer` si photos, appels, messages, contacts, réseau ou stockage sont touchés ; + `security-reviewer` si les SMS/MMS, la sécurité, `.claude/`, `scripts/`, le manifeste, les permissions, le stockage, les dépendances ou `.github/` changent. Corriger, re-pousser, CI verte sur le dernier commit avant fusion.
 - Donner aux relecteurs le chemin d'un `git worktree` de la branche ; ne pas changer de branche dans le dépôt principal pendant qu'ils lisent.
 
 Commandes : `/check` (qualité complète), `/review` (relectures adaptées au diff), `/adr <titre>` (nouvel ADR).

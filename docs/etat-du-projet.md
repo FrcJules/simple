@@ -19,7 +19,7 @@
 - `MmsFileProvider` non exporté depuis v0.2.0 : à confirmer pendant l'essai MMS réel.
 
 ## Comment on travaille ici (leçons apprises)
-- **Ne pas compiler sur la machine de dev partagée** (LXC, disque presque plein, plusieurs sessions) : cela l'a fait planter. Compiler dans la CI ou dans une session **Claude Code sur le web** (le hook `SessionStart` y installe Gradle et le SDK Android : [`scripts/cloud-setup.sh`](../scripts/cloud-setup.sh)). Pas d'émulateur dans le cloud : les tests d'interface restent dans la CI.
+- **Ne pas compiler sur la machine de dev partagée** (LXC, disque presque plein, plusieurs sessions) : cela l'a fait planter. Compiler dans la CI ou dans une session **Claude Code sur le web**, dont l'environnement installe Gradle et le SDK Android ([`scripts/cloud-setup.sh`](../scripts/cloud-setup.sh), à copier dans le « Setup script » de l'environnement). Pas d'émulateur dans le cloud : les tests d'interface restent dans la CI.
 - Toute PR : relecteurs de `.claude/agents` selon `CLAUDE.md`, **tous** les checks verts (y compris CodeQL, pas seulement `ci-ok`) avant fusion ; ne supprimer une branche qu'une fois la PR vraiment fusionnée.
 - `main` est protégée (PR, `ci-ok`, CodeQL sans alerte grave) ; seuls les administrateurs créent des tags `v*`.
 - Publier : tag `vX.Y.Z` → le run *Release* attend l'approbation de l'environnement `release` → AAB signé → test interne Play → release GitHub avec l'AAB.
