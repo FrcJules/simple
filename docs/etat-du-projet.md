@@ -1,0 +1,27 @@
+# État du projet (pour reprendre le travail)
+
+*Mis à jour le 28 novembre 2026. À tenir à jour à la fin de chaque session de travail (humaine ou Claude).*
+
+## Où en est l'application
+- **v0.2.1** publiée sur la piste **test interne** de Google Play (v0.2.0 y est restée en brouillon). Simple est proposé comme **application SMS par défaut** ; l'application n'a **aucun accès à Internet** (vérifié en CI).
+- L'écran maison Raspberry Pi est **abandonné** (2026-11-28) : code retiré du dépôt, documents et ADR marqués caducs.
+- **Jamais essayé sur un vrai téléphone** : SMS, **MMS avec un vrai opérateur**, dictée, réponse WhatsApp ([real-phone-test.md](real-phone-test.md)). C'est la priorité avant toute promotion au-delà du test interne.
+
+## Ce qui attend le mainteneur (rien de cela ne peut être fait par Claude)
+1. Installer la version de test interne, faire l'essai réel (SMS, MMS, WhatsApp, dictée).
+2. Déplacer les 5 secrets de signature et Play dans l'environnement GitHub `release` ([release.md](release.md)).
+3. Play Console ([play-store/README.md](play-store/README.md)) : fiche et captures (prêtes dans `fastlane/`), classification, public cible, sécurité des données, **déclaration SMS + vidéo**, puis **test fermé 12 testeurs × 14 jours**, puis demande d'accès à la production.
+
+## Prochains chantiers techniques
+- Conversation : sur un téléphone 360×640 dp, l'écran ne montre qu'un message et demi (en-tête et boutons trop hauts) — voir la capture `22_conversation_small` (artefact CI `launcher-screenshots-jvm`).
+- Retours de la revue UI non traités : bouton secondaire commun bien contrasté (bordure du thème, pas le gris Material), bouton Retour toujours au même endroit, échelle de tailles de texte commune, couleur du badge dans le thème JSON.
+- Code famille : 4 chiffres minimum aujourd'hui, prévoir 6 et refuser les années de naissance ; calcul PBKDF2 hors du fil principal.
+- `MmsFileProvider` non exporté depuis v0.2.0 : à confirmer pendant l'essai MMS réel.
+
+## Comment on travaille ici (leçons apprises)
+- **Ne pas compiler sur la machine de dev partagée** (LXC, disque presque plein, plusieurs sessions) : cela l'a fait planter. Compiler dans la CI ou dans une session **Claude Code sur le web**, dont l'environnement installe Gradle et le SDK Android ([`scripts/cloud-setup.sh`](../scripts/cloud-setup.sh), à copier dans le « Setup script » de l'environnement). Pas d'émulateur dans le cloud : les tests d'interface restent dans la CI.
+- Toute PR : relecteurs de `.claude/agents` selon `CLAUDE.md`, **tous** les checks verts (y compris CodeQL, pas seulement `ci-ok`) avant fusion ; ne supprimer une branche qu'une fois la PR vraiment fusionnée.
+- `main` est protégée (PR, `ci-ok`, CodeQL sans alerte grave) ; seuls les administrateurs créent des tags `v*`.
+- Publier : tag `vX.Y.Z` → le run *Release* attend l'approbation de l'environnement `release` → AAB signé → test interne Play → release GitHub avec l'AAB.
+- Captures pour voir un changement d'interface sans téléphone : artefact CI `launcher-screenshots-jvm` (variantes `phone`, `small`, `font200`, `store` = format Play).
+- Dépôt public : jamais de secret, de chemin de clé ni de donnée personnelle dans un commit, une issue ou une PR ; les failles se signalent en privé.

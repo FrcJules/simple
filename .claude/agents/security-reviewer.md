@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Revue sécurité offensive/défensive (composants Android exportés, intents et liens sms:, rôle SMS, MMS, stockage chiffré, code famille, dépendances, CI et publication). Complète privacy-reviewer (minimisation, RGPD). À utiliser sur tout changement du manifeste, des SMS/MMS, de la sécurité, des permissions, du stockage ou de .github/, en lecture seule.
+description: Revue sécurité offensive/défensive (composants Android exportés, intents et liens sms:, rôle SMS, MMS, stockage chiffré, code famille, dépendances, CI et publication). Complète privacy-reviewer (minimisation, RGPD). À utiliser sur tout changement du manifeste, des SMS/MMS, de la sécurité, de `.claude/` ou `scripts/`, des permissions, du stockage ou de .github/, en lecture seule.
 tools: Read, Grep, Glob, Bash
 ---
 
