@@ -53,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -183,12 +184,13 @@ fun ConversationScreen(
     SimpleTheme {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(item.displayContact, Modifier.size(72.dp), initialSize = 36.sp)
-                Text(item.message.from, fontSize = 32.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                // Compact on purpose: the messages need the height (a 360 × 640 dp phone showed only one and a half).
+                Avatar(item.displayContact, Modifier.size(56.dp), initialSize = 28.sp)
+                Text(item.message.from, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             }
             // Newest at the bottom, anchored there: a new message never makes the list jump while someone reads further up.
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(messages.asReversed(), key = { it.id }) { Bubble(it, item.message.from, nowMs, onRetry, onImage) }
+                items(messages.asReversed(), key = { it.id }) { Bubble(it, nowMs, onRetry, onImage) }
             }
             if (notice != null) Text(notice, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             if (onOpenWhatsApp != null) {
@@ -227,9 +229,12 @@ fun ConversationScreen(
     }
 }
 
-/** One message. Direction is not carried by colour alone: ours sit on the right and are labelled "Vous". */
+/**
+ * One message. Direction is not carried by colour alone: ours sit on the right and are labelled "Vous"; theirs sit on the left,
+ * without repeating the name already shown at the top of the screen (one line less per message).
+ */
 @Composable
-private fun Bubble(m: StoredMessage, otherName: String, nowMs: Long, onRetry: (StoredMessage) -> Unit, onImage: (String) -> Unit) {
+private fun Bubble(m: StoredMessage, nowMs: Long, onRetry: (StoredMessage) -> Unit, onImage: (String) -> Unit) {
     var revealed by remember(m.id) { mutableStateOf(false) }
     val masked = m.sensitive && !revealed
     val receiving = m.mms && !m.outgoing && m.status == MessageStatus.SENDING // still downloading
@@ -237,11 +242,11 @@ private fun Bubble(m: StoredMessage, otherName: String, nowMs: Long, onRetry: (S
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.outgoing) Arrangement.End else Arrangement.Start) {
         Card(
-            modifier = Modifier.fillMaxWidth(0.82f).then(if (masked) Modifier.clickable(role = Role.Button) { revealed = true } else Modifier),
+            modifier = Modifier.fillMaxWidth(0.88f).then(if (masked) Modifier.clickable(role = Role.Button) { revealed = true } else Modifier),
             colors = CardDefaults.cardColors(containerColor = if (m.outgoing) colors.primaryContainer else colors.surfaceContainerHighest),
         ) {
             Column(Modifier.padding(12.dp)) {
-                Text(if (m.outgoing) stringResource(R.string.message_you_label) else otherName, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (m.outgoing) Text(stringResource(R.string.message_you_label), fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val body = when {
                     receiving -> stringResource(R.string.mms_receiving)
                     notArrived -> stringResource(R.string.mms_failed)
@@ -308,21 +313,25 @@ private fun StackedLabel(icon: androidx.compose.ui.graphics.vector.ImageVector, 
     }
 }
 
+/** Écouter / Répondre: tall, but 72 dp (still above the 64 dp minimum) on a short screen, where the messages need the room. */
+@Composable
+private fun pairButtonHeight() = if (LocalConfiguration.current.screenHeightDp < 640) 72.dp else 88.dp
+
 /** Two of these buttons share a row: narrow side padding leaves the label room to fit without breaking a word. */
 private val PAIR_BUTTON_PADDING = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
 
 @Composable
 private fun ListenButton(onClick: () -> Unit, main: Boolean, modifier: Modifier = Modifier) {
     val content: @Composable () -> Unit = { StackedLabel(Icons.Filled.VolumeUp, stringResource(R.string.message_listen)) }
-    if (main) Button(onClick = onClick, modifier = modifier.heightIn(min = 88.dp), contentPadding = PAIR_BUTTON_PADDING) { content() }
-    else OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 88.dp), contentPadding = PAIR_BUTTON_PADDING) { content() }
+    if (main) Button(onClick = onClick, modifier = modifier.heightIn(min = pairButtonHeight()), contentPadding = PAIR_BUTTON_PADDING) { content() }
+    else OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = pairButtonHeight()), contentPadding = PAIR_BUTTON_PADDING) { content() }
 }
 
 @Composable
 private fun ReplyButton(onClick: () -> Unit, main: Boolean, isNew: Boolean, modifier: Modifier = Modifier) {
     val content: @Composable () -> Unit = { StackedLabel(Icons.Filled.Mic, stringResource(if (isNew) R.string.message_dictate else R.string.message_reply)) }
-    if (main) Button(onClick = onClick, modifier = modifier.heightIn(min = 88.dp), contentPadding = PAIR_BUTTON_PADDING) { content() }
-    else OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 88.dp), contentPadding = PAIR_BUTTON_PADDING) { content() }
+    if (main) Button(onClick = onClick, modifier = modifier.heightIn(min = pairButtonHeight()), contentPadding = PAIR_BUTTON_PADDING) { content() }
+    else OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = pairButtonHeight()), contentPadding = PAIR_BUTTON_PADDING) { content() }
 }
 
 /**
