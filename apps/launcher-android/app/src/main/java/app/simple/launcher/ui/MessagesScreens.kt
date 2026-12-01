@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -55,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -186,7 +188,8 @@ fun ConversationScreen(
     SimpleTheme {
         // The height really left to this screen (not the device's, which may count the system bars): decides the action height.
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val actionHeight = if (maxHeight < SHORT_SCREEN) 72.dp else 88.dp
+            // Also with a large system font: the messages then need every line they can get.
+            val actionHeight = if (maxHeight < SHORT_SCREEN || LocalDensity.current.fontScale >= 1.5f) 72.dp else 88.dp
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Compact on purpose: the messages need the height (a 360 × 640 dp phone showed only one and a half).
@@ -194,7 +197,7 @@ fun ConversationScreen(
                     Text(item.message.from, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
                 }
                 // Newest at the bottom, anchored there: a new message never makes the list jump while someone reads further up.
-                LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom)) {
                     items(messages.asReversed(), key = { it.id }) { Bubble(it, item.message.from, nowMs, onRetry, onImage) }
                 }
                 if (notice != null) Text(notice, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -236,8 +239,8 @@ fun ConversationScreen(
 }
 
 /**
- * One message. Direction is not carried by colour alone: ours sit on the right and are labelled "Vous"; theirs sit on the left
- * with the sender's name on the time line ("Marie · il y a 40 minutes"), not on a line of its own (more messages fit).
+ * One message. Direction is not carried by colour alone: ours sit on the right, theirs on the left, and the author's name is
+ * written in bold on the time line of every bubble ("Marie · il y a 40 minutes", "Vous · il y a 5 minutes · Bien arrivé").
  * The whole bubble is one stop for TalkBack; its buttons and pictures stay separate.
  */
 @Composable
@@ -253,7 +256,6 @@ private fun Bubble(m: StoredMessage, otherName: String, nowMs: Long, onRetry: (S
             colors = CardDefaults.cardColors(containerColor = if (m.outgoing) colors.primaryContainer else colors.surfaceContainerHighest),
         ) {
             Column(Modifier.padding(12.dp)) {
-                if (m.outgoing) Text(stringResource(R.string.message_you_label), fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val body = when {
                     receiving -> stringResource(R.string.mms_receiving)
                     notArrived -> stringResource(R.string.mms_failed)
@@ -283,11 +285,16 @@ private fun Bubble(m: StoredMessage, otherName: String, nowMs: Long, onRetry: (S
                     }
                     if (total > 0) Text(stringResource(R.string.photo_tap_to_enlarge), fontSize = 24.sp)
                 }
-                Text(
-                    listOfNotNull(if (m.outgoing) null else otherName, agoText(m.receivedAtMs, nowMs), if (m.outgoing) statusText(m.status) else null).joinToString(" · "),
-                    fontSize = 24.sp,
-                    fontWeight = if (m.outgoing && m.status == MessageStatus.FAILED) FontWeight.Bold else FontWeight.Normal,
-                )
+                // Who, when, and (ours) how it went: the same place for both directions, the author in bold. Each part is a block of
+                // its own, so a line only ever breaks between them ("Non envoyé" is never split in two).
+                val failed = m.outgoing && m.status == MessageStatus.FAILED
+                // The "·" ends a block, so a wrapped line never starts with it.
+                val status = if (m.outgoing) statusText(m.status) else null
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text((if (m.outgoing) stringResource(R.string.message_you_label) else otherName) + " ·", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text(agoText(m.receivedAtMs, nowMs) + if (status != null) " ·" else "", fontSize = 24.sp)
+                    if (status != null) Text(status, fontSize = 24.sp, fontWeight = if (failed) FontWeight.Bold else FontWeight.Normal)
+                }
                 if ((m.outgoing && m.status == MessageStatus.FAILED) || notArrived) {
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { onRetry(m) }, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
