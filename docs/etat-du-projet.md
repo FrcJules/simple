@@ -13,7 +13,7 @@
 3. Play Console ([play-store/README.md](play-store/README.md)) : fiche et captures (prêtes dans `fastlane/`), classification, public cible, sécurité des données, **déclaration SMS + vidéo**, puis **test fermé 12 testeurs × 14 jours**, puis demande d'accès à la production.
 
 ## Prochains chantiers techniques
-- Conversation : sur un téléphone 360×640 dp, l'écran ne montre qu'un message et demi (en-tête et boutons trop hauts) — voir la capture `22_conversation_small` (artefact CI `launcher-screenshots-jvm`).
+- Conversation (fait le 2026-12-01, #155) : nom de l'expéditeur sur la ligne de l'heure, en-tête compact, boutons 72 dp quand la place manque ; reste à signaler qu'il y a des messages plus haut (flèche ou fondu) quand la liste défile.
 - Retours de la revue UI non traités : bouton secondaire commun bien contrasté (bordure du thème, pas le gris Material), bouton Retour toujours au même endroit, échelle de tailles de texte commune, couleur du badge dans le thème JSON.
 - Code famille : 4 chiffres minimum aujourd'hui, prévoir 6 et refuser les années de naissance ; calcul PBKDF2 hors du fil principal.
 - `MmsFileProvider` non exporté depuis v0.2.0 : à confirmer pendant l'essai MMS réel.

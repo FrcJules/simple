@@ -139,7 +139,10 @@ class MessagesScreensTest {
         rule.setContent { ConversationScreen(items[0], thread, now, canDictate = true, notice = null, onListen = {}, onReply = {}, onBack = {}) }
         rule.onNodeWithText("Bonjour papa").assertIsDisplayed()
         rule.onNodeWithText("Bonjour ma chérie").assertIsDisplayed()
-        rule.onNodeWithText("il y a 25 minutes · Reçu").assertIsDisplayed()
+        rule.onNodeWithText("il y a 25 minutes · Bien arrivé").assertIsDisplayed()
+        // The name is in the header once; on Marie's bubble it sits on the time line, never on a line of its own.
+        assertEquals(1, rule.onAllNodesWithText("Marie").fetchSemanticsNodes().size)
+        rule.onNodeWithText("Marie · il y a 30 minutes", substring = true).assertExists()
         rule.onNodeWithText("il y a 5 minutes · Non envoyé").assertIsDisplayed()
         rule.onNodeWithText("Réessayer").assertIsDisplayed()
         shot("25_conversation")

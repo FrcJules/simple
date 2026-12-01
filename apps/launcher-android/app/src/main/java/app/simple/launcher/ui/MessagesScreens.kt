@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -53,10 +54,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
@@ -64,6 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import java.io.File
@@ -182,59 +184,64 @@ fun ConversationScreen(
     onOpenWhatsApp: (() -> Unit)? = null,
 ) {
     SimpleTheme {
-        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Compact on purpose: the messages need the height (a 360 × 640 dp phone showed only one and a half).
-                Avatar(item.displayContact, Modifier.size(56.dp), initialSize = 28.sp)
-                Text(item.message.from, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            }
-            // Newest at the bottom, anchored there: a new message never makes the list jump while someone reads further up.
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(messages.asReversed(), key = { it.id }) { Bubble(it, nowMs, onRetry, onImage) }
-            }
-            if (notice != null) Text(notice, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            if (onOpenWhatsApp != null) {
-                // The WhatsApp notification (our only way in) is gone: say so, and offer the one thing that works.
-                Text(stringResource(R.string.whatsapp_open_hint), fontSize = 24.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                // The only action that works here: a filled button, with an "opens another app" icon (not an SMS icon).
-                Button(onClick = onOpenWhatsApp, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.whatsapp_open), fontSize = 24.sp)
+        // The height really left to this screen (not the device's, which may count the system bars): decides the action height.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val actionHeight = if (maxHeight < SHORT_SCREEN) 72.dp else 88.dp
+            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Compact on purpose: the messages need the height (a 360 × 640 dp phone showed only one and a half).
+                    Avatar(item.displayContact, Modifier.size(56.dp), initialSize = 28.sp)
+                    Text(item.message.from, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
                 }
-            }
-            val canListen = messages.any { !it.outgoing && !it.sensitive && it.text.isNotBlank() } // a picture alone has nothing to read
-            val canWrite = item.canReply && canDictate
-            var heard by remember { mutableStateOf(false) }
-            // Fixed places (Écouter left, Répondre right); only the emphasis moves: listen first while something new waits.
-            val listenIsMain = canListen && !heard && (item.unread > 0 || !canWrite)
-            if (item.canReply && !canDictate) {
-                Text(stringResource(R.string.dictate_unavailable), fontSize = 24.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            }
-            if (canListen || canWrite) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    if (canListen) ListenButton({ heard = true; onListen() }, main = listenIsMain, modifier = Modifier.weight(1f))
-                    if (canWrite) ReplyButton(onReply, main = !listenIsMain, isNew = messages.isEmpty(), modifier = Modifier.weight(1f))
+                // Newest at the bottom, anchored there: a new message never makes the list jump while someone reads further up.
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(messages.asReversed(), key = { it.id }) { Bubble(it, item.message.from, nowMs, onRetry, onImage) }
                 }
-            }
-            if (onSendPhoto != null) {
-                OutlinedButton(onClick = onSendPhoto, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                    Icon(Icons.Filled.PhotoCamera, contentDescription = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.photo_send), fontSize = 24.sp)
+                if (notice != null) Text(notice, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                if (onOpenWhatsApp != null) {
+                    // The WhatsApp notification (our only way in) is gone: say so, and offer the one thing that works.
+                    Text(stringResource(R.string.whatsapp_open_hint), fontSize = 24.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    // The only action that works here: a filled button, with an "opens another app" icon (not an SMS icon).
+                    Button(onClick = onOpenWhatsApp, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.whatsapp_open), fontSize = 24.sp)
+                    }
                 }
+                val canListen = messages.any { !it.outgoing && !it.sensitive && it.text.isNotBlank() } // a picture alone has nothing to read
+                val canWrite = item.canReply && canDictate
+                var heard by remember { mutableStateOf(false) }
+                // Fixed places (Écouter left, Répondre right); only the emphasis moves: listen first while something new waits.
+                val listenIsMain = canListen && !heard && (item.unread > 0 || !canWrite)
+                if (item.canReply && !canDictate) {
+                    Text(stringResource(R.string.dictate_unavailable), fontSize = 24.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                }
+                if (canListen || canWrite) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        if (canListen) ListenButton({ heard = true; onListen() }, main = listenIsMain, height = actionHeight, modifier = Modifier.weight(1f))
+                        if (canWrite) ReplyButton(onReply, main = !listenIsMain, isNew = messages.isEmpty(), height = actionHeight, modifier = Modifier.weight(1f))
+                    }
+                }
+                if (onSendPhoto != null) {
+                    OutlinedButton(onClick = onSendPhoto, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+                        Icon(Icons.Filled.PhotoCamera, contentDescription = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.photo_send), fontSize = 24.sp)
+                    }
+                }
+                BackButton(onBack)
             }
-            BackButton(onBack)
         }
     }
 }
 
 /**
- * One message. Direction is not carried by colour alone: ours sit on the right and are labelled "Vous"; theirs sit on the left,
- * without repeating the name already shown at the top of the screen (one line less per message).
+ * One message. Direction is not carried by colour alone: ours sit on the right and are labelled "Vous"; theirs sit on the left
+ * with the sender's name on the time line ("Marie · il y a 40 minutes"), not on a line of its own (more messages fit).
+ * The whole bubble is one stop for TalkBack; its buttons and pictures stay separate.
  */
 @Composable
-private fun Bubble(m: StoredMessage, nowMs: Long, onRetry: (StoredMessage) -> Unit, onImage: (String) -> Unit) {
+private fun Bubble(m: StoredMessage, otherName: String, nowMs: Long, onRetry: (StoredMessage) -> Unit, onImage: (String) -> Unit) {
     var revealed by remember(m.id) { mutableStateOf(false) }
     val masked = m.sensitive && !revealed
     val receiving = m.mms && !m.outgoing && m.status == MessageStatus.SENDING // still downloading
@@ -242,7 +249,7 @@ private fun Bubble(m: StoredMessage, nowMs: Long, onRetry: (StoredMessage) -> Un
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.outgoing) Arrangement.End else Arrangement.Start) {
         Card(
-            modifier = Modifier.fillMaxWidth(0.88f).then(if (masked) Modifier.clickable(role = Role.Button) { revealed = true } else Modifier),
+            modifier = Modifier.fillMaxWidth(0.88f).semantics(mergeDescendants = true) {}.then(if (masked) Modifier.clickable(role = Role.Button) { revealed = true } else Modifier),
             colors = CardDefaults.cardColors(containerColor = if (m.outgoing) colors.primaryContainer else colors.surfaceContainerHighest),
         ) {
             Column(Modifier.padding(12.dp)) {
@@ -277,7 +284,7 @@ private fun Bubble(m: StoredMessage, nowMs: Long, onRetry: (StoredMessage) -> Un
                     if (total > 0) Text(stringResource(R.string.photo_tap_to_enlarge), fontSize = 24.sp)
                 }
                 Text(
-                    listOfNotNull(agoText(m.receivedAtMs, nowMs), if (m.outgoing) statusText(m.status) else null).joinToString(" · "),
+                    listOfNotNull(if (m.outgoing) null else otherName, agoText(m.receivedAtMs, nowMs), if (m.outgoing) statusText(m.status) else null).joinToString(" · "),
                     fontSize = 24.sp,
                     fontWeight = if (m.outgoing && m.status == MessageStatus.FAILED) FontWeight.Bold else FontWeight.Normal,
                 )
@@ -313,25 +320,24 @@ private fun StackedLabel(icon: androidx.compose.ui.graphics.vector.ImageVector, 
     }
 }
 
-/** Écouter / Répondre: tall, but 72 dp (still above the 64 dp minimum) on a short screen, where the messages need the room. */
-@Composable
-private fun pairButtonHeight() = if (LocalConfiguration.current.screenHeightDp < 640) 72.dp else 88.dp
+/** Below this height left to the conversation, Écouter / Répondre are 72 dp (still above the 64 dp minimum) instead of 88 dp. */
+private val SHORT_SCREEN = 700.dp
 
 /** Two of these buttons share a row: narrow side padding leaves the label room to fit without breaking a word. */
 private val PAIR_BUTTON_PADDING = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
 
 @Composable
-private fun ListenButton(onClick: () -> Unit, main: Boolean, modifier: Modifier = Modifier) {
+private fun ListenButton(onClick: () -> Unit, main: Boolean, height: Dp, modifier: Modifier = Modifier) {
     val content: @Composable () -> Unit = { StackedLabel(Icons.Filled.VolumeUp, stringResource(R.string.message_listen)) }
-    if (main) Button(onClick = onClick, modifier = modifier.heightIn(min = pairButtonHeight()), contentPadding = PAIR_BUTTON_PADDING) { content() }
-    else OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = pairButtonHeight()), contentPadding = PAIR_BUTTON_PADDING) { content() }
+    if (main) Button(onClick = onClick, modifier = modifier.heightIn(min = height), contentPadding = PAIR_BUTTON_PADDING) { content() }
+    else OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = height), contentPadding = PAIR_BUTTON_PADDING) { content() }
 }
 
 @Composable
-private fun ReplyButton(onClick: () -> Unit, main: Boolean, isNew: Boolean, modifier: Modifier = Modifier) {
+private fun ReplyButton(onClick: () -> Unit, main: Boolean, isNew: Boolean, height: Dp, modifier: Modifier = Modifier) {
     val content: @Composable () -> Unit = { StackedLabel(Icons.Filled.Mic, stringResource(if (isNew) R.string.message_dictate else R.string.message_reply)) }
-    if (main) Button(onClick = onClick, modifier = modifier.heightIn(min = pairButtonHeight()), contentPadding = PAIR_BUTTON_PADDING) { content() }
-    else OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = pairButtonHeight()), contentPadding = PAIR_BUTTON_PADDING) { content() }
+    if (main) Button(onClick = onClick, modifier = modifier.heightIn(min = height), contentPadding = PAIR_BUTTON_PADDING) { content() }
+    else OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = height), contentPadding = PAIR_BUTTON_PADDING) { content() }
 }
 
 /**
