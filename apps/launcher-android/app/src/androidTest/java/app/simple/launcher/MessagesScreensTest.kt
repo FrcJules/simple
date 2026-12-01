@@ -139,8 +139,12 @@ class MessagesScreensTest {
         rule.setContent { ConversationScreen(items[0], thread, now, canDictate = true, notice = null, onListen = {}, onReply = {}, onBack = {}) }
         rule.onNodeWithText("Bonjour papa").assertIsDisplayed()
         rule.onNodeWithText("Bonjour ma chérie").assertIsDisplayed()
-        rule.onNodeWithText("il y a 25 minutes · Reçu").assertIsDisplayed()
-        rule.onNodeWithText("il y a 5 minutes · Non envoyé").assertIsDisplayed()
+        // Every bubble says who wrote it, on its time line: the header and Marie's bubble; "Vous" on each of ours.
+        rule.onNodeWithText("Marie ·").assertIsDisplayed()
+        assertEquals(2, rule.onAllNodesWithText("Vous ·").fetchSemanticsNodes().size)
+        rule.onNodeWithText("il y a 25 minutes ·").assertIsDisplayed()
+        rule.onNodeWithText("Bien arrivé").assertIsDisplayed()
+        rule.onNodeWithText("Non envoyé").assertIsDisplayed()
         rule.onNodeWithText("Réessayer").assertIsDisplayed()
         shot("25_conversation")
     }

@@ -205,7 +205,7 @@
     <string name="importing">Je copie vos anciens messages. Rien n\'est effacé.</string>
     <string name="status_sending">Envoi en cours…</string>
     <string name="status_sent">Envoyé</string>
-    <string name="status_delivered">Reçu</string>
+    <string name="status_delivered">Bien arrivé</string>
     <string name="status_failed">Non envoyé</string>
     <string name="reply_hint_direct">Le message sera envoyé tout de suite.</string>
     <string name="reply_send_direct">Envoyer</string>

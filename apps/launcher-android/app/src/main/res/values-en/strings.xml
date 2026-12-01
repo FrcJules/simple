@@ -205,7 +205,7 @@
     <string name="importing">I am copying your old messages. Nothing is erased.</string>
     <string name="status_sending">Sending…</string>
     <string name="status_sent">Sent</string>
-    <string name="status_delivered">Received</string>
+    <string name="status_delivered">Delivered</string>
     <string name="status_failed">Not sent</string>
     <string name="reply_hint_direct">The message will be sent right away.</string>
     <string name="reply_send_direct">Send</string>
