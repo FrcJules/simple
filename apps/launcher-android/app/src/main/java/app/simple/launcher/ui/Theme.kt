@@ -32,6 +32,9 @@ private fun ThemeConfig.toColorScheme() = lightColorScheme(
     surface = Color(background),
     onSurface = Color(text),
     surfaceContainerHighest = Color(tile),
+    // Outlines (cards, fields) in the text colour of the theme, like SecondaryButton: never Material's fixed grey.
+    outline = Color(text),
+    outlineVariant = Color(text),
 )
 
 /**

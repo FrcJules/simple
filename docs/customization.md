@@ -46,7 +46,7 @@ Dans « Réglages famille », la section **Cases de l'accueil** permet de **mont
 
 ## Garde-fous pour les seniors
 Un mauvais fichier ne doit jamais rendre le téléphone illisible, donc il est **refusé** (pas corrigé en silence) si :
-- le contraste (WCAG) est inférieur à **4,5:1** entre `text` et `background`, `tile` ou `accent`, ou entre `onPrimary` et `primary` (visez 7:1, comme la palette par défaut) ;
+- le contraste (WCAG) est inférieur à **4,5:1** entre `text` et `background`, `tile` ou `accent`, ou entre `onPrimary` et `primary` (visez 7:1, comme la palette par défaut), ou inférieur à **3:1** entre `primary` et `background` ou `tile` (le bouton principal doit se détacher du fond) ;
 - le texte serait plus petit que par défaut ;
 - le fichier dépasse 20 000 caractères ou contient une action inconnue.
 

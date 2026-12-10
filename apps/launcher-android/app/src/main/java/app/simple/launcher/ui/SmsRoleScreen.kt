@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,7 +37,7 @@ fun SmsRoleScreen(onContinue: () -> Unit, onLater: () -> Unit) {
             Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                 Text(stringResource(R.string.sms_role_continue), fontSize = 28.sp)
             }
-            OutlinedButton(onClick = onLater, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+            SecondaryButton(onClick = onLater, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                 Text(stringResource(R.string.sms_role_later), fontSize = 28.sp)
             }
         }

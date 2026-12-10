@@ -54,6 +54,15 @@ class UiConfigParserTest {
     }
 
     @Test
+    fun theMainButtonMustStandOutFromADarkBackground() {
+        // Readable text everywhere, but a dark blue button on black: the outlined secondary buttons would look more important.
+        val dark = """"background":"#000000","text":"#FFFFFF","tile":"#202020","accent":"#303030""""
+        assertTrue(error("""{"schemaVersion":1,"theme":{$dark,"primary":"#0B3D91","onPrimary":"#FFFFFF"}}""").contains("\"primary\" et \"background\""))
+        // The same dark theme with a light main colour is fine.
+        assertEquals(0xFFFFD54F.toInt(), ok("""{"schemaVersion":1,"theme":{$dark,"primary":"#FFD54F","onPrimary":"#000000"}}""").theme.primary)
+    }
+
+    @Test
     fun fontScaleCannotShrinkTextOrBeHuge() {
         assertTrue(error("""{"schemaVersion":1,"theme":{"fontScale":0.8}}""").contains("fontScale"))
         assertTrue(error("""{"schemaVersion":1,"theme":{"fontScale":3}}""").contains("fontScale"))

@@ -20,7 +20,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -113,7 +112,7 @@ fun SetupChecklist(
         StepRow(stringResource(R.string.step_messages), messagesDone, stringResource(R.string.step_messages_action), stringResource(R.string.step_messages_help), onMessages)
         if (!(homeDone && contactsDone && messagesDone && codeDone != false)) {
             Text(stringResource(R.string.step_refused_help), fontSize = 15.sp)
-            OutlinedButton(onClick = onAppSettings, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            SecondaryButton(onClick = onAppSettings, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.step_open_app_settings), fontSize = 16.sp)
             }
         }
