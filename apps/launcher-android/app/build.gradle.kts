@@ -84,7 +84,7 @@ dependencies {
     // Screenshot tests on the JVM (Roborazzi, Apache-2.0): every screen rendered without an emulator, see docs/testing.md.
     testImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.79.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.81.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.79.0")
     testImplementation("androidx.test:core:1.7.0")
 }
