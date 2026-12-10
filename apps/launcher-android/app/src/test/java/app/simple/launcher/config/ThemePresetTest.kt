@@ -30,8 +30,8 @@ class ThemePresetTest {
     }
 
     @Test
-    fun defaultIsBrickAndMatchesTheBundledFile() {
-        assertEquals(ThemePreset.BRICK.theme, ThemeConfig.Default)
+    fun defaultIsChestnutAndMatchesTheBundledFile() {
+        assertEquals(ThemePreset.CHESTNUT.theme, ThemeConfig.Default)
         val bundled = java.io.File("src/main/assets/ui-config.default.json").readText()
         val parsed = UiConfigParser.parse(bundled) as ParseResult.Ok
         assertEquals(ThemeConfig.Default, parsed.config.theme)

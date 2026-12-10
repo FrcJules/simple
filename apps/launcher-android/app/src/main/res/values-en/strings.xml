@@ -115,12 +115,12 @@
     <string name="setup_colors_title">Colours</string>
     <string name="setup_colors_chosen">Chosen</string>
     <string name="setup_colors_custom">Custom colours (imported file)</string>
-    <string name="setup_colors_ok">Colours changed. They apply to the home screen.</string>
+    <string name="setup_colors_ok">Colours changed.</string>
     <string name="setup_colors_error">The colours could not be changed. Try again.</string>
-    <string name="theme_brick_hint">Default</string>
+    <string name="theme_chestnut_hint">Default</string>
     <string name="theme_high_contrast_hint">For low vision</string>
     <string name="theme_soft_dark_hint">Less glare in the evening</string>
-    <string name="theme_brick">Brick</string>
+    <string name="theme_chestnut">Chestnut</string>
     <string name="theme_night_blue">Night blue</string>
     <string name="theme_fir">Fir green</string>
     <string name="theme_high_contrast">Maximum contrast</string>

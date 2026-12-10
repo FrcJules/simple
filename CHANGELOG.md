@@ -3,10 +3,10 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage [Se
 
 ## [Non publié]
 ### Ajouté
-- **Identité visuelle** : nouveau logo (quatre grandes cases, l'accueil lui-même), palette « Brique » par défaut, police **Atkinson Hyperlegible** (conçue pour les personnes malvoyantes), titre du Store « Simple : téléphone facile ».
-- Réglages famille → **Couleurs** : cinq palettes prêtes (Brique, Bleu nuit, Sapin, Contraste maximal, Sombre doux), sans fichier JSON.
+- **Identité visuelle** : nouveau logo (quatre grandes cases, l'accueil lui-même), palette « Châtaigne » (brun chaud) par défaut, police **Atkinson Hyperlegible** (conçue pour les personnes malvoyantes), titre du Store « Simple : téléphone facile ».
+- Réglages famille → **Couleurs** : cinq palettes prêtes (Châtaigne, Bleu nuit, Sapin, Contraste maximal, Sombre doux), sans fichier JSON.
 ### Modifié
-- Les contrastes d'un nouveau fichier d'apparence sont aussi vérifiés pour une vue daltonienne (protanopie, deutéranopie, tritanopie) ; un fichier déjà importé reste utilisé. Dans un fichier partiel, les couleurs manquantes sont celles de la palette Brique.
+- Les contrastes d'un nouveau fichier d'apparence sont aussi vérifiés pour une vue daltonienne (protanopie, deutéranopie, tritanopie) ; un fichier déjà importé reste utilisé. Dans un fichier partiel, les couleurs manquantes sont celles de la palette Châtaigne.
 - Cases de l'accueil entourées d'un trait couleur du texte, pour voir où chacune commence ; icône de notification redessinée pour rester lisible.
 
 ## [0.2.2] - 2026-12-10

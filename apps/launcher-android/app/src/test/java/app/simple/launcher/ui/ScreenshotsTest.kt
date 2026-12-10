@@ -151,7 +151,7 @@ class ScreenshotsTest {
     @Test fun themePresets() = shoot("52_theme_presets") {
         SimpleTheme {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                ThemePresetPicker(selected = ThemePreset.BRICK, onSelect = {})
+                ThemePresetPicker(selected = ThemePreset.CHESTNUT, onSelect = {})
             }
         }
     }
