@@ -46,7 +46,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -110,7 +109,7 @@ fun MessagesScreen(
                     items(items, key = { it.message.id }) { MessageRow(it, nowMs, onOpen) }
                 }
             }
-            OutlinedButton(onClick = onWrite, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+            SecondaryButton(onClick = onWrite, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                 Icon(Icons.Filled.Sms, contentDescription = null)
                 Spacer(Modifier.width(12.dp))
                 Text(stringResource(R.string.messages_write), fontSize = 24.sp)
@@ -226,7 +225,7 @@ fun ConversationScreen(
                     }
                 }
                 if (onSendPhoto != null) {
-                    OutlinedButton(onClick = onSendPhoto, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+                    SecondaryButton(onClick = onSendPhoto, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                         Icon(Icons.Filled.PhotoCamera, contentDescription = null)
                         Spacer(Modifier.width(12.dp))
                         Text(stringResource(R.string.photo_send), fontSize = 24.sp)
@@ -337,14 +336,14 @@ private val PAIR_BUTTON_PADDING = PaddingValues(horizontal = 8.dp, vertical = 8.
 private fun ListenButton(onClick: () -> Unit, main: Boolean, height: Dp, modifier: Modifier = Modifier) {
     val content: @Composable () -> Unit = { StackedLabel(Icons.Filled.VolumeUp, stringResource(R.string.message_listen)) }
     if (main) Button(onClick = onClick, modifier = modifier.heightIn(min = height), contentPadding = PAIR_BUTTON_PADDING) { content() }
-    else OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = height), contentPadding = PAIR_BUTTON_PADDING) { content() }
+    else SecondaryButton(onClick = onClick, modifier = modifier.heightIn(min = height), contentPadding = PAIR_BUTTON_PADDING) { content() }
 }
 
 @Composable
 private fun ReplyButton(onClick: () -> Unit, main: Boolean, isNew: Boolean, height: Dp, modifier: Modifier = Modifier) {
     val content: @Composable () -> Unit = { StackedLabel(Icons.Filled.Mic, stringResource(if (isNew) R.string.message_dictate else R.string.message_reply)) }
     if (main) Button(onClick = onClick, modifier = modifier.heightIn(min = height), contentPadding = PAIR_BUTTON_PADDING) { content() }
-    else OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = height), contentPadding = PAIR_BUTTON_PADDING) { content() }
+    else SecondaryButton(onClick = onClick, modifier = modifier.heightIn(min = height), contentPadding = PAIR_BUTTON_PADDING) { content() }
 }
 
 /**
@@ -389,12 +388,12 @@ fun ReplyConfirmScreen(
                         Text(stringResource(R.string.whatsapp_open), fontSize = 28.sp)
                     }
                 }
-                OutlinedButton(onClick = onListen, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+                SecondaryButton(onClick = onListen, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                     Icon(Icons.Filled.VolumeUp, contentDescription = null)
                     Spacer(Modifier.width(12.dp))
                     Text(stringResource(R.string.reply_listen), fontSize = 28.sp)
                 }
-                OutlinedButton(onClick = onRedo, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+                SecondaryButton(onClick = onRedo, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                     Icon(Icons.Filled.Mic, contentDescription = null)
                     Spacer(Modifier.width(12.dp))
                     Text(stringResource(R.string.reply_redo), fontSize = 28.sp)
@@ -405,7 +404,7 @@ fun ReplyConfirmScreen(
                 Spacer(Modifier.width(12.dp))
                 Text(stringResource(if (whatsapp) R.string.reply_send_whatsapp else if (directSend) R.string.reply_send_direct else R.string.reply_send), fontSize = 28.sp)
             }
-            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+            SecondaryButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                 Icon(Icons.Filled.Close, contentDescription = null)
                 Spacer(Modifier.width(12.dp))
                 Text(stringResource(R.string.reply_cancel), fontSize = 28.sp)

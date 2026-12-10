@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -78,7 +77,7 @@ fun PhotoChoiceScreen(
                         Text(stringResource(R.string.photo_take), fontSize = 28.sp)
                     }
                 }
-                OutlinedButton(onClick = onPick, modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp)) {
+                SecondaryButton(onClick = onPick, modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp)) {
                     Icon(Icons.Filled.PhotoLibrary, contentDescription = null)
                     Spacer(Modifier.width(12.dp))
                     Text(stringResource(R.string.photo_choose), fontSize = 28.sp)
@@ -126,7 +125,7 @@ fun PhotoConfirmScreen(
                 Spacer(Modifier.width(12.dp))
                 Text(stringResource(if (sending) R.string.photo_sending else R.string.reply_send_direct), fontSize = 28.sp)
             }
-            OutlinedButton(onClick = onNotThisOne, enabled = !sending, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+            SecondaryButton(onClick = onNotThisOne, enabled = !sending, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                 Icon(Icons.Filled.Close, contentDescription = null)
                 Spacer(Modifier.width(12.dp))
                 Text(stringResource(R.string.photo_other), fontSize = 24.sp)

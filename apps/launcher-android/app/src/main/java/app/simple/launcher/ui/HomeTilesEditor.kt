@@ -17,7 +17,6 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -92,7 +91,7 @@ fun HomeTilesEditor(
         } else {
             Text(stringResource(R.string.tiles_add_title), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             TileEditing.missingBuiltIns(tiles).forEach { action ->
-                OutlinedButton(onClick = { onChange(TileEditing.addBuiltIn(tiles, action)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                SecondaryButton(onClick = { onChange(TileEditing.addBuiltIn(tiles, action)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Icon(Icons.Filled.Add, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.tiles_add_named, stringResource(action.defaultLabel)), fontSize = 18.sp)
@@ -134,7 +133,7 @@ private fun AppPicker(loadApps: () -> List<AppEntry>, appInfo: (String) -> AppIn
     if (shown.size == 60) Text(stringResource(R.string.tiles_type_more), fontSize = 18.sp)
     shown.forEach { entry ->
         val picture = appInfo(entry.packageName)?.icon
-        OutlinedButton(onClick = { onPick(entry.packageName) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        SecondaryButton(onClick = { onPick(entry.packageName) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             if (picture != null) Image(picture, contentDescription = null, modifier = Modifier.size(40.dp))
             Spacer(Modifier.width(12.dp))
             Text(entry.label, fontSize = 18.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -154,13 +153,13 @@ private fun ConfirmRemove(label: String, confirm: String, enabled: Boolean, modi
     }
     val click = { if (armed) { armed = false; onConfirmed() } else armed = true }
     if (armed) Button(onClick = click, enabled = enabled, modifier = modifier.heightIn(min = 52.dp)) { Text(confirm, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
-    else OutlinedButton(onClick = click, enabled = enabled, modifier = modifier.heightIn(min = 52.dp)) { Text(label, fontSize = 18.sp) }
+    else SecondaryButton(onClick = click, enabled = enabled, modifier = modifier.heightIn(min = 52.dp)) { Text(label, fontSize = 18.sp) }
 }
 
 /** Up / down with words: "Avant" and "Après" say which way, a greyed arrow alone says nothing. */
 @Composable
 private fun MoveKey(icon: androidx.compose.ui.graphics.vector.ImageVector, word: String, spoken: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 52.dp).semantics { contentDescription = spoken }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) {
+    SecondaryButton(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 52.dp).semantics { contentDescription = spoken }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
         Text(word, fontSize = 18.sp, maxLines = 1)
     }

@@ -14,7 +14,7 @@
 
 ## Prochains chantiers techniques
 - Conversation (fait le 2026-12-01, #155) : nom de l'expéditeur sur la ligne de l'heure, en-tête compact, boutons 72 dp quand la place manque ; reste à signaler qu'il y a des messages plus haut (flèche ou fondu) quand la liste défile.
-- Retours de la revue UI non traités : bouton secondaire commun bien contrasté (bordure du thème, pas le gris Material), bouton Retour toujours au même endroit, échelle de tailles de texte commune, couleur du badge dans le thème JSON.
+- Revue UI (fait le 2026-12-10) : bouton secondaire commun `SecondaryButton` (bordure épaisse couleur du texte du thème), échelle `SimpleType`, bouton Retour / Annuler toujours en bas, pastille aux couleurs du thème. Reste : passer les tailles écrites en dur restantes sur `SimpleType` au fil des modifications.
 - Code famille : 4 chiffres minimum aujourd'hui, prévoir 6 et refuser les années de naissance ; calcul PBKDF2 hors du fil principal.
 - `MmsFileProvider` non exporté depuis v0.2.0 : à confirmer pendant l'essai MMS réel.
 

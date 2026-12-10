@@ -48,7 +48,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -106,7 +105,7 @@ fun PersonPicker(
                     TabButton(stringResource(R.string.call_tab_favorites), tab == PickTab.FAVORITES, Modifier.weight(1f)) { chosenTab = PickTab.FAVORITES }
                     TabButton(stringResource(R.string.call_tab_all), tab == PickTab.ALL, Modifier.weight(1f)) { chosenTab = PickTab.ALL }
                 }
-                OutlinedButton(onClick = { searching = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+                SecondaryButton(onClick = { searching = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                     Icon(Icons.Filled.Search, contentDescription = null)
                     Spacer(Modifier.width(12.dp))
                     Text(stringResource(R.string.call_search), fontSize = 28.sp)
@@ -161,7 +160,7 @@ fun CallScreen(favorites: List<Contact>, all: List<Contact>, onBack: () -> Unit,
                             Spacer(Modifier.width(12.dp))
                             Text(stringResource(R.string.call_yes), fontSize = 28.sp)
                         }
-                        OutlinedButton(onClick = { selected = null }, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+                        SecondaryButton(onClick = { selected = null }, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                             Icon(Icons.Filled.Close, contentDescription = null)
                             Spacer(Modifier.width(12.dp))
                             Text(stringResource(R.string.call_no), fontSize = 28.sp)
@@ -187,7 +186,7 @@ private fun TabButton(label: String, selected: Boolean, modifier: Modifier, onCl
     // Narrow side padding: on a small screen or with a large font, the label needs the room more than the margins do.
     val padding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
     if (selected) Button(onClick, tabModifier, contentPadding = padding) { content() }
-    else OutlinedButton(onClick, tabModifier, contentPadding = padding) { content() }
+    else SecondaryButton(onClick, tabModifier, contentPadding = padding) { content() }
 }
 
 private const val SEARCH_KEY_COLUMNS = 6
@@ -210,7 +209,7 @@ private fun SearchPanel(all: List<Contact>, allLoaded: Boolean, query: String, o
         val closeText = stringResource(R.string.call_search_close)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             // The arrow is the usual "back"; it leaves the search and keeps nothing.
-            OutlinedButton(
+            SecondaryButton(
                 onClick = onClose,
                 modifier = Modifier.size(64.dp).semantics { contentDescription = closeText },
                 contentPadding = PaddingValues(0.dp),
@@ -275,7 +274,7 @@ private fun EditKey(icon: androidx.compose.ui.graphics.vector.ImageVector, name:
     if (filled) {
         Button(onClick = onClick, modifier = modifier, contentPadding = PaddingValues(0.dp)) { Icon(icon, contentDescription = null, modifier = Modifier.size(32.dp)) }
     } else {
-        OutlinedButton(onClick = onClick, modifier = modifier, contentPadding = PaddingValues(0.dp)) { Icon(icon, contentDescription = null, modifier = Modifier.size(32.dp)) }
+        SecondaryButton(onClick = onClick, modifier = modifier, contentPadding = PaddingValues(0.dp)) { Icon(icon, contentDescription = null, modifier = Modifier.size(32.dp)) }
     }
 }
 
@@ -305,17 +304,20 @@ fun CallingScreen(contact: Contact, onCancel: () -> Unit, onLaunch: () -> Unit) 
         onLaunch()
     }
     SimpleTheme {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Avatar(contact, Modifier.fillMaxWidth(0.7f).aspectRatio(1f))
-            Text(stringResource(R.string.calling, contact.name), fontSize = 36.sp, textAlign = TextAlign.Center)
-            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+        // Photo and name in the middle, "Non, annuler" at the bottom where the back button always is.
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Avatar(contact, Modifier.fillMaxWidth(0.7f).aspectRatio(1f))
+                Text(stringResource(R.string.calling, contact.name), fontSize = SimpleType.Large, textAlign = TextAlign.Center)
+            }
+            SecondaryButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                 Icon(Icons.Filled.Close, contentDescription = null)
                 Spacer(Modifier.width(12.dp))
-        Text(stringResource(R.string.call_no), fontSize = 28.sp)
+                Text(stringResource(R.string.call_no), fontSize = SimpleType.Button)
             }
         }
     }
@@ -323,10 +325,10 @@ fun CallingScreen(contact: Contact, onCancel: () -> Unit, onLaunch: () -> Unit) 
 
 @Composable
 fun BackButton(onBack: () -> Unit) {
-    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+    SecondaryButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
         Spacer(Modifier.width(12.dp))
-        Text(stringResource(R.string.back), fontSize = 28.sp)
+        Text(stringResource(R.string.back), fontSize = SimpleType.Button)
     }
 }
 
