@@ -15,6 +15,7 @@
 ## Prochains chantiers techniques
 - Conversation (fait le 2026-12-01, #155) : nom de l'expéditeur sur la ligne de l'heure, en-tête compact, boutons 72 dp quand la place manque ; reste à signaler qu'il y a des messages plus haut (flèche ou fondu) quand la liste défile.
 - Revue UI (fait le 2026-12-10) : bouton secondaire commun `SecondaryButton` (bordure épaisse couleur du texte du thème), échelle `SimpleType`, bouton Retour / Annuler toujours en bas, pastille aux couleurs du thème. Reste : passer les tailles écrites en dur restantes sur `SimpleType` au fil des modifications.
+- Écran « Répondre à … » (`ReplyConfirmScreen`) sur petit écran : le texte d'explication est coupé, « Écouter ma réponse » et « Dire autre chose » sont cachés dans la zone qui défile ; trois boutons à contour forment un bloc lourd (passer les deux du milieu en boutons texte avec icône). Boutons sur 2 lignes : centrer texte et icône comme les boutons sur une ligne (un `PrimaryButton(icon, label)` commun).
 - Code famille : 4 chiffres minimum aujourd'hui, prévoir 6 et refuser les années de naissance ; calcul PBKDF2 hors du fil principal.
 - `MmsFileProvider` non exporté depuis v0.2.0 : à confirmer pendant l'essai MMS réel.
 

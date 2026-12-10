@@ -19,6 +19,7 @@ object UiConfigParser {
     const val MAX_LABEL = 24
     const val MAX_PACKAGE = 150
     const val MIN_CONTRAST = 4.5
+    const val MIN_UI_CONTRAST = 3.0
     const val MAX_FONT_SCALE = 1.6
 
     private val colorRegex = Regex("^#[0-9A-Fa-f]{6}$")
@@ -75,13 +76,17 @@ object UiConfigParser {
     }
 
     private fun checkContrast(t: ThemeConfig) {
-        fun need(name: String, a: Int, b: Int) {
-            if (Contrast.ratio(a, b) < MIN_CONTRAST) throw Invalid("Contraste insuffisant entre les couleurs $name (minimum $MIN_CONTRAST:1).")
+        fun need(name: String, a: Int, b: Int, min: Double = MIN_CONTRAST) {
+            if (Contrast.ratio(a, b) < min) throw Invalid("Contraste insuffisant entre les couleurs $name (minimum $min:1).")
         }
         need("\"text\" et \"background\"", t.text, t.background)
         need("\"text\" et \"tile\"", t.text, t.tile)
         need("\"text\" et \"accent\"", t.text, t.accent)
         need("\"onPrimary\" et \"primary\"", t.onPrimary, t.primary)
+        // The main button (filled with primary) must stand out from the screen and the tiles, or the outlined secondary
+        // buttons would look more important than it (WCAG 1.4.11: 3:1 for an interface element).
+        need("\"primary\" et \"background\"", t.primary, t.background, MIN_UI_CONTRAST)
+        need("\"primary\" et \"tile\"", t.primary, t.tile, MIN_UI_CONTRAST)
     }
 
     private fun home(o: JSONObject): HomeConfig {

@@ -102,7 +102,7 @@ private fun RowScope.Tile(tile: TileConfig, badge: Int, app: AppInfo?, pictureSi
         Box(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 BadgedBox(badge = {
-                    if (badge > 0) Badge(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Text("$badge", fontSize = 24.sp, modifier = Modifier.padding(horizontal = 6.dp)) }
+                    if (badge > 0) Badge(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Text("$badge", fontSize = SimpleType.Body, modifier = Modifier.padding(horizontal = 6.dp)) }
                 }) {
                     val picture = app?.icon
                     if (picture != null) Image(picture, contentDescription = null, modifier = Modifier.size(pictureSize))
