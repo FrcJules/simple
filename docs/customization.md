@@ -14,7 +14,7 @@ L'apparence de l'écran d'accueil du launcher est décrite par un fichier JSON :
   "theme": {
     "background": "#FFFBF6",
     "text": "#1B1411",
-    "primary": "#9C3412",
+    "primary": "#7A4419",
     "onPrimary": "#FFFFFF",
     "tile": "#F4E6D9",
     "accent": "#FFE0BF",
