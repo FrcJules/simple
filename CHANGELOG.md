@@ -2,6 +2,11 @@
 Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
+### Ajouté
+- **Identité visuelle** : nouveau logo (quatre grandes cases, l'accueil lui-même), palette « Brique » par défaut, police **Atkinson Hyperlegible** (conçue pour les personnes malvoyantes), titre du Store « Simple : téléphone facile ».
+- Réglages famille → **Couleurs** : cinq palettes prêtes (Brique, Bleu nuit, Sapin, Contraste maximal, Sombre doux), sans fichier JSON.
+### Modifié
+- Les contrastes d'un fichier d'apparence sont aussi vérifiés pour une vue daltonienne (protanopie, deutéranopie, tritanopie, sans couleur).
 
 ## [0.2.2] - 2026-12-10
 ### Modifié

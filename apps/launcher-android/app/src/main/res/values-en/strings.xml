@@ -112,6 +112,13 @@
     <string name="setup_sms_app_unknown">The phone\'s messaging app: %1$s. Simple does not recognise it yet: its messages will not appear.</string>
     <string name="setup_sms_app_none">No messaging app was found on this phone.</string>
     <string name="setup_title">Family settings</string>
+    <string name="setup_colors_title">Colours</string>
+    <string name="setup_colors_chosen">Chosen</string>
+    <string name="theme_brick">Brick (default)</string>
+    <string name="theme_night_blue">Night blue</string>
+    <string name="theme_fir">Fir green</string>
+    <string name="theme_high_contrast">Maximum contrast (low vision)</string>
+    <string name="theme_soft_dark">Soft dark (less glare)</string>
     <string name="setup_appearance_title">Appearance (advanced)</string>
     <string name="setup_appearance_import">Import an appearance file (JSON)</string>
     <string name="setup_appearance_reset_button">Back to the default appearance</string>

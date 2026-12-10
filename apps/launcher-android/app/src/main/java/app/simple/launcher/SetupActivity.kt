@@ -62,6 +62,8 @@ import app.simple.launcher.config.HomeConfig
 import app.simple.launcher.config.TileConfig
 import app.simple.launcher.config.UiConfigJson
 import app.simple.launcher.ui.HomeTilesEditor
+import app.simple.launcher.ui.ThemePresetPicker
+import app.simple.launcher.config.ThemePreset
 import app.simple.launcher.config.ParseResult
 import app.simple.launcher.config.UiConfigParser
 import app.simple.launcher.config.UiConfigStore
@@ -133,6 +135,13 @@ class SetupActivity : ComponentActivity() {
     private fun saveTiles(tiles: List<TileConfig>): Boolean {
         val current = uiStore.load()
         val updated = current.copy(home = current.home.copy(tiles = tiles))
+        return uiStore.import(UiConfigJson.write(updated)) is ParseResult.Ok
+    }
+
+    /** Applies a ready-made palette, keeping the tiles and the text size as they are. */
+    private fun applyPreset(preset: ThemePreset): Boolean {
+        val current = uiStore.load()
+        val updated = current.copy(theme = preset.theme.copy(fontScale = current.theme.fontScale))
         return uiStore.import(UiConfigJson.write(updated)) is ParseResult.Ok
     }
 
@@ -462,6 +471,11 @@ class SetupActivity : ComponentActivity() {
                         onChange = { new -> if (saveTiles(new)) tiles = new },
                         onReset = { saveTiles(HomeConfig.Default.tiles); tiles = HomeConfig.Default.tiles },
                     )
+
+                    Text(stringResource(R.string.setup_colors_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                    // Read again after an import or a reset (both set appearanceMessage), so the mark follows the stored palette.
+                    var preset by remember(appearanceMessage) { mutableStateOf(uiStore.load().theme.let { t -> ThemePreset.entries.firstOrNull { it.matches(t) } }) }
+                    ThemePresetPicker(selected = preset, onSelect = { p -> if (applyPreset(p)) { preset = p; appearanceMessage = null } })
 
                     Text(stringResource(R.string.setup_appearance_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
                     OutlinedButton(onClick = { openingChild = true; configPicker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.setup_appearance_import), fontSize = 18.sp) }

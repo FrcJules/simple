@@ -77,7 +77,8 @@ object UiConfigParser {
 
     private fun checkContrast(t: ThemeConfig) {
         fun need(name: String, a: Int, b: Int, min: Double = MIN_CONTRAST) {
-            if (Contrast.ratio(a, b) < min) throw Invalid("Contraste insuffisant entre les couleurs $name (minimum $min:1).")
+            // Checked with normal vision and with each simulated colour vision deficiency.
+            if (Contrast.worstRatio(a, b) < min) throw Invalid("Contraste insuffisant entre les couleurs $name, pour une vue normale ou daltonienne (minimum $min:1).")
         }
         need("\"text\" et \"background\"", t.text, t.background)
         need("\"text\" et \"tile\"", t.text, t.tile)
