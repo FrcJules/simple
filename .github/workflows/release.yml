@@ -23,6 +23,9 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with: { gradle-version: 9.6.0, cache-disabled: true }
+      # Tests first, with no secret anywhere: test-only libraries (Robolectric, Roborazzi…) never run next to the keystore.
+      - name: Unit tests (no secrets)
+        run: gradle --no-daemon :app:testDebugUnitTest
       # Secrets are given to the single step that needs each of them, never to the whole job.
       - name: Decode keystore
         env: { KS: "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" }
@@ -35,7 +38,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         # No daemon: it would keep the passwords in its environment, readable by the later steps.
-        run: gradle --no-daemon :app:testDebugUnitTest :app:bundleRelease
+        run: gradle --no-daemon :app:bundleRelease
       - name: Remove keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
