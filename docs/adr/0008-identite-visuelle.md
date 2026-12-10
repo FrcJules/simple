@@ -16,7 +16,7 @@ L'application n'avait pas d'identité : une icône en cœur sur fond bleu, la po
 
 ## Conséquences
 - Un nouveau fichier d'apparence peut être refusé s'il oppose deux couleurs de même clarté (rouge/vert typiquement) ou s'il est juste au-dessus des seuils : les simulations baissent de 10 à 15 % le contraste des paires saturées. C'est voulu ; le message le dit.
-- Un téléphone sans fichier d'apparence passe du bleu à la brique à la mise à jour : à annoncer dans les notes de version Play, pour la famille.
+- Un téléphone sans fichier d'apparence passe du bleu au brun à la mise à jour : annoncé dans les notes de version Play (`distribution/whatsnew/`), pour la famille.
 - Les captures d'écran (Roborazzi, Store) changent toutes de couleur et de police.
 - Une police embarquée de plus : à mettre à jour à la main si le Braille Institute publie une correction (pas de dépendance réseau ni de Google Fonts téléchargeable, l'app n'a pas Internet).
 - « Œil âgé » (cristallin jauni, flou) n'est pas simulé par les tests : pas de modèle fiable ; la palette Contraste maximal sert ce cas.
