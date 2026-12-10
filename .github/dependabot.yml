@@ -6,6 +6,12 @@ updates:
     groups:
       compose: { patterns: ["androidx.compose*"] }
       androidx-test: { patterns: ["androidx.test*"] }
+      roborazzi: { patterns: ["io.github.takahirom.roborazzi*"] }
+    ignore:
+      # CodeQL cannot analyse Kotlin 2.5 yet ("supports versions below 2.4.30", Dec. 2026): stay on 2.4.x until it can,
+      # or the java-kotlin analysis (required on main) fails. Remove this once CodeQL supports Kotlin 2.5.
+      - dependency-name: "org.jetbrains.kotlin.plugin.compose"
+        versions: [">= 2.5.0"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule: { interval: weekly }
