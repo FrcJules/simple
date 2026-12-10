@@ -3,7 +3,7 @@
 L'apparence de l'écran d'accueil du launcher est décrite par un fichier JSON : couleurs, taille du texte, liste et ordre des tuiles, libellés, icônes. Aucun code à modifier.
 
 - **Défaut livré** : [`apps/launcher-android/app/src/main/assets/ui-config.default.json`](../apps/launcher-android/app/src/main/assets/ui-config.default.json).
-- **Sur un téléphone, sans fichier** : « Réglages famille » → *Couleurs* : cinq palettes prêtes, chacune montrée avec ses propres couleurs (Brique par défaut, Bleu nuit, Sapin, Contraste maximal pour une vue faible, Sombre doux contre l'éblouissement). Le choix garde les cases et la taille du texte. Toutes passent les garde-fous ci-dessous, y compris pour une personne daltonienne. Si les couleurs enregistrées viennent d'un fichier importé, une ligne « Couleurs personnalisées » l'indique ; choisir une palette les remplace.
+- **Sur un téléphone, sans fichier** : « Réglages famille » → *Couleurs* : cinq palettes prêtes, chacune montrée avec ses propres couleurs (Châtaigne par défaut, Bleu nuit, Sapin, Contraste maximal pour une vue faible, Sombre doux contre l'éblouissement). Le choix garde les cases et la taille du texte. Toutes passent les garde-fous ci-dessous, y compris pour une personne daltonienne. Si les couleurs enregistrées viennent d'un fichier importé, une ligne « Couleurs personnalisées » l'indique ; choisir une palette les remplace.
 - **Sur un téléphone, avec un fichier** : « Réglages famille » → *Apparence (avancé)* → *Importer un fichier d'apparence (JSON)*. Le fichier est vérifié ; s'il est refusé, la raison est affichée et rien ne change. *Revenir à l'apparence par défaut* annule l'import.
 - **Pour un développeur** : modifiez le fichier par défaut dans le dépôt. Un schéma JSON pour votre éditeur est fourni : [`ui-config.schema.json`](ui-config.schema.json) (`"$schema"` accepté mais facultatif).
 
@@ -29,7 +29,7 @@ L'apparence de l'écran d'accueil du launcher est décrite par un fichier JSON :
   }
 }
 ```
-Tous les champs sauf `schemaVersion` sont facultatifs : ce qui manque prend la valeur par défaut (couleurs de la palette Brique).
+Tous les champs sauf `schemaVersion` sont facultatifs : ce qui manque prend la valeur par défaut (couleurs de la palette Châtaigne).
 
 | Champ | Règle |
 |---|---|
