@@ -13,6 +13,7 @@
 3. Play Console ([play-store/README.md](play-store/README.md)) : fiche et captures (prêtes dans `fastlane/`), classification, public cible, sécurité des données, **déclaration SMS + vidéo**, puis **test fermé 12 testeurs × 14 jours**, puis demande d'accès à la production.
 
 ## Prochains chantiers techniques
+- **Avant le 2027-03-01** : vérifier si CodeQL analyse Kotlin ≥ 2.4.30 ; si oui, retirer la règle `ignore` de `.github/dependabot.yml` (plugin Kotlin Compose bloqué en 2.4.x en attendant) et faire la mise à jour.
 - Conversation (fait le 2026-12-01, #155) : nom de l'expéditeur sur la ligne de l'heure, en-tête compact, boutons 72 dp quand la place manque ; reste à signaler qu'il y a des messages plus haut (flèche ou fondu) quand la liste défile.
 - Revue UI (fait le 2026-12-10) : bouton secondaire commun `SecondaryButton` (bordure épaisse couleur du texte du thème), échelle `SimpleType`, bouton Retour / Annuler toujours en bas, pastille aux couleurs du thème. Reste : passer les tailles écrites en dur restantes sur `SimpleType` au fil des modifications.
 - Écran « Répondre à … » (`ReplyConfirmScreen`) sur petit écran : le texte d'explication est coupé, « Écouter ma réponse » et « Dire autre chose » sont cachés dans la zone qui défile ; trois boutons à contour forment un bloc lourd (passer les deux du milieu en boutons texte avec icône). Boutons sur 2 lignes : centrer texte et icône comme les boutons sur une ligne (un `PrimaryButton(icon, label)` commun).

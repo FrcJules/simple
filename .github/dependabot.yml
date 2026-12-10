@@ -6,6 +6,13 @@ updates:
     groups:
       compose: { patterns: ["androidx.compose*"] }
       androidx-test: { patterns: ["androidx.test*"] }
+      roborazzi: { patterns: ["io.github.takahirom.roborazzi*"] }
+    ignore:
+      # CodeQL's Kotlin extractor "supports versions below 2.4.30" (Dec. 2026): newer ones make the java-kotlin analysis, required
+      # on main, fail. Review by 2027-03-01 (docs/etat-du-projet.md): remove as soon as CodeQL supports them. Dependabot alerts
+      # stay visible meanwhile; a security fix only available above this would have to be applied by hand.
+      - dependency-name: "org.jetbrains.kotlin.plugin.compose"
+        versions: [">= 2.4.30"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule: { interval: weekly }
