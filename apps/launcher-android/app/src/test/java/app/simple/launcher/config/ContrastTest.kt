@@ -25,14 +25,6 @@ class ContrastTest {
     }
 
     @Test
-    fun achromatopsiaKeepsTheWcagRatio() {
-        // Only the luminance is left, and the WCAG ratio already depends on luminance only.
-        val a = 0xFF9C3412.toInt()
-        val b = 0xFFFFFBF6.toInt()
-        assertEquals(Contrast.ratio(a, b), Contrast.ratio(a, b, Contrast.Deficiency.ACHROMATOPSIA), 0.01)
-    }
-
-    @Test
     fun redAndGreenOfTheSameLightnessMergeForADeuteranope() {
         val red = 0xFFD03030.toInt()
         val green = 0xFF2E9E2E.toInt()
@@ -42,8 +34,11 @@ class ContrastTest {
     }
 
     @Test
-    fun worstRatioIsNeverAboveTheNormalOne() {
-        val pairs = listOf(0xFF000000 to 0xFFFFFFFF, 0xFF0B3D91 to 0xFFE3E8F2, 0xFFFFD60A to 0xFF1C1C1C)
-        for ((a, b) in pairs) assertTrue(Contrast.worstRatio(a.toInt(), b.toInt()) <= Contrast.ratio(a.toInt(), b.toInt()) + 1e-9)
+    fun saturatedBlueWithWhiteTextLosesContrastForATritanope() {
+        // Material blue 700 with white text: accepted with normal vision, too weak for a tritanope.
+        val blue = 0xFF1976D2.toInt()
+        val white = 0xFFFFFFFF.toInt()
+        assertTrue(Contrast.ratio(white, blue) >= 4.5)
+        assertTrue(Contrast.worstRatio(white, blue) < 4.5)
     }
 }

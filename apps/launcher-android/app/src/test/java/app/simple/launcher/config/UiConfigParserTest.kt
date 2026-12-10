@@ -63,6 +63,15 @@ class UiConfigParserTest {
     }
 
     @Test
+    fun colourBlindRuleAppliesToNewFilesOnly() {
+        // White on Material blue 700: 4.6:1 with normal vision, about 4.0:1 for a tritanope.
+        val json = """{"schemaVersion":1,"theme":{"primary":"#1976D2","onPrimary":"#FFFFFF"}}"""
+        assertTrue(error(json).contains("daltonienne"))
+        // A file stored before the rule existed is still loaded, so an update never drops the family's tiles.
+        assertTrue(UiConfigParser.parse(json, colourBlindSafe = false) is ParseResult.Ok)
+    }
+
+    @Test
     fun fontScaleCannotShrinkTextOrBeHuge() {
         assertTrue(error("""{"schemaVersion":1,"theme":{"fontScale":0.8}}""").contains("fontScale"))
         assertTrue(error("""{"schemaVersion":1,"theme":{"fontScale":3}}""").contains("fontScale"))

@@ -32,14 +32,14 @@ class MessageNotifier(private val context: Context) {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val public = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_simple)
             .setContentTitle(context.getString(R.string.notif_new_message))
             .build()
         val text = if (message.sensitive) context.getString(R.string.message_sensitive) else message.text
         manager.notify(
             message.id.hashCode(),
             NotificationCompat.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setSmallIcon(R.drawable.ic_stat_simple)
                 .setContentTitle(message.from)
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))

@@ -38,7 +38,7 @@ data class ThemeConfig(
     val fontScale: Float,
 ) {
     companion object {
-        /** The "Brique" palette: warm, at least 6:1 everywhere, even with a colour vision deficiency (see [ThemePreset]). */
+        /** The "Brique" palette: warm; even with a colour vision deficiency, text at least 14:1, button 6:1, main colour on a tile 5:1 (see [ThemePreset]). */
         val Default get() = ThemePreset.BRICK.theme
     }
 }
@@ -50,12 +50,12 @@ private fun rgb(hex: Long) = (hex or 0xFF000000L).toInt()
  * with normal vision and with every simulated colour vision deficiency (ThemePresetTest), and none carries
  * information by colour alone.
  */
-enum class ThemePreset(@StringRes val label: Int, val theme: ThemeConfig) {
-    BRICK(R.string.theme_brick, ThemeConfig(rgb(0xFFFBF6), rgb(0x1B1411), rgb(0x9C3412), rgb(0xFFFFFF), rgb(0xF4E6D9), rgb(0xFFE0BF), 1f)),
+enum class ThemePreset(@StringRes val label: Int, val theme: ThemeConfig, @StringRes val hint: Int? = null) {
+    BRICK(R.string.theme_brick, ThemeConfig(rgb(0xFFFBF6), rgb(0x1B1411), rgb(0x9C3412), rgb(0xFFFFFF), rgb(0xF4E6D9), rgb(0xFFE0BF), 1f), R.string.theme_brick_hint),
     NIGHT_BLUE(R.string.theme_night_blue, ThemeConfig(rgb(0xFFFFFF), rgb(0x000000), rgb(0x0B3D91), rgb(0xFFFFFF), rgb(0xE3E8F2), rgb(0xDCE6FF), 1f)),
     FIR(R.string.theme_fir, ThemeConfig(rgb(0xF6FAF9), rgb(0x0A1917), rgb(0x0E5A52), rgb(0xFFFFFF), rgb(0xDCEBE7), rgb(0xC7ECE4), 1f)),
-    HIGH_CONTRAST(R.string.theme_high_contrast, ThemeConfig(rgb(0x000000), rgb(0xFFFFFF), rgb(0xFFD60A), rgb(0x000000), rgb(0x1C1C1C), rgb(0x3A3300), 1f)),
-    SOFT_DARK(R.string.theme_soft_dark, ThemeConfig(rgb(0x121417), rgb(0xF1F2F0), rgb(0x9DBBFF), rgb(0x0A1830), rgb(0x20252C), rgb(0x26344D), 1f)),
+    HIGH_CONTRAST(R.string.theme_high_contrast, ThemeConfig(rgb(0x000000), rgb(0xFFFFFF), rgb(0xFFD60A), rgb(0x000000), rgb(0x1C1C1C), rgb(0x3A3300), 1f), R.string.theme_high_contrast_hint),
+    SOFT_DARK(R.string.theme_soft_dark, ThemeConfig(rgb(0x121417), rgb(0xF1F2F0), rgb(0x9DBBFF), rgb(0x0A1830), rgb(0x20252C), rgb(0x26344D), 1f), R.string.theme_soft_dark_hint),
     ;
 
     /** True when [t] uses this palette's colours (the text size is not part of a palette). */
@@ -76,6 +76,9 @@ data class HomeConfig(val columns: Int, val tiles: List<TileConfig>) {
 }
 
 data class UiConfig(val theme: ThemeConfig, val home: HomeConfig) {
+    /** The colours of [preset], keeping the tiles and the text size as they are. */
+    fun withPreset(preset: ThemePreset) = copy(theme = preset.theme.copy(fontScale = theme.fontScale))
+
     companion object {
         val Default = UiConfig(ThemeConfig.Default, HomeConfig.Default)
     }

@@ -43,4 +43,14 @@ class ThemePresetTest {
         assertEquals(ThemePreset.FIR, ThemePreset.entries.single { it.matches(bigger) })
         assertTrue(ThemePreset.entries.none { it.matches(bigger.copy(primary = 0xFF000000.toInt())) })
     }
+
+    @Test
+    fun withPresetKeepsTilesAndTextSize() {
+        val tiles = HomeConfig(columns = 1, tiles = HomeConfig.Default.tiles.take(2))
+        val before = UiConfig(ThemePreset.NIGHT_BLUE.theme.copy(fontScale = 1.3f), tiles)
+        val after = before.withPreset(ThemePreset.HIGH_CONTRAST)
+        assertEquals(tiles, after.home)
+        assertEquals(1.3f, after.theme.fontScale)
+        assertTrue(ThemePreset.HIGH_CONTRAST.matches(after.theme))
+    }
 }

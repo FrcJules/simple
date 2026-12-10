@@ -9,13 +9,12 @@ import kotlin.math.pow
 object Contrast {
     /**
      * Dichromacies simulated with the matrices of Machado, Oliveira & Fernandes (2009), severity 1.0, applied in linear RGB.
-     * [ACHROMATOPSIA] keeps only the luminance.
+     * Seeing no colour at all needs no simulation: the WCAG ratio already depends on luminance only.
      */
     enum class Deficiency(internal val matrix: DoubleArray) {
         PROTANOPIA(doubleArrayOf(0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998)),
         DEUTERANOPIA(doubleArrayOf(0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.011820, 0.042940, 0.968881)),
         TRITANOPIA(doubleArrayOf(1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.303900)),
-        ACHROMATOPSIA(doubleArrayOf(0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722)),
     }
 
     private fun channel(v: Int): Double {
@@ -42,5 +41,5 @@ object Contrast {
     fun ratio(a: Int, b: Int, d: Deficiency): Double = ratioOf(luminanceOf(simulate(linear(a), d)), luminanceOf(simulate(linear(b), d)))
 
     /** The lowest contrast between [a] and [b], with normal vision or any simulated [Deficiency]. */
-    fun worstRatio(a: Int, b: Int): Double = Deficiency.entries.minOf { ratio(a, b, it) }.coerceAtMost(ratio(a, b))
+    fun worstRatio(a: Int, b: Int): Double = minOf(ratio(a, b), Deficiency.entries.minOf { ratio(a, b, it) })
 }
