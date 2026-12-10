@@ -3,6 +3,13 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage [Se
 
 ## [Non publié]
 
+## [0.2.2] - 2026-12-10
+### Modifié
+- Conversation : plus de messages visibles sur un petit téléphone ou avec une grande police ; l'auteur (« Marie », « Vous ») est écrit en gras sur la ligne de l'heure de chaque bulle, et TalkBack lit chaque bulle d'un seul tenant. « Reçu » devient « Bien arrivé ».
+- Boutons secondaires (Retour, Plus tard, Non…) bien visibles : bordure épaisse dans la couleur du texte. Le bouton Retour ou Annuler est toujours en bas de l'écran. Pastille des nouveaux messages aux couleurs du thème.
+- Thème JSON : le bouton principal doit contraster (3:1) avec le fond et les tuiles.
+- Publication : les tests tournent dans une étape sans aucun secret, avant la signature.
+
 ## [0.2.1] - 2026-11-28
 ### Modifié
 - Publication : chaque version est publiée directement sur la piste de test interne de Google Play (et plus en brouillon), après validation dans GitHub.
