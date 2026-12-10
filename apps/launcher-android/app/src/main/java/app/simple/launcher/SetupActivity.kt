@@ -62,6 +62,9 @@ import app.simple.launcher.config.HomeConfig
 import app.simple.launcher.config.TileConfig
 import app.simple.launcher.config.UiConfigJson
 import app.simple.launcher.ui.HomeTilesEditor
+import app.simple.launcher.ui.ThemePresetPicker
+import app.simple.launcher.ui.SecondaryButton
+import app.simple.launcher.config.ThemePreset
 import app.simple.launcher.config.ParseResult
 import app.simple.launcher.config.UiConfigParser
 import app.simple.launcher.config.UiConfigStore
@@ -116,6 +119,7 @@ class SetupActivity : ComponentActivity() {
             } catch (e: java.io.IOException) {
                 ""
             }
+            appearanceVersion++
             appearanceMessage = when (val r = uiStore.import(text)) {
                 is ParseResult.Ok -> getString(R.string.setup_appearance_ok)
                 is ParseResult.Error -> getString(R.string.setup_appearance_error, r.message)
@@ -133,8 +137,15 @@ class SetupActivity : ComponentActivity() {
     private fun saveTiles(tiles: List<TileConfig>): Boolean {
         val current = uiStore.load()
         val updated = current.copy(home = current.home.copy(tiles = tiles))
-        return uiStore.import(UiConfigJson.write(updated)) is ParseResult.Ok
+        // The colours stay as they were: a file accepted before the colour-blind rule must not block editing the tiles.
+        return uiStore.import(UiConfigJson.write(updated), colourBlindSafe = false) is ParseResult.Ok
     }
+
+    /** Applies a ready-made palette, keeping the tiles and the text size as they are. */
+    private fun applyPreset(preset: ThemePreset): Boolean = uiStore.import(UiConfigJson.write(uiStore.load().withPreset(preset))) is ParseResult.Ok
+
+    /** Bumped after every import, reset or palette choice, so the palette mark is read again from what is stored. */
+    private var appearanceVersion by mutableStateOf(0)
 
     private val lock by lazy { FamilyLock(this) }
 
@@ -463,10 +474,18 @@ class SetupActivity : ComponentActivity() {
                         onReset = { saveTiles(HomeConfig.Default.tiles); tiles = HomeConfig.Default.tiles },
                     )
 
+                    Text(stringResource(R.string.setup_colors_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                    val preset = remember(appearanceVersion) { uiStore.load().theme.let { t -> ThemePreset.entries.firstOrNull { it.matches(t) } } }
+                    ThemePresetPicker(selected = preset, onSelect = { p ->
+                        appearanceMessage = getString(if (applyPreset(p)) R.string.setup_colors_ok else R.string.setup_colors_error)
+                        appearanceVersion++
+                    })
+
                     Text(stringResource(R.string.setup_appearance_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
-                    OutlinedButton(onClick = { openingChild = true; configPicker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.setup_appearance_import), fontSize = 18.sp) }
+                    SecondaryButton(onClick = { openingChild = true; configPicker.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) { Text(stringResource(R.string.setup_appearance_import), fontSize = 18.sp) }
                     ConfirmedButton(stringResource(R.string.setup_appearance_reset_button)) {
                         uiStore.reset()
+                        appearanceVersion++
                         appearanceMessage = getString(R.string.setup_appearance_reset)
                     }
                     appearanceMessage?.let { Text(it, fontSize = 16.sp) }

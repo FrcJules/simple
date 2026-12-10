@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A heart: family simple. Drawn inside the 66dp safe zone of the 108dp adaptive icon canvas. -->
+<!-- Four big tiles, the first one filled: the home screen of Simple itself. Drawn from 28 to 80 on the 108dp adaptive icon
+     canvas (rounded corners stay inside the visible circle); the same drawable serves as the monochrome (themed) icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -7,5 +8,18 @@
     android:viewportHeight="108">
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,78 C54,78 30,62 30,46 C30,38 36,33 43,33 C48,33 52,36 54,40 C56,36 60,33 65,33 C72,33 78,38 78,46 C78,62 54,78 54,78 Z" />
+        android:fillType="nonZero"
+        android:pathData="M36,28 H42 A8,8 0 0 1 50,36 V42 A8,8 0 0 1 42,50 H36 A8,8 0 0 1 28,42 V36 A8,8 0 0 1 36,28 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M66,28 H72 A8,8 0 0 1 80,36 V42 A8,8 0 0 1 72,50 H66 A8,8 0 0 1 58,42 V36 A8,8 0 0 1 66,28 Z M66.0,32.5 H72.0 A3.5,3.5 0 0 1 75.5,36.0 V42.0 A3.5,3.5 0 0 1 72.0,45.5 H66.0 A3.5,3.5 0 0 1 62.5,42.0 V36.0 A3.5,3.5 0 0 1 66.0,32.5 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M36,58 H42 A8,8 0 0 1 50,66 V72 A8,8 0 0 1 42,80 H36 A8,8 0 0 1 28,72 V66 A8,8 0 0 1 36,58 Z M36.0,62.5 H42.0 A3.5,3.5 0 0 1 45.5,66.0 V72.0 A3.5,3.5 0 0 1 42.0,75.5 H36.0 A3.5,3.5 0 0 1 32.5,72.0 V66.0 A3.5,3.5 0 0 1 36.0,62.5 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M66,58 H72 A8,8 0 0 1 80,66 V72 A8,8 0 0 1 72,80 H66 A8,8 0 0 1 58,72 V66 A8,8 0 0 1 66,58 Z M66.0,62.5 H72.0 A3.5,3.5 0 0 1 75.5,66.0 V72.0 A3.5,3.5 0 0 1 72.0,75.5 H66.0 A3.5,3.5 0 0 1 62.5,72.0 V66.0 A3.5,3.5 0 0 1 66.0,62.5 Z" />
 </vector>

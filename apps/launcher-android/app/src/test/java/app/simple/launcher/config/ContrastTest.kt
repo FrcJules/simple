@@ -23,4 +23,22 @@ class ContrastTest {
         assertTrue(Contrast.ratio(t.text, t.accent) >= 7.0)
         assertTrue(Contrast.ratio(t.onPrimary, t.primary) >= 7.0)
     }
+
+    @Test
+    fun redAndGreenOfTheSameLightnessMergeForADeuteranope() {
+        val red = 0xFFD03030.toInt()
+        val green = 0xFF2E9E2E.toInt()
+        // Barely different in luminance already: a pure colour difference is what a deuteranope loses.
+        assertTrue(Contrast.ratio(red, green, Contrast.Deficiency.DEUTERANOPIA) < 1.3)
+        assertTrue(Contrast.worstRatio(red, green) <= Contrast.ratio(red, green))
+    }
+
+    @Test
+    fun saturatedBlueWithWhiteTextLosesContrastForATritanope() {
+        // Material blue 700 with white text: accepted with normal vision, too weak for a tritanope.
+        val blue = 0xFF1976D2.toInt()
+        val white = 0xFFFFFFFF.toInt()
+        assertTrue(Contrast.ratio(white, blue) >= 4.5)
+        assertTrue(Contrast.worstRatio(white, blue) < 4.5)
+    }
 }

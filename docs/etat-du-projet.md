@@ -1,6 +1,6 @@
 # État du projet (pour reprendre le travail)
 
-*Mis à jour le 28 novembre 2026. À tenir à jour à la fin de chaque session de travail (humaine ou Claude).*
+*Mis à jour le 10 décembre 2026. À tenir à jour à la fin de chaque session de travail (humaine ou Claude).*
 
 ## Où en est l'application
 - **v0.2.1** publiée sur la piste **test interne** de Google Play (v0.2.0 y est restée en brouillon). Simple est proposé comme **application SMS par défaut** ; l'application n'a **aucun accès à Internet** (vérifié en CI).
@@ -15,6 +15,7 @@
 ## Prochains chantiers techniques
 - **Avant le 2027-03-01** : vérifier si CodeQL analyse Kotlin ≥ 2.4.30 ; si oui, retirer la règle `ignore` de `.github/dependabot.yml` (plugin Kotlin Compose bloqué en 2.4.x en attendant) et faire la mise à jour.
 - Conversation (fait le 2026-12-01, #155) : nom de l'expéditeur sur la ligne de l'heure, en-tête compact, boutons 72 dp quand la place manque ; reste à signaler qu'il y a des messages plus haut (flèche ou fondu) quand la liste défile.
+- Identité visuelle (2026-12-10, [ADR 0008](adr/0008-identite-visuelle.md)) : logo « quatre cases », palette Brique par défaut + 4 palettes au choix dans les réglages famille, police Atkinson Hyperlegible, contrastes vérifiés aussi en vue daltonienne. Reste : refaire les captures du Store (`fastlane/`) une fois la PR fusionnée.
 - Revue UI (fait le 2026-12-10) : bouton secondaire commun `SecondaryButton` (bordure épaisse couleur du texte du thème), échelle `SimpleType`, bouton Retour / Annuler toujours en bas, pastille aux couleurs du thème. Reste : passer les tailles écrites en dur restantes sur `SimpleType` au fil des modifications.
 - Écran « Répondre à … » (`ReplyConfirmScreen`) sur petit écran : le texte d'explication est coupé, « Écouter ma réponse » et « Dire autre chose » sont cachés dans la zone qui défile ; trois boutons à contour forment un bloc lourd (passer les deux du milieu en boutons texte avec icône). Boutons sur 2 lignes : centrer texte et icône comme les boutons sur une ligne (un `PrimaryButton(icon, label)` commun).
 - Code famille : 4 chiffres minimum aujourd'hui, prévoir 6 et refuser les années de naissance ; calcul PBKDF2 hors du fil principal.

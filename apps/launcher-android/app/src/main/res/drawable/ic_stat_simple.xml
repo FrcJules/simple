@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification icon: the launcher logo redrawn on a 24dp canvas, with outlines thick enough to stay four tiles once small. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M4.5,2 H8.5 A2.5,2.5 0 0 1 11,4.5 V8.5 A2.5,2.5 0 0 1 8.5,11 H4.5 A2.5,2.5 0 0 1 2,8.5 V4.5 A2.5,2.5 0 0 1 4.5,2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M15.5,2 H19.5 A2.5,2.5 0 0 1 22,4.5 V8.5 A2.5,2.5 0 0 1 19.5,11 H15.5 A2.5,2.5 0 0 1 13,8.5 V4.5 A2.5,2.5 0 0 1 15.5,2 Z M15.7,4.2 H19.299999999999997 A0.5,0.5 0 0 1 19.799999999999997,4.7 V8.3 A0.5,0.5 0 0 1 19.299999999999997,8.8 H15.7 A0.5,0.5 0 0 1 15.2,8.3 V4.7 A0.5,0.5 0 0 1 15.7,4.2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M4.5,13 H8.5 A2.5,2.5 0 0 1 11,15.5 V19.5 A2.5,2.5 0 0 1 8.5,22 H4.5 A2.5,2.5 0 0 1 2,19.5 V15.5 A2.5,2.5 0 0 1 4.5,13 Z M4.7,15.2 H8.3 A0.5,0.5 0 0 1 8.8,15.7 V19.299999999999997 A0.5,0.5 0 0 1 8.3,19.799999999999997 H4.7 A0.5,0.5 0 0 1 4.2,19.299999999999997 V15.7 A0.5,0.5 0 0 1 4.7,15.2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M15.5,13 H19.5 A2.5,2.5 0 0 1 22,15.5 V19.5 A2.5,2.5 0 0 1 19.5,22 H15.5 A2.5,2.5 0 0 1 13,19.5 V15.5 A2.5,2.5 0 0 1 15.5,13 Z M15.7,15.2 H19.299999999999997 A0.5,0.5 0 0 1 19.799999999999997,15.7 V19.299999999999997 A0.5,0.5 0 0 1 19.299999999999997,19.799999999999997 H15.7 A0.5,0.5 0 0 1 15.2,19.299999999999997 V15.7 A0.5,0.5 0 0 1 15.7,15.2 Z" />
+</vector>

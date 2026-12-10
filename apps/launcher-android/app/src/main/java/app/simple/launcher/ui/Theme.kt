@@ -14,6 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import app.simple.launcher.R
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import app.simple.launcher.config.ThemeConfig
@@ -38,12 +42,21 @@ private fun ThemeConfig.toColorScheme() = lightColorScheme(
 )
 
 /**
+ * Atkinson Hyperlegible (Braille Institute, SIL OFL 1.1, see third_party/): every letter is easy to tell from its neighbours
+ * (I l 1, 0 O, rn m), which matters more than style for a senior whose eyesight is failing. Only two files: Medium falls back to Regular, SemiBold and above to Bold.
+ */
+val SimpleFont = FontFamily(
+    Font(R.font.atkinson_hyperlegible_regular, FontWeight.Normal),
+    Font(R.font.atkinson_hyperlegible_bold, FontWeight.Bold),
+)
+
+/**
  * Our text is much larger than Material's defaults, whose styles carry a fixed line height (e.g. 24sp):
  * lines would overlap. Dropping it lets Android derive the spacing from the font size.
- * (`ProvideTextStyle` cannot do this: it merges, and an unspecified value keeps the old one.)
+ * (`ProvideTextStyle` cannot do this: it merges, and an unspecified value keeps the old one.) Every style also gets [SimpleFont].
  */
-private fun Typography.withoutFixedLineHeight(): Typography {
-    fun TextStyle.free() = copy(lineHeight = TextUnit.Unspecified)
+private fun Typography.simple(): Typography {
+    fun TextStyle.free() = copy(lineHeight = TextUnit.Unspecified, fontFamily = SimpleFont)
     return Typography(
         displayLarge = displayLarge.free(), displayMedium = displayMedium.free(), displaySmall = displaySmall.free(),
         headlineLarge = headlineLarge.free(), headlineMedium = headlineMedium.free(), headlineSmall = headlineSmall.free(),
@@ -59,7 +72,7 @@ fun SimpleTheme(content: @Composable () -> Unit) {
     val density = LocalDensity.current
     // fontScale multiplies the system font scale and is validated >= 1: text never gets smaller than the 24 sp baseline.
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * config.fontScale)) {
-        MaterialTheme(colorScheme = config.toColorScheme(), typography = Typography().withoutFixedLineHeight()) {
+        MaterialTheme(colorScheme = config.toColorScheme(), typography = Typography().simple()) {
             // Explicit opaque background: text must never depend on the window theme or the system dark mode.
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 // Android 15+ draws edge-to-edge: keep content clear of the status/navigation bars and cutouts.

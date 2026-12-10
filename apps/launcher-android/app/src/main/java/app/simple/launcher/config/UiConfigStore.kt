@@ -13,10 +13,14 @@ class UiConfigStore(private val context: Context) {
         return (bundledDefault() as? ParseResult.Ok)?.config ?: UiConfig.Default
     }
 
-    /** Validates [json] and, if valid, uses it from now on. Returns the result so the caller can explain a refusal. */
-    fun import(json: String): ParseResult {
-        val result = UiConfigParser.parse(json)
-        if (result is ParseResult.Ok) overrideFile.writeText(json)
+    /**
+     * Validates [json] and, if valid, uses it from now on. Returns the result so the caller can explain a refusal;
+     * a file that cannot be written (full storage) is reported as a refusal too, never as a crash.
+     * [colourBlindSafe] is false only when the colours are kept as they were (editing the tiles): see [UiConfigParser.parse].
+     */
+    fun import(json: String, colourBlindSafe: Boolean = true): ParseResult {
+        val result = UiConfigParser.parse(json, colourBlindSafe)
+        if (result is ParseResult.Ok && runCatching { overrideFile.writeText(json) }.isFailure) return ParseResult.Error(WRITE_FAILED)
         return result
     }
 
@@ -27,7 +31,7 @@ class UiConfigStore(private val context: Context) {
     fun hasOverride(): Boolean = overrideFile.exists()
 
     private fun readOverride(): ParseResult? =
-        if (overrideFile.exists()) runCatching { UiConfigParser.parse(overrideFile.readText()) }.getOrNull() else null
+        if (overrideFile.exists()) runCatching { UiConfigParser.parse(overrideFile.readText(), colourBlindSafe = false) }.getOrNull() else null
 
     private fun bundledDefault(): ParseResult? =
         runCatching { UiConfigParser.parse(context.assets.open(ASSET).bufferedReader().use { it.readText() }) }.getOrNull()
@@ -35,5 +39,6 @@ class UiConfigStore(private val context: Context) {
     private companion object {
         const val FILE_NAME = "ui-config.json"
         const val ASSET = "ui-config.default.json"
+        const val WRITE_FAILED = "Le téléphone n'a pas pu l'enregistrer (mémoire pleine ?)."
     }
 }

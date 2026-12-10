@@ -3,7 +3,8 @@
 L'apparence de l'écran d'accueil du launcher est décrite par un fichier JSON : couleurs, taille du texte, liste et ordre des tuiles, libellés, icônes. Aucun code à modifier.
 
 - **Défaut livré** : [`apps/launcher-android/app/src/main/assets/ui-config.default.json`](../apps/launcher-android/app/src/main/assets/ui-config.default.json).
-- **Sur un téléphone** : « Réglages famille » → *Apparence (avancé)* → *Importer un fichier d'apparence (JSON)*. Le fichier est vérifié ; s'il est refusé, la raison est affichée et rien ne change. *Revenir à l'apparence par défaut* annule l'import.
+- **Sur un téléphone, sans fichier** : « Réglages famille » → *Couleurs* : cinq palettes prêtes, chacune montrée avec ses propres couleurs (Brique par défaut, Bleu nuit, Sapin, Contraste maximal pour une vue faible, Sombre doux contre l'éblouissement). Le choix garde les cases et la taille du texte. Toutes passent les garde-fous ci-dessous, y compris pour une personne daltonienne. Si les couleurs enregistrées viennent d'un fichier importé, une ligne « Couleurs personnalisées » l'indique ; choisir une palette les remplace.
+- **Sur un téléphone, avec un fichier** : « Réglages famille » → *Apparence (avancé)* → *Importer un fichier d'apparence (JSON)*. Le fichier est vérifié ; s'il est refusé, la raison est affichée et rien ne change. *Revenir à l'apparence par défaut* annule l'import.
 - **Pour un développeur** : modifiez le fichier par défaut dans le dépôt. Un schéma JSON pour votre éditeur est fourni : [`ui-config.schema.json`](ui-config.schema.json) (`"$schema"` accepté mais facultatif).
 
 ## Format (version 1)
@@ -11,12 +12,12 @@ L'apparence de l'écran d'accueil du launcher est décrite par un fichier JSON :
 {
   "schemaVersion": 1,
   "theme": {
-    "background": "#FFFFFF",
-    "text": "#000000",
-    "primary": "#0B3D91",
+    "background": "#FFFBF6",
+    "text": "#1B1411",
+    "primary": "#7A4419",
     "onPrimary": "#FFFFFF",
-    "tile": "#E3E8F2",
-    "accent": "#DCE6FF",
+    "tile": "#F4E6D9",
+    "accent": "#FFE0BF",
     "fontScale": 1.0
   },
   "home": {
@@ -28,7 +29,7 @@ L'apparence de l'écran d'accueil du launcher est décrite par un fichier JSON :
   }
 }
 ```
-Tous les champs sauf `schemaVersion` sont facultatifs : ce qui manque prend la valeur par défaut.
+Tous les champs sauf `schemaVersion` sont facultatifs : ce qui manque prend la valeur par défaut (couleurs de la palette Brique).
 
 | Champ | Règle |
 |---|---|
@@ -47,6 +48,7 @@ Dans « Réglages famille », la section **Cases de l'accueil** permet de **mont
 ## Garde-fous pour les seniors
 Un mauvais fichier ne doit jamais rendre le téléphone illisible, donc il est **refusé** (pas corrigé en silence) si :
 - le contraste (WCAG) est inférieur à **4,5:1** entre `text` et `background`, `tile` ou `accent`, ou entre `onPrimary` et `primary` (visez 7:1, comme la palette par défaut), ou inférieur à **3:1** entre `primary` et `background` ou `tile` (le bouton principal doit se détacher du fond) ;
+- **et, pour un nouveau fichier, ces seuils valent aussi pour une personne daltonienne** : chaque paire est recalculée après simulation de la protanopie, de la deutéranopie et de la tritanopie (matrices de Machado et al., 2009), et c'est le plus faible des résultats qui compte. Un bouton rouge sur une tuile verte de même clarté est refusé, mais aussi un fichier juste au-dessus des seuils (blanc sur bleu `#1976D2` : 4,6:1 en vue normale, 4,0:1 en tritanopie). Un fichier importé avant cette règle continue d'être utilisé ; il est revérifié à l'import suivant ;
 - le texte serait plus petit que par défaut ;
 - le fichier dépasse 20 000 caractères ou contient une action inconnue.
 

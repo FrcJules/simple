@@ -6,11 +6,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.simple.launcher.Contact
 import app.simple.launcher.R
 import app.simple.launcher.config.ParseResult
+import app.simple.launcher.config.ThemePreset
 import app.simple.launcher.config.UiConfigParser
 import app.simple.launcher.messages.MessageItem
 import app.simple.launcher.messages.MessageStatus
@@ -70,6 +72,15 @@ class ScreenshotsTest {
             {"id":"a","action":"call","label":"Téléphoner","icon":"person"},{"id":"b","action":"camera"}]}}"""
         val config = (UiConfigParser.parse(json) as ParseResult.Ok).config
         shoot("03_home_custom_config") { HomeScreen(seniorName = "Jean-Pierre", config = config) }
+    }
+
+    /** The home screen in each ready-made palette (the family picks one in Réglages famille → Couleurs). */
+    @Test fun homeInEveryPreset() {
+        for (p in ThemePreset.entries) {
+            shoot("04_home_preset_${p.name.lowercase()}") {
+                CompositionLocalProvider(LocalThemeConfig provides p.theme) { HomeScreen(seniorName = "Jean-Pierre", unreadMessages = 2) }
+            }
+        }
     }
 
     @Test fun callList() = shoot("10_call_list") { CallScreen(favorites = listOf(marie, jules, longName), all = listOf(marie, jules, longName), onBack = {}, onCall = {}) }
@@ -133,6 +144,14 @@ class ScreenshotsTest {
                 SettingsCard { SetupChecklist(homeDone = true, contactsDone = true, messagesDone = false, onHome = {}, onContacts = {}, onMessages = {}, onAppSettings = {}) }
                 SettingsMenuItem(Icons.Filled.Sms, "Messages", "À activer") {}
                 SettingsMenuItem(Icons.Filled.People, "Proches et photos", "Qui apparaît pour appeler, et leurs photos") {}
+            }
+        }
+    }
+
+    @Test fun themePresets() = shoot("52_theme_presets") {
+        SimpleTheme {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                ThemePresetPicker(selected = ThemePreset.BRICK, onSelect = {})
             }
         }
     }

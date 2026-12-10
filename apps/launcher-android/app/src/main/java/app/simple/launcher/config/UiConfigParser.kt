@@ -28,22 +28,27 @@ object UiConfigParser {
     private val packageRegex = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
     private class Invalid(message: String) : Exception(message)
 
-    fun parse(json: String): ParseResult =
+    /**
+     * [colourBlindSafe]: contrasts must also hold for each simulated colour vision deficiency. True for a new file;
+     * false when reloading a file accepted before that rule existed, so an update never silently drops the family's
+     * tiles and colours (it is checked again, strictly, at the next import).
+     */
+    fun parse(json: String, colourBlindSafe: Boolean = true): ParseResult =
         try {
-            ParseResult.Ok(parseOrThrow(json))
+            ParseResult.Ok(parseOrThrow(json, colourBlindSafe))
         } catch (e: Invalid) {
             ParseResult.Error(e.message.orEmpty())
         } catch (e: JSONException) {
             ParseResult.Error("Ce fichier n'est pas un JSON valide.")
         }
 
-    private fun parseOrThrow(json: String): UiConfig {
+    private fun parseOrThrow(json: String, colourBlindSafe: Boolean): UiConfig {
         if (json.length > MAX_CHARS) throw Invalid("Le fichier est trop gros ($MAX_CHARS caractères maximum).")
         val root = JSONObject(json)
         if (root.optInt("schemaVersion", -1) != 1) throw Invalid("\"schemaVersion\" doit valoir 1.")
         val theme = if (root.has("theme")) theme(obj(root, "theme")) else ThemeConfig.Default
         val home = if (root.has("home")) home(obj(root, "home")) else HomeConfig.Default
-        checkContrast(theme)
+        checkContrast(theme, colourBlindSafe)
         return UiConfig(theme, home)
     }
 
@@ -75,9 +80,13 @@ object UiConfigParser {
         return (s.substring(1).toInt(16)) or 0xFF000000.toInt()
     }
 
-    private fun checkContrast(t: ThemeConfig) {
+    private fun checkContrast(t: ThemeConfig, colourBlindSafe: Boolean) {
         fun need(name: String, a: Int, b: Int, min: Double = MIN_CONTRAST) {
             if (Contrast.ratio(a, b) < min) throw Invalid("Contraste insuffisant entre les couleurs $name (minimum $min:1).")
+            // Simulated colour vision deficiencies lower the contrast of saturated pairs: a file just above the threshold can fail here.
+            if (colourBlindSafe && Contrast.worstRatio(a, b) < min) {
+                throw Invalid("Contraste insuffisant entre les couleurs $name pour une personne daltonienne (minimum $min:1). Choisissez des couleurs plus claires ou plus foncées l'une par rapport à l'autre.")
+            }
         }
         need("\"text\" et \"background\"", t.text, t.background)
         need("\"text\" et \"tile\"", t.text, t.tile)

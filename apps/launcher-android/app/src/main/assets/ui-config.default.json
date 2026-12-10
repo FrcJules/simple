@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "theme": {
-    "background": "#FFFFFF",
-    "text": "#000000",
-    "primary": "#0B3D91",
+    "background": "#FFFBF6",
+    "text": "#1B1411",
+    "primary": "#7A4419",
     "onPrimary": "#FFFFFF",
-    "tile": "#E3E8F2",
-    "accent": "#DCE6FF",
+    "tile": "#F4E6D9",
+    "accent": "#FFE0BF",
     "fontScale": 1.0
   },
   "home": {
