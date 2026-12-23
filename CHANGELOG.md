@@ -2,6 +2,8 @@
 Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
+
+## [0.3.0] - 2026-12-23
 ### Ajouté
 - **Identité visuelle** : nouveau logo (quatre grandes cases, l'accueil lui-même), palette « Châtaigne » (brun chaud) par défaut, police **Atkinson Hyperlegible** (conçue pour les personnes malvoyantes), titre du Store « Simple : téléphone facile ».
 - **Appels manqués sur l'accueil** : photo, « Marie a appelé à 11:20 », « Rappeler » (contacts seulement, au numéro du carnet) et « C'est vu », que l'on peut annuler. Lus dans les notifications si la famille a activé cet accès ; rien ne quitte le téléphone ([ADR 0009](docs/adr/0009-appels-manques.md)).
