@@ -249,7 +249,7 @@
     <string name="message_listen">Listen</string>
     <string name="message_reply">Reply</string>
     <string name="reply_to">Reply to %1$s</string>
-    <string name="reply_send">Open Messages to send</string>
+    <string name="reply_send">Open Messages</string>
     <string name="reply_redo">Say something else</string>
     <string name="dictate_prompt">Speak now</string>
     <string name="dictate_unavailable">I cannot listen to your voice on this phone. Ask a relative.</string>
@@ -289,6 +289,8 @@
     <string name="missed_call_noted">Noted</string>
     <string name="missed_call_undo">Undo</string>
     <string name="missed_call_unknown">Unknown number</string>
+    <string name="missed_call_unknown_short">Unknown</string>
+    <string name="battery_low_short">Charge me: %1$d&#160;%%</string>
     <plurals name="missed_call_others">
         <item quantity="one">and %1$d more call</item>
         <item quantity="other">and %1$d more calls</item>

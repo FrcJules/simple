@@ -76,8 +76,8 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(gap),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // A battery warning and a missed call on a small screen: the date gives its line to the tiles.
-            if (status != null) StatusBar(status, onSecretTap, showDate = !(tight && missedCall != null && status.batteryLow && !status.charging))
+            // A battery warning and a missed call on a small screen: no date and fewer words, so that the tiles keep their names.
+            if (status != null) StatusBar(status, onSecretTap, brief = (tight && missedCall != null && status.batteryLow && !status.charging))
             val greeting = if (seniorName.isBlank()) stringResource(R.string.greeting_anonymous) else stringResource(R.string.greeting, seniorName)
             // Somebody called: that takes the place of the greeting, so the tiles keep their size.
             if (missedCall != null) MissedCallBanner(missedCall, nowMs, compact = tight, onCallBack = { onCallBack(missedCall) }, onSeen = { onMissedCallSeen(missedCall) }, onUndo = onMissedCallUndo)
@@ -164,7 +164,7 @@ private fun RowScope.Tile(tile: TileConfig, badge: Int, app: AppInfo?, pictureSi
 
 /** Time, date and battery. The clock is also the family's hidden way into the settings (no visible hint). */
 @Composable
-private fun StatusBar(status: HomeStatus, onSecretTap: () -> Unit, showDate: Boolean) {
+private fun StatusBar(status: HomeStatus, onSecretTap: () -> Unit, brief: Boolean) {
     val counter = remember { SecretTapCounter() }
     val alert = status.batteryLow && !status.charging
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -176,7 +176,7 @@ private fun StatusBar(status: HomeStatus, onSecretTap: () -> Unit, showDate: Boo
                 },
             ) {
                 Text(status.time, fontSize = 40.sp, fontWeight = FontWeight.Bold)
-                if (showDate) Text(status.date, fontSize = 24.sp)
+                if (!brief) Text(status.date, fontSize = 24.sp)
             }
             val pct = status.batteryPercent
             if (pct != null && !alert) {
@@ -193,7 +193,7 @@ private fun StatusBar(status: HomeStatus, onSecretTap: () -> Unit, showDate: Boo
         if (alert) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.BatteryAlert, contentDescription = null, modifier = Modifier.size(40.dp))
-                Text(stringResource(R.string.battery_low, status.batteryPercent ?: 0), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(if (brief) R.string.battery_low_short else R.string.battery_low, status.batteryPercent ?: 0), fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

@@ -424,6 +424,13 @@ fun ReplyConfirmScreen(
     onOpenWhatsApp: (() -> Unit)? = null,
 ) {
     SimpleTheme {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        // On a small screen the words to check need all the room: the hint then follows them in the scrolling part.
+        val short = maxHeight < SHORT_SCREEN
+        val hint: @Composable () -> Unit = {
+            // What the button will do, when it is not simply sending.
+            if (whatsapp || !directSend) Text(stringResource(if (whatsapp) R.string.reply_hint_whatsapp else R.string.reply_hint), fontSize = SimpleType.Body, textAlign = TextAlign.Center)
+        }
         // The text to check scrolls; "Envoyer" and "Annuler" stay pinned below it, so the main action is never hidden off screen.
         Column(
             Modifier.fillMaxSize().padding(16.dp),
@@ -445,6 +452,7 @@ fun ReplyConfirmScreen(
             ) {
                 if (notice != null) Text(notice, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Text(text, fontSize = SimpleType.Title, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                if (short) hint()
                 if (onOpenWhatsApp != null) {
                     Button(onClick = onOpenWhatsApp, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                         IconLabel(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.whatsapp_open), SimpleType.Button)
@@ -455,8 +463,7 @@ fun ReplyConfirmScreen(
                 SecondaryButton(onListen, Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { StackedLabel(Icons.Filled.VolumeUp, stringResource(R.string.message_listen)) }
                 SecondaryButton(onRedo, Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { StackedLabel(Icons.Filled.Mic, stringResource(R.string.reply_redo)) }
             }
-            // What the button below will do, when it is not simply sending: always in view, just above it.
-            if (whatsapp || !directSend) Text(stringResource(if (whatsapp) R.string.reply_hint_whatsapp else R.string.reply_hint), fontSize = SimpleType.Body, textAlign = TextAlign.Center)
+            if (!short) hint()
             Button(onClick = onSend, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                 IconLabel(
                     if (whatsapp || directSend) Icons.AutoMirrored.Filled.Send else Icons.AutoMirrored.Filled.OpenInNew, // the arrow is Messages' own, on the next screen
@@ -466,6 +473,7 @@ fun ReplyConfirmScreen(
             SecondaryButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                 IconLabel(Icons.Filled.Close, stringResource(R.string.reply_cancel), SimpleType.Button)
             }
+        }
         }
     }
 }

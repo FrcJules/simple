@@ -253,7 +253,7 @@ Vos messages ne sont pas effacés.</string>
     <string name="message_listen">Écouter</string>
     <string name="message_reply">Répondre</string>
     <string name="reply_to">Répondre à %1$s</string>
-    <string name="reply_send">Ouvrir Messages pour envoyer</string>
+    <string name="reply_send">Ouvrir Messages</string>
     <string name="reply_redo">Dire autre chose</string>
     <string name="dictate_prompt">Parlez maintenant</string>
     <string name="dictate_unavailable">Je ne peux pas écouter votre voix sur ce téléphone. Demandez à un proche.</string>
@@ -293,6 +293,8 @@ Vos messages ne sont pas effacés.</string>
     <string name="missed_call_noted">C\'est noté</string>
     <string name="missed_call_undo">Annuler</string>
     <string name="missed_call_unknown">Numéro inconnu</string>
+    <string name="missed_call_unknown_short">Inconnu</string>
+    <string name="battery_low_short">À charger : %1$d&#160;%%</string>
     <plurals name="missed_call_others">
         <item quantity="one">et %1$d autre appel</item>
         <item quantity="other">et %1$d autres appels</item>
