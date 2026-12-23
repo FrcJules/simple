@@ -1,6 +1,22 @@
 package app.simple.launcher.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,31 +52,58 @@ import java.time.format.DateTimeFormatter
 
 /**
  * "Marie a appelé", on the home screen until it is dealt with. "Rappeler" only for somebody the phone knows: an unknown number is
- * shown but never offered (callback scams), and only goes away with "C'est vu".
+ * shown but never offered (callback scams), and only goes away with "C'est vu". [compact]: one card to touch, which opens the same
+ * two buttons in large, so that the tiles below keep a usable size.
  */
 @Composable
-internal fun MissedCallBanner(item: MissedCallItem, nowMs: Long, onCallBack: () -> Unit, onSeen: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MissedCallBanner(item: MissedCallItem, nowMs: Long, compact: Boolean, onCallBack: () -> Unit, onSeen: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    var open by remember(item.call) { mutableStateOf(false) }
     Card(
-        modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().then(if (compact) Modifier.clickable(role = Role.Button) { open = true }.semantics(mergeDescendants = true) {} else Modifier),
         colors = CardDefaults.cardColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer),
         border = BorderStroke(2.dp, colors.onSurface),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(if (compact) 8.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(item.displayContact, Modifier.size(64.dp), initialSize = 32.sp)
+                // Outlined: the card has the colour of an avatar without a photo.
+                Avatar(item.displayContact, Modifier.size(if (compact) 56.dp else 64.dp).border(2.dp, colors.onSurface, RoundedCornerShape(16.dp)), initialSize = if (compact) 24.sp else 32.sp)
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.missed_call, item.name), fontSize = SimpleType.Button, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        stringResource(R.string.missed_call, item.name), fontSize = if (compact) SimpleType.Body else SimpleType.Button, fontWeight = FontWeight.Bold,
+                        maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis,
+                    )
                     Text(missedCallTime(item.call.atMs, nowMs), fontSize = SimpleType.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                // Says "there is more behind", like the rows of a list.
+                if (compact) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(40.dp))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (!compact) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val padding = PaddingValues(8.dp)
                 if (item.contact != null) {
                     Button(onCallBack, Modifier.weight(1f).heightIn(min = 64.dp), contentPadding = padding) { IconLabel(Icons.Filled.Call, stringResource(R.string.missed_call_back)) }
                 }
                 SecondaryButton(onSeen, Modifier.weight(1f).heightIn(min = 64.dp), contentPadding = padding) { IconLabel(Icons.Filled.Check, stringResource(R.string.missed_call_seen)) }
             }
+        }
+    }
+    if (open && compact) Dialog(onDismissRequest = { open = false }) { MissedCallCard(item, nowMs, { open = false; onCallBack() }, { open = false; onSeen() }) }
+}
+
+/** The missed call in large, over the home screen. */
+@Composable
+internal fun MissedCallCard(item: MissedCallItem, nowMs: Long, onCallBack: () -> Unit, onSeen: () -> Unit) {
+    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Avatar(item.displayContact, Modifier.fillMaxWidth(0.4f).aspectRatio(1f), initialSize = 48.sp)
+            Text(stringResource(R.string.missed_call, item.name), fontSize = SimpleType.Button, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(missedCallTime(item.call.atMs, nowMs), fontSize = SimpleType.Body, textAlign = TextAlign.Center)
+            if (item.contact != null) {
+                Button(onCallBack, Modifier.fillMaxWidth().heightIn(min = 72.dp)) { IconLabel(Icons.Filled.Call, stringResource(R.string.missed_call_back), SimpleType.Button) }
+            }
+            SecondaryButton(onSeen, Modifier.fillMaxWidth().heightIn(min = 72.dp)) { IconLabel(Icons.Filled.Check, stringResource(R.string.missed_call_seen), SimpleType.Button) }
         }
     }
 }

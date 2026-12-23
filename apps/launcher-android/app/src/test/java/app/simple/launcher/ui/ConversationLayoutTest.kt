@@ -6,7 +6,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.simple.launcher.Contact
@@ -46,6 +49,24 @@ class ConversationLayoutTest {
     fun aShortScreenGivesTheMessagesMoreRoom() {
         val h = listenHeight(600.dp) // e.g. a 360 × 640 dp phone, minus the system bars
         assertTrue("got $h", h >= 72.dp && h < 88.dp)
+    }
+
+    @Test
+    fun olderMessagesAreOneTouchAwayAndSoIsTheWayBack() {
+        val long = (1..20).map { StoredMessage("$it", "Marie", Channel.SMS, "Message $it", now - (21 - it) * 60_000L, true, address = "0600000001") }
+        rule.setContent { ConversationScreen(item, long, now, canDictate = true, notice = null, onListen = {}, onReply = {}, onBack = {}) }
+        rule.onNodeWithText("Message 20").assertIsDisplayed()
+        rule.onNodeWithText("Plus récents", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithText("Plus anciens", useUnmergedTree = true).performClick()
+        rule.onNodeWithText("Message 20").assertDoesNotExist()
+        rule.onNodeWithText("Plus récents", useUnmergedTree = true).performClick()
+        rule.onNodeWithText("Message 20").assertIsDisplayed()
+    }
+
+    @Test
+    fun aShortConversationHasNoSuchButton() {
+        rule.setContent { ConversationScreen(item, listOf(item.message), now, canDictate = true, notice = null, onListen = {}, onReply = {}, onBack = {}) }
+        rule.onNodeWithText("Plus anciens", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

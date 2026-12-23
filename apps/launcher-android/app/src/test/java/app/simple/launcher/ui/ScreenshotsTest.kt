@@ -75,6 +75,8 @@ class ScreenshotsTest {
         HomeScreen(seniorName = "Jean-Pierre", unreadMessages = 2, status = HomeStatus("09:00", "Vendredi 15 janvier", 80, false), missedCall = missedMarie, nowMs = now)
     }
 
+    @Test fun missedCallOpened() = shoot("08_missed_call_opened") { SimpleTheme { MissedCallCard(missedMarie, now, {}, {}) } }
+
     /** No "Rappeler" for somebody the phone does not know. */
     @Test fun homeMissedCallUnknown() = shoot("06_home_missed_unknown") {
         HomeScreen(

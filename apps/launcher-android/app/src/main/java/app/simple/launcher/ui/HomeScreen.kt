@@ -3,7 +3,7 @@ package app.simple.launcher.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -65,18 +66,22 @@ fun HomeScreen(
     onMissedCallSeen: (MissedCallItem) -> Unit = {},
 ) {
     SimpleTheme {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Little room (small phone, large system font): closer together, and a missed call takes one line, so the tiles stay usable.
+        val tight = maxHeight < TIGHT_HEIGHT || LocalDensity.current.fontScale >= 1.3f
+        val gap = if (tight) 8.dp else 16.dp
         Column(
-            modifier = Modifier.fillMaxSize().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxSize().padding(if (tight) 12.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(gap),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (status != null) StatusBar(status, onSecretTap)
             val greeting = if (seniorName.isBlank()) stringResource(R.string.greeting_anonymous) else stringResource(R.string.greeting, seniorName)
             // Somebody called: that takes the place of the greeting, so the tiles keep their size.
-            if (missedCall != null) MissedCallBanner(missedCall, nowMs, onCallBack = { onCallBack(missedCall) }, onSeen = { onMissedCallSeen(missedCall) })
+            if (missedCall != null) MissedCallBanner(missedCall, nowMs, compact = tight, onCallBack = { onCallBack(missedCall) }, onSeen = { onMissedCallSeen(missedCall) })
             else Text(greeting, fontSize = 32.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 2, overflow = TextOverflow.Ellipsis)
             config.home.tiles.chunked(config.home.columns).forEach { rowTiles ->
-                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     // More than four rubriques: smaller pictures so that eight still fit one screen without scrolling (a hidden gesture).
                     val picture = if (config.home.tiles.size > 4) 48.dp else 72.dp
                     rowTiles.forEach { Tile(it, if (it.action == TileAction.MESSAGES) unreadMessages else 0, it.app?.let(appInfo), picture, onTile) }
@@ -91,8 +96,17 @@ fun HomeScreen(
                 }
             }
         }
+        }
     }
 }
+
+private val MIN_PICTURE = 28.dp
+
+/** The count sticks out above the picture. */
+private val BADGE_ROOM = 12.dp
+
+/** Below this height left to the home screen, everything is closer together. */
+private val TIGHT_HEIGHT = 700.dp
 
 @Composable
 private fun RowScope.Tile(tile: TileConfig, badge: Int, app: AppInfo?, pictureSize: androidx.compose.ui.unit.Dp, onTile: (TileConfig) -> Unit) {
@@ -110,21 +124,26 @@ private fun RowScope.Tile(tile: TileConfig, badge: Int, app: AppInfo?, pictureSi
         // where each tile starts, whatever the palette.
         border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
     ) {
-        Box(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
+            // The words come first: the picture shrinks before the name is cut, and "2 nouveaux" (already on the picture) goes before that.
+            val line = with(LocalDensity.current) { 32.sp.toDp() }
+            val newLine = badge > 0 && maxHeight >= line * 2 + MIN_PICTURE + BADGE_ROOM
+            val room = maxHeight - line * (if (newLine) 2 else 1) - (if (badge > 0) BADGE_ROOM else 0.dp)
+            val shown = room.coerceIn(MIN_PICTURE, pictureSize)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = if (badge > 0) BADGE_ROOM else 0.dp)) {
                 BadgedBox(badge = {
                     if (badge > 0) Badge(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Text("$badge", fontSize = SimpleType.Body, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp)) }
                 }) {
                     val picture = app?.icon
-                    if (picture != null) Image(picture, contentDescription = null, modifier = Modifier.size(pictureSize))
-                    else if (gone) Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(pictureSize))
-                    else Icon(tile.icon.vector(), contentDescription = null, modifier = Modifier.size(pictureSize))
+                    if (picture != null) Image(picture, contentDescription = null, modifier = Modifier.size(shown))
+                    else if (gone) Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(shown))
+                    else Icon(tile.icon.vector(), contentDescription = null, modifier = Modifier.size(shown))
                 }
                 FitText(
                     if (gone) stringResource(R.string.tile_app_gone) else (if (tile.action == TileAction.APP) app?.label?.ifEmpty { null } else tile.label) ?: stringResource(tile.action.defaultLabel),
                     fontSize = 24.sp,
                 )
-                if (badge > 0) {
+                if (newLine) {
                     Text(
                         when {
                             badge == 1 -> stringResource(R.string.tile_new_one)
@@ -145,41 +164,34 @@ private fun RowScope.Tile(tile: TileConfig, badge: Int, app: AppInfo?, pictureSi
 @Composable
 private fun StatusBar(status: HomeStatus, onSecretTap: () -> Unit) {
     val counter = remember { SecretTapCounter() }
-    // Both halves may shrink and wrap (large system font, narrow screen): nothing is clipped or pushed off screen.
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(
-            Modifier.weight(1f, fill = false).heightIn(min = 64.dp).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
-                if (counter.tap(System.currentTimeMillis())) onSecretTap()
-            },
-        ) {
-            Text(status.time, fontSize = 40.sp, fontWeight = FontWeight.Bold)
-            Text(status.date, fontSize = 24.sp)
-        }
-        val pct = status.batteryPercent
-        if (pct != null) {
-            // Icon + words carry the state; colour is never the only signal.
-            val label = when {
-                status.charging -> stringResource(R.string.battery_charging, pct)
-                status.batteryLow -> stringResource(R.string.battery_low, pct)
-                else -> stringResource(R.string.battery_level, pct)
+    val alert = status.batteryLow && !status.charging
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Both halves may shrink and wrap (large system font, narrow screen): nothing is clipped or pushed off screen.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.weight(1f, fill = false).heightIn(min = 64.dp).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
+                    if (counter.tap(System.currentTimeMillis())) onSecretTap()
+                },
+            ) {
+                Text(status.time, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+                Text(status.date, fontSize = 24.sp)
             }
-            Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(
-                    when {
-                        status.charging -> Icons.Filled.BatteryChargingFull
-                        status.batteryLow -> Icons.Filled.BatteryAlert
-                        else -> Icons.Filled.BatteryFull
-                    },
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                )
-                Text(
-                    label,
-                    fontSize = 24.sp,
-                    fontWeight = if (status.batteryLow && !status.charging) FontWeight.Bold else FontWeight.Normal,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
+            val pct = status.batteryPercent
+            if (pct != null && !alert) {
+                Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(if (status.charging) Icons.Filled.BatteryChargingFull else Icons.Filled.BatteryFull, contentDescription = null, modifier = Modifier.size(40.dp))
+                    Text(
+                        stringResource(if (status.charging) R.string.battery_charging else R.string.battery_level, pct),
+                        fontSize = 24.sp, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
+            }
+        }
+        // Something to do about it: a line of its own. In the corner this sentence was cut into six lines and pushed the tiles away.
+        if (alert) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Filled.BatteryAlert, contentDescription = null, modifier = Modifier.size(40.dp))
+                Text(stringResource(R.string.battery_low, status.batteryPercent ?: 0), fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

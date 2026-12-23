@@ -41,6 +41,19 @@ class HomeMissedCallTest {
         rule.onNodeWithText("Rappeler", useUnmergedTree = true).assertDoesNotExist()
     }
 
+    /** On a small phone the call is one card to touch, which opens the two buttons; the tiles keep their names. */
+    @Test
+    @Config(qualifiers = "fr-rFR-w320dp-h568dp-xhdpi")
+    fun onASmallPhoneTheCardOpensTheButtons() {
+        var asked = 0
+        rule.setContent { HomeScreen("Jean-Pierre", missedCall = MissedCallItem(MissedCall("Marie", now), marie), nowMs = now, onCallBack = { asked++ }) }
+        rule.onNodeWithText("Mes photos").assertIsDisplayed()
+        rule.onNodeWithText("Rappeler", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithText("Marie a appelé").performClick()
+        rule.onNodeWithText("Rappeler", useUnmergedTree = true).performClick()
+        assertEquals(1, asked)
+    }
+
     @Test
     fun theDayIsSaidInWords() {
         val today = LocalDate.of(2026, 12, 23)

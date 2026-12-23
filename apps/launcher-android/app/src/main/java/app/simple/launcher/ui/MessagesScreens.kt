@@ -1,6 +1,9 @@
 package app.simple.launcher.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.RowScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.derivedStateOf
@@ -194,16 +197,18 @@ fun ConversationScreen(
         // The height really left to this screen (not the device's, which may count the system bars): decides the action height.
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // Also with a large system font: the messages then need every line they can get.
-            val actionHeight = if (maxHeight < SHORT_SCREEN || LocalDensity.current.fontScale >= 1.5f) 72.dp else 88.dp
+            val short = maxHeight < SHORT_SCREEN || LocalDensity.current.fontScale >= 1.5f
+            val actionHeight = if (short) 72.dp else 88.dp
+            val list = remember(item.threadKey) { LazyListState() }
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Compact on purpose: the messages need the height (a 360 × 640 dp phone showed only one and a half).
                     Avatar(item.displayContact, Modifier.size(56.dp), initialSize = 28.sp)
-                    Text(item.message.from, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
+                    Text(item.message.from, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
+                    if (short) HistoryButtons(list, compact = true) // beside the name: a row of their own would leave no room to read
                 }
                 // Newest at the bottom, anchored there: a new message never makes the list jump while someone reads further up.
-                val list = remember(item.threadKey) { LazyListState() }
-                HistoryButtons(list)
+                if (!short) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { HistoryButtons(list, compact = false) }
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, reverseLayout = true, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom)) {
                     items(messages.asReversed(), key = { it.id }) { Bubble(it, item.message.from, nowMs, onRetry, onImage) }
                 }
@@ -247,27 +252,27 @@ fun ConversationScreen(
 
 /**
  * Moves through a conversation longer than the screen without knowing the scrolling gesture. Absent when everything is in view; each
- * button keeps its side, and is there only when it leads somewhere.
+ * button is there only when it leads somewhere, and keeps its side. [compact]: the arrows alone, their names spoken by TalkBack.
  */
 @Composable
-private fun HistoryButtons(list: LazyListState) {
+private fun RowScope.HistoryButtons(list: LazyListState, compact: Boolean) {
     // The list is laid out from the bottom: "forward" goes up, to the older messages.
     val older by remember(list) { derivedStateOf { list.canScrollForward } }
     val newer by remember(list) { derivedStateOf { list.canScrollBackward } }
     if (!older && !newer) return
     val scope = rememberCoroutineScope()
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-        if (older) {
-            // A little less than a screen, so the last line read stays in view.
-            SecondaryButton({ scope.launch { list.animateScrollBy(list.layoutInfo.viewportSize.height * 0.8f) } }, Modifier.weight(1f).heightIn(min = 64.dp), contentPadding = PAIR_BUTTON_PADDING) {
-                IconLabel(Icons.Filled.ArrowUpward, stringResource(R.string.history_older))
-            }
-        } else Spacer(Modifier.weight(1f))
-        if (newer) {
-            SecondaryButton({ scope.launch { list.animateScrollToItem(0) } }, Modifier.weight(1f).heightIn(min = 64.dp), contentPadding = PAIR_BUTTON_PADDING) {
-                IconLabel(Icons.Filled.ArrowDownward, stringResource(R.string.history_newer))
-            }
-        } else Spacer(Modifier.weight(1f))
+    // A little less than a screen, so the last line read stays in view.
+    HistoryButton(older, compact, Icons.Filled.ArrowUpward, stringResource(R.string.history_older)) { scope.launch { list.animateScrollBy(list.layoutInfo.viewportSize.height * 0.8f) } }
+    HistoryButton(newer, compact, Icons.Filled.ArrowDownward, stringResource(R.string.history_newer)) { scope.launch { list.animateScrollToItem(0) } }
+}
+
+@Composable
+private fun RowScope.HistoryButton(visible: Boolean, compact: Boolean, icon: ImageVector, label: String, onClick: () -> Unit) {
+    val place = if (compact) Modifier.size(64.dp) else Modifier.weight(1f).heightIn(min = 64.dp)
+    when {
+        !visible -> Spacer(place)
+        compact -> SecondaryButton(onClick, place.semantics { contentDescription = label }, contentPadding = PaddingValues(0.dp)) { Icon(icon, contentDescription = null, modifier = Modifier.size(36.dp)) }
+        else -> SecondaryButton(onClick, place, contentPadding = PAIR_BUTTON_PADDING) { IconLabel(icon, label) }
     }
 }
 
@@ -415,7 +420,7 @@ fun ReplyConfirmScreen(
             }
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (notice != null) Text(notice, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
