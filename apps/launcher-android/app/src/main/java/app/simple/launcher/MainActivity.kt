@@ -71,6 +71,7 @@ import app.simple.launcher.ui.CallScreen
 import app.simple.launcher.ui.CallingScreen
 import app.simple.launcher.ui.ConversationScreen
 import app.simple.launcher.ui.FirstStepsScreen
+import app.simple.launcher.ui.HELP_WAIT_MS
 import app.simple.launcher.ui.HelpScreen
 import app.simple.launcher.ui.HomeScreen
 import app.simple.launcher.ui.applyWindowTheme
@@ -304,6 +305,7 @@ class MainActivity : ComponentActivity() {
                     CallingScreen(
                         contact = c,
                         onCancel = { cancelCall() },
+                        waitMs = if (screen == Screen.HELP) HELP_WAIT_MS else 1_500,
                         onLaunch = {
                             calling = null
                             if (screen != Screen.HELP) screen = Screen.HOME // for help: if nobody answers, the next person is already there

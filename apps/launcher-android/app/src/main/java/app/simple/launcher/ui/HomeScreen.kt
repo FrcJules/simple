@@ -95,8 +95,8 @@ fun HomeScreen(
             else Text(greeting, fontSize = 32.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 2, overflow = TextOverflow.Ellipsis)
             config.home.tiles.chunked(config.home.columns).forEach { rowTiles ->
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    // More than four rubriques: smaller pictures so that eight still fit one screen without scrolling (a hidden gesture).
-                    val picture = if (config.home.tiles.size > 4) 48.dp else 72.dp
+                    // More than six rubriques: smaller pictures so that eight still fit one screen without scrolling (a hidden gesture).
+                    val picture = if (config.home.tiles.size > 6) 48.dp else 72.dp
                     rowTiles.forEach { Tile(it, if (it.action == TileAction.MESSAGES) unreadMessages else 0, it.app?.let(appInfo), picture, onTile) }
                     // Keep tile widths equal when the last row is not full.
                     repeat(config.home.columns - rowTiles.size) { Spacer(Modifier.weight(1f)) }
@@ -115,8 +115,8 @@ fun HomeScreen(
 
 private val MIN_PICTURE = 28.dp
 
-/** The count sticks out above the picture. */
-private val BADGE_ROOM = 12.dp
+/** The count sticks out above the picture, more so in a large font. */
+private val BADGE_ROOM = 12.sp
 
 /** Below this height left to the home screen, everything is closer together. */
 private val TIGHT_HEIGHT = 700.dp
@@ -140,10 +140,11 @@ private fun RowScope.Tile(tile: TileConfig, badge: Int, app: AppInfo?, pictureSi
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
             // The words come first: the picture shrinks before the name is cut, and "2 nouveaux" (already on the picture) goes before that.
             val line = with(LocalDensity.current) { 32.sp.toDp() }
-            val newLine = badge > 0 && maxHeight >= line * 3 + MIN_PICTURE + BADGE_ROOM // "2 nouveaux" may take two lines
-            val room = maxHeight - line * (if (newLine) 3 else 1) - (if (badge > 0) BADGE_ROOM else 0.dp)
+            val badgeRoom = with(LocalDensity.current) { BADGE_ROOM.toDp() }
+            val newLine = badge > 0 && maxHeight >= line * 3 + MIN_PICTURE + badgeRoom // "2 nouveaux" may take two lines
+            val room = maxHeight - line * (if (newLine) 3 else 1) - (if (badge > 0) badgeRoom else 0.dp)
             val shown = room.coerceIn(MIN_PICTURE, pictureSize)
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = if (badge > 0) BADGE_ROOM else 0.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = if (badge > 0) badgeRoom else 0.dp)) {
                 BadgedBox(badge = {
                     if (badge > 0) Badge(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Text("$badge", fontSize = SimpleType.Body, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp)) }
                 }) {

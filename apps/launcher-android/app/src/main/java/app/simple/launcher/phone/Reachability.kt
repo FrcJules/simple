@@ -133,7 +133,11 @@ fun rememberUnreachable(): Unreachable? {
         var sayUntil = 0L
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             fun update() {
-                problem = Reachability.of(Reachability.read(context), LocalTime.now()) ?: Unreachable.SOUND_BACK.takeIf { SystemClock.elapsedRealtime() < sayUntil }
+                val phone = Reachability.read(context)
+                val now = Reachability.of(phone, LocalTime.now())
+                // Repaired in Android's settings: said too (but not when the evening alone made the silence normal).
+                if (now == null && (problem == Unreachable.MUTED || problem == Unreachable.SILENCED) && Reachability.of(phone, LocalTime.NOON) == null) Reachability.repairs.value++
+                else problem = now ?: Unreachable.SOUND_BACK.takeIf { SystemClock.elapsedRealtime() < sayUntil }
             }
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(c: Context, intent: Intent) = update()
@@ -152,6 +156,7 @@ fun rememberUnreachable(): Unreachable? {
                     if (count != seen) {
                         seen = count
                         sayUntil = SystemClock.elapsedRealtime() + SAID_MS
+                        problem = null // what it was no longer matters: said once
                         update()
                         delay(SAID_MS)
                     }
