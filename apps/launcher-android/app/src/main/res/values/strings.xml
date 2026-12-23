@@ -51,6 +51,7 @@
     <string name="reminders_full">%1$d rappels au plus.</string>
     <string name="reminders_label">Phrase (ex. Médicaments du matin)</string>
     <string name="reminders_time">Choisir l\'heure</string>
+    <string name="reminders_time_cancel">Annuler</string>
     <string name="reminders_time_chosen">Heure : %1$s</string>
     <string name="reminders_missing">Écrivez une phrase et choisissez l\'heure.</string>
     <string name="reminders_add">Ajouter ce rappel</string>

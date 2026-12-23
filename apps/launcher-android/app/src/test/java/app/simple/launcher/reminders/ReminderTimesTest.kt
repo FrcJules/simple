@@ -104,6 +104,13 @@ class ReminderTimesTest {
         assertNotNull(ReminderTimes.due(night, ZonedDateTime.of(2027, 3, 28, 3, 45, 0, 0, paris)))
     }
 
+    /** The next quarter of an hour is asked for at once; the next day still in stages. */
+    @Test
+    fun aRepetitionCostsASingleWakeUp() {
+        assertEquals(at(5, 8, 15), ReminderTimes.wake(at(5, 8, 15), at(5, 8), repeating = true))
+        assertTrue(ReminderTimes.wake(at(6, 8), at(5, 9), repeating = true).isBefore(at(6, 8)))
+    }
+
     /** Android's rule for an alarm that is not exact: late by up to three quarters of the wait, one hour at most. */
     private fun latest(from: ZonedDateTime, asked: ZonedDateTime): ZonedDateTime =
         asked + minOf(Duration.between(from, asked).multipliedBy(3).dividedBy(4), Duration.ofHours(1))

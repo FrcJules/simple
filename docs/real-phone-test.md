@@ -37,7 +37,7 @@ Avec un **autre téléphone** (ou un proche) :
 **Samsung Galaxy S21, Android 15 (One UI 7), 23 décembre 2026**, version de test de la future v0.4.0, sans SMS ni appel :
 - Bon : accueil (démarrage à froid en 0,9 s, défilement fluide), son remis depuis le vibreur en un geste et depuis « Muet » par les réglages, rappel qui sonne écran éteint (2 minutes de retard pour une attente de moins de 3 minutes), « C'est fait » et « Annuler », écran « Qui appeler ? ».
 - Corrigé ensuite, **à revoir sur ce téléphone** : un rappel du lendemain pouvait sonner jusqu'à une heure trop tard ; sonnerie à 1 sur 15 au retour de « Muet » ; mots de Samsung (« Mode Hors ligne », « Son »).
-- **Écran verrouillé** : selon son réglage, Samsung ne montre des notifications que de petites icônes. Pour voir « Un rappel », la famille choisit l'affichage en cartes (Réglages › Notifications › Notifications sur l'écran de verrouillage).
+- **Écran verrouillé** : selon son réglage, Samsung ne montre des notifications que de petites icônes. Pour voir « Un rappel », la famille choisit l'affichage en cartes (Réglages › Notifications › Notifications sur l'écran de verrouillage). Ce choix vaut pour toutes les applications : **gardez le contenu masqué**, sinon les messages se lisent sans déverrouiller. À vérifier : « Un rappel » reste lisible.
 - Pas essayé : mode avion, deuxième sonnerie après un quart d'heure, redémarrage, SMS, MMS, WhatsApp, appels.
 
 ## 4. Revenir en arrière

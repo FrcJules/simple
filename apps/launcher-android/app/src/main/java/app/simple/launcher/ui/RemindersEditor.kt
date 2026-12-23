@@ -67,7 +67,9 @@ fun RemindersEditor(reminders: List<Reminder>, canNotify: Boolean, onAllowNotifi
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         ) { Text(if (chosen == null) stringResource(R.string.reminders_time) else stringResource(R.string.reminders_time_chosen, "%02d:%02d".format(java.util.Locale.ROOT, chosen / 60, chosen % 60)), fontSize = 18.sp) }
         if (choosing) Dialog(onDismissRequest = { choosing = false }) {
-            TimeCard(chosen ?: EIGHT, onChosen = { minute = it; choosing = false }, onCancel = { choosing = false })
+            SimpleTheme(fill = false) { // a dialog starts again from the system's font size
+                TimeCard(chosen ?: EIGHT, onChosen = { minute = it; choosing = false }, onCancel = { choosing = false })
+            }
         }
         if (label.isBlank() || chosen == null) Text(stringResource(R.string.reminders_missing), fontSize = 18.sp)
         Button(
@@ -86,7 +88,7 @@ internal fun TimeCard(minute: Int, onChosen: (Int) -> Unit, onCancel: () -> Unit
         Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             TimePicker(state)
             Button({ onChosen(state.hour * 60 + state.minute) }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.family_code_ok), fontSize = 18.sp) }
-            SecondaryButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.missed_call_undo), fontSize = 18.sp) }
+            SecondaryButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.reminders_time_cancel), fontSize = 18.sp) }
         }
     }
 }

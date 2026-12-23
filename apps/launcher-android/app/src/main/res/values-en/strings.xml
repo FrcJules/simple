@@ -51,6 +51,7 @@
     <string name="reminders_full">%1$d reminders at most.</string>
     <string name="reminders_label">Sentence (e.g. Morning tablets)</string>
     <string name="reminders_time">Choose the time</string>
+    <string name="reminders_time_cancel">Cancel</string>
     <string name="reminders_time_chosen">Time: %1$s</string>
     <string name="reminders_missing">Write a sentence and choose the time.</string>
     <string name="reminders_add">Add this reminder</string>

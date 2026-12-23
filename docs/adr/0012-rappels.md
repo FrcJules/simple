@@ -13,7 +13,7 @@ Les rappels de médicaments sont courants dans les applications pour personnes �
 - **Au bout de trois heures le rappel disparaît** : afficher « Médicaments du matin » le soir serait dangereux.
 - « C'est fait » vaut pour la journée, sans historique : Simple ne sait pas si la chose a été faite, et ne prétend pas le savoir. Personne n'est prévenu d'un oubli ; les réglages le disent, et disent que ce n'est pas un dispositif médical.
 - La notification dit « Un rappel » et l'heure, **jamais la phrase** : elle peut parler de santé, et un écran verrouillé, une montre ou une application qui lit les notifications la verraient. La phrase est sur l'accueil.
-- Heure approximative (`setAndAllowWhileIdle`) : quelques minutes de retard possibles. Android s'accorde une marge des trois quarts de l'attente, **jusqu'à une heure** (mesuré sur un Galaxy S21) : Simple se fait donc réveiller par étapes, de plus en plus près de l'heure, et la marge finale est d'environ six minutes. L'alarme exacte demande une autorisation que Google Play réserve aux réveils et agendas.
+- Heure approximative (`setAndAllowWhileIdle`) : quelques minutes de retard possibles. Android s'accorde une marge des trois quarts de l'attente, **jusqu'à une heure** (mesuré sur un Galaxy S21) : Simple se fait donc réveiller par étapes, de plus en plus près de l'heure, et la marge finale est d'environ six minutes (neuf sur Android 11 et avant, onze pour les répétitions). C'est un calcul : à mesurer sur un téléphone en veille. L'alarme exacte demande une autorisation que Google Play réserve aux réveils et agendas.
 - Nouvelle permission ordinaire : `RECEIVE_BOOT_COMPLETED`, car Android oublie les alarmes au redémarrage.
 
 ## Conséquences

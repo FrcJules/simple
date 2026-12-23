@@ -78,13 +78,15 @@ object Reachability {
     /** One touch puts the ringtone back where Android lets an app do it; otherwise its own settings open at the right place. */
     fun repair(c: Context, problem: Unreachable) {
         if (problem == Unreachable.AIRPLANE) return open(c, Settings.ACTION_AIRPLANE_MODE_SETTINGS) // no app may switch it off itself
-        if (problem == Unreachable.SILENCED) {
-            askedAt = SystemClock.elapsedRealtime()
-            return open(c, Settings.ACTION_SOUND_SETTINGS)
-        }
+        if (problem == Unreachable.SILENCED) return openSound(c)
         ringLoud(c) { it < LOUD }
         repairs.value++
-        if (rings(read(c)) || read(c).fixedVolume) beep(c) else open(c, Settings.ACTION_SOUND_SETTINGS)
+        if (rings(read(c)) || read(c).fixedVolume) beep(c) else openSound(c)
+    }
+
+    private fun openSound(c: Context) {
+        askedAt = SystemClock.elapsedRealtime()
+        open(c, Settings.ACTION_SOUND_SETTINGS)
     }
 
     private fun ringLoud(c: Context, tooLow: (Float) -> Boolean) {
@@ -105,7 +107,7 @@ object Reachability {
 
     /**
      * The sound came back through Android's settings. Some phones (Samsung) then ring at the lowest volume: "Le son est remis" would be
-     * said of a phone nobody hears. Only just after "Réparer", and only when it is very low: a volume the family chose is left alone.
+     * said of a phone nobody hears. Only just after "Réparer", and only when it is almost nothing: any other volume may be the family's choice.
      */
     internal fun finishRepair(c: Context) {
         val asked = askedAt ?: return
@@ -158,7 +160,7 @@ object Reachability {
     private const val LOUD = 0.8f
 
     /** Hardly heard with the phone in the hand. */
-    private const val FAINT = 0.3f
+    private const val FAINT = 0.15f
     private const val REPAIR_MS = 10 * 60_000L
 }
 

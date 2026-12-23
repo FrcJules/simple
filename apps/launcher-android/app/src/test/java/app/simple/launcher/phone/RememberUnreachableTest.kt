@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -71,6 +72,24 @@ class RememberUnreachableTest {
         assertEquals(Unreachable.SOUND_BACK, seen.last())
         pass(4_100)
         assertNull(seen.last())
+    }
+
+    /** Seen on a Galaxy S21: "Son" in its settings leaves the ringtone at 1 out of 15. */
+    @Test
+    fun backFromTheSettingsAFaintRingtoneIsMadeLouder() {
+        state(Lifecycle.State.CREATED)
+        audio.ringerMode = AudioManager.RINGER_MODE_SILENT
+        state(Lifecycle.State.RESUMED)
+        pass(100)
+        assertEquals(Unreachable.SILENCED, seen.last())
+        Reachability.repair(app, Unreachable.SILENCED)
+        state(Lifecycle.State.CREATED)
+        audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
+        audio.setStreamVolume(AudioManager.STREAM_RING, 1, 0)
+        state(Lifecycle.State.RESUMED)
+        pass(100)
+        assertEquals(Unreachable.SOUND_BACK, seen.last())
+        assertTrue(audio.getStreamVolume(AudioManager.STREAM_RING) > audio.getStreamMaxVolume(AudioManager.STREAM_RING) / 2)
     }
 
     /** The warning ends, but the phone still does not ring for everybody: "Le son est remis" would be false. */
