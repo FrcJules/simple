@@ -249,6 +249,7 @@ class SetupActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         codeSet = lock.isSet()
+        lifecycleScope.launch(Dispatchers.IO) { MissedCallStore.get(this@SetupActivity).purge() } // the family may only ever open the settings
     }
 
     /** Opened by the hidden gesture of the home screen (not from the app list): see [FamilyCodeNotSetScreen]. */

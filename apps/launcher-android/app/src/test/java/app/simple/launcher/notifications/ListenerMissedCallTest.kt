@@ -85,6 +85,7 @@ class ListenerMissedCallTest {
     fun anythingElseThePhoneAppPostsLeavesNoTrace() {
         listener.onNotificationPosted(posted(6, "Appel en cours", "Marie", now, saysWhen = true))
         assertTrue(MessageDiagnostics.lines(context).isEmpty())
-        assertTrue(store.unseen.value.isEmpty())
+        listener.onNotificationPosted(posted(7, "Appel manqué", "Jules", now - 5_000, saysWhen = true)) // written after anything before it
+        waitForCalls(now - 5_000)
     }
 }

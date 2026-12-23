@@ -250,6 +250,7 @@ class MainActivity : ComponentActivity() {
                     if (granted(Manifest.permission.READ_CONTACTS)) {
                         contactsVm.refreshIfChanged()
                         messagesVm.refreshIfChanged()
+                        missedCallsVm.refresh() // "Rappeler" must never offer a number that was just corrected
                     }
                     delay(PEOPLE_CHANGES_PAUSE_MS) // a contacts synchronisation tells its changes in bursts
                 }

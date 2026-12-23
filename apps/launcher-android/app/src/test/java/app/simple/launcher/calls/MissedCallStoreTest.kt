@@ -81,11 +81,25 @@ class MissedCallStoreTest {
     @Test
     fun aCallDatedInTheFutureIsForgotten() {
         store().add("Marie", now)
-        now -= 30 * 24 * 60 * minute
+        now -= 10 * 24 * 60 * minute
         val s = store()
         assertTrue(s.names().isEmpty())
         s.add("Marie", now)
         assertEquals(listOf("Marie"), s.names())
+    }
+
+    /** After an empty battery the phone starts at an old date, until the network gives the right one: nothing may be lost meanwhile. */
+    @Test
+    fun aPhoneWhoseDateIsNotSetYetLosesNothing() {
+        store().add("Marie", now)
+        val right = now
+        now = 1_000_000L
+        val s = store()
+        s.purge()
+        assertFalse(s.isCurrent(s.unseen.value.single()))
+        now = right + minute
+        assertTrue(s.isCurrent(s.unseen.value.single()))
+        assertEquals(listOf("Marie"), store().names())
     }
 
     @Test

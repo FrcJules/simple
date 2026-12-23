@@ -37,8 +37,6 @@ object NotificationParser {
     private val invisible = Regex("""\p{Cf}""")
     private val blanks = Regex("""\s+""")
 
-    /** "Marie (2)": how many times she called. */
-    private val callCount = Regex("""\s*\(\d{1,2}\)$""")
     private val unreadSuffix = Regex("""\s*\(\d+\s+\S+\)\s*$""")
 
     /** Whether this is a messaging app whose notifications Simple reads as SMS. */
@@ -103,7 +101,7 @@ object NotificationParser {
 
     /** One line, without the characters that can make a name read differently from what it is. */
     private fun callerName(s: String): String {
-        val clean = TextSafety.clean(s).replace(blanks, " ").trim().replace(callCount, "")
+        val clean = TextSafety.clean(s).replace(blanks, " ").trim()
         val bare = clean.replace(invisible, "")
         return (if (isDialable(bare)) bare else clean).take(MAX_NAME).trim()
     }

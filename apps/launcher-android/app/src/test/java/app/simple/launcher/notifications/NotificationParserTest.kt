@@ -114,10 +114,14 @@ class NotificationParserTest {
     @Test
     fun missedCallsInTheirOtherForms() {
         assertEquals(Incoming.MissedCall("Marie"), phone("Appel en absence", "Marie"))
-        assertEquals(Incoming.MissedCall("Marie"), phone("2 appels en absence", "Marie (2)"))
+        assertEquals(Incoming.MissedCall("Marie"), phone("2 appels en absence", "Marie"))
         assertEquals(Incoming.MissedCall("Marie Dupont"), phone("Appel manqué", "Marie\nDupont"))
         assertEquals(Incoming.MissedCall("Marie"), phone("Marie", "", "missed_call"))
     }
+
+    /** "Paul" and "Paul (2)" can be two contacts: a name is never shortened into somebody else's. */
+    @Test
+    fun aNameIsKeptWhole() = assertEquals(Incoming.MissedCall("Paul (2)"), phone("Appel manqué", "Paul (2)"))
 
     @Test
     fun aSummaryNamesNobody() {

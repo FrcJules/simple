@@ -57,7 +57,7 @@ class MissedCallStore internal constructor(private val prefs: SharedPreferences,
     /** Removes the expired calls from the phone's storage, not only from the screen. Writes nothing when there are none. */
     @Synchronized
     fun purge() {
-        if (all.any { !isCurrent(it) }) save(all)
+        if (!all.all(::isKept)) save(all)
     }
 
     /** Only the time of the erasing is kept, so that a call erased here does not return with the phone app's next notification. */
@@ -71,8 +71,11 @@ class MissedCallStore internal constructor(private val prefs: SharedPreferences,
     /** A date in the future (the phone's clock was wrong) counts as expired: such a call would otherwise stay for as long as the error. */
     fun isCurrent(call: MissedCall) = clock() - call.atMs in -CLOCK_SLACK_MS until KEEP_MS
 
+    /** Just started after an empty battery, the date not known yet, every call looks wrong: then nothing is thrown away. */
+    private fun isKept(call: MissedCall) = clock() < CLOCK_IS_SET_MS || isCurrent(call)
+
     private fun save(calls: List<MissedCall>) {
-        all = calls.filter(::isCurrent).sortedByDescending { it.atMs }.take(MAX_CALLERS)
+        all = calls.filter(::isKept).sortedByDescending { it.atMs }.take(MAX_CALLERS)
         val json = JSONArray()
         all.forEach { json.put(JSONObject().put("from", it.from).put("at", it.atMs).put("seen", it.seen)) }
         prefs.edit().putString(KEY, json.toString()).commit()
@@ -99,6 +102,9 @@ class MissedCallStore internal constructor(private val prefs: SharedPreferences,
 
         /** A small correction of the phone's clock is not an error. */
         private const val CLOCK_SLACK_MS = 60_000L
+
+        /** 1 December 2026, before this feature existed: a phone that says an earlier date has not been set yet. */
+        private const val CLOCK_IS_SET_MS = 1_796_083_200_000L
         private const val KEY = "calls"
         private const val KEY_ERASED = "erased_at"
 

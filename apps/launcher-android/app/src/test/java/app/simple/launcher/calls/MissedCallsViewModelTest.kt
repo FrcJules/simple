@@ -156,6 +156,17 @@ class MissedCallsViewModelTest {
     }
 
     @Test
+    fun aNewCallDuringTheTimeToUndoIsShownAfterwards() {
+        store.add("Marie", now - 60_000)
+        val vm = MissedCallsViewModel(app)
+        waitFor("Marie") { vm.latest.value?.contact != null }
+        vm.markSeen(vm.latest.value!!)
+        store.add("Marie", now - 1_000)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(MissedCallsViewModel.UNDO_MS + 100))
+        waitFor("the new call") { vm.latest.value?.let { it.call.atMs == now - 1_000 && !it.noted } == true }
+    }
+
+    @Test
     fun callingSomeoneDealsWithTheirCallsUnderAnyName() {
         store.add("Marie", now - 60_000)
         store.add("0612345678", now - 1_000)

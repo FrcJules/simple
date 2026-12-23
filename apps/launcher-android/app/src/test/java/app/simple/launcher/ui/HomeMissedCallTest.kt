@@ -98,6 +98,7 @@ class HomeMissedCallTest {
         rule.onNodeWithText("Rappeler", useUnmergedTree = true).assertDoesNotExist()
         settle()
         rule.onNodeWithText("Marie", useUnmergedTree = true).performClick()
+        settle()
         rule.onNodeWithText("Rappeler", useUnmergedTree = true).performClick()
         assertEquals(1, asked)
     }

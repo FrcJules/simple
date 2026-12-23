@@ -6,7 +6,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.simple.launcher.Contact
 import app.simple.launcher.ContactsRepository
-import app.simple.launcher.PeopleChanges
 import app.simple.launcher.isDialable
 import app.simple.launcher.photos.ContactPhotoStore
 import kotlinx.coroutines.Dispatchers
@@ -45,12 +44,11 @@ data class MissedCallItem(val call: MissedCall, val contact: Contact?, val other
 class MissedCallsViewModel(private val app: Application) : AndroidViewModel(app) {
     private val store by lazy { MissedCallStore.get(app) }
     private val tick = MutableStateFlow(0)
-    private var seenVersion = -1
 
     /** "C'est vu" was touched for this one a moment ago. Nothing is written yet, so "Annuler" has nothing to repair. */
     private val noted = MutableStateFlow<MissedCallItem?>(null)
 
-    /** Written as seen, but perhaps still in the list for an instant. */
+    /** Being written as seen: still in the list for an instant. */
     private val dealtWith = MutableStateFlow<MissedCall?>(null)
     private var noting: Job? = null
 
@@ -64,11 +62,12 @@ class MissedCallsViewModel(private val app: Application) : AndroidViewModel(app)
         justNoted ?: items.filterNot { it.call == done }.let { it.firstOrNull()?.copy(others = it.size - 1) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** At every return to the home screen: a call may have expired; the contacts are looked up again only when there is something to show. */
+    /** At every return to the home screen, and when the phone's contacts change: a call may have expired; the contacts are looked up again only when there is something to show. */
     fun refresh() {
-        viewModelScope.launch(Dispatchers.IO) { store.purge() }
-        if (latest.value != null || seenVersion != PeopleChanges.version) tick.update { it + 1 }
-        seenVersion = PeopleChanges.version
+        viewModelScope.launch(Dispatchers.IO) {
+            store.purge()
+            if (store.unseen.value.isNotEmpty()) tick.update { it + 1 }
+        }
     }
 
     /** "C'est vu": said at once, written after [UNDO_MS]. If the app is stopped meanwhile the call is simply shown again. */
@@ -77,14 +76,16 @@ class MissedCallsViewModel(private val app: Application) : AndroidViewModel(app)
         noted.value = item.copy(others = 0, noted = true)
         noting = viewModelScope.launch {
             delay(UNDO_MS)
-            withContext(Dispatchers.IO) { store.markSeen(item.call.from, item.call.atMs) }
+            // "Annuler" goes away before anything is written: it can never be touched too late.
             dealtWith.value = item.call
             noted.value = null
+            withContext(Dispatchers.IO) { store.markSeen(item.call.from, item.call.atMs) }
         }
     }
 
     /** "Annuler", just after "C'est vu". */
     fun undoSeen() {
+        if (noted.value == null) return // too late: already being written
         noting?.cancel()
         noted.value = null
     }

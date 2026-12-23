@@ -74,9 +74,9 @@ import java.time.format.DateTimeFormatter
 internal fun MissedCallBanner(item: MissedCallItem, nowMs: Long, compact: Boolean, onCallBack: () -> Unit, onSeen: () -> Unit, onUndo: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     var open by remember(item.call) { mutableStateOf(false) }
-    // The next call takes the same place: a second tap meant for this one (a double tap, a trembling finger) must not reach it.
-    var ready by remember(item.call, item.noted) { mutableStateOf(false) }
-    LaunchedEffect(item.call, item.noted) {
+    // The next call takes the same place: a second tap meant for this one (a double tap, a trembling finger) must not reach it, nor the buttons of the opened card.
+    var ready by remember(item.call, item.noted, open) { mutableStateOf(false) }
+    LaunchedEffect(item.call, item.noted, open) {
         delay(SETTLE_MS)
         ready = true
     }

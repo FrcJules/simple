@@ -15,6 +15,7 @@ La v0.2.0 a cessé de lire les notifications de l'application Téléphone, parce
 - Un appel vu est retenu jusqu'à son expiration, car les applications Téléphone republient leurs notifications : il ne doit pas revenir.
 
 ## Conséquences
+- Si une application Téléphone n'indique pas l'heure de l'appel, un second appel de la même personne, annoncé dans la même notification avec les mêmes mots, ne se distingue pas d'une simple republication ; et un appel vu peut revenir si elle republie sa notification après un redémarrage. À observer pendant l'essai réel avant d'ajouter une règle.
 - Dépend du texte et de la catégorie des notifications de chaque fabricant : à essayer sur de vrais téléphones ([guide](../real-phone-test.md)). Si rien n'est reconnu, rien ne s'affiche ; la notification d'Android reste.
 - Simple ne sait pas si la famille a rappelé ensuite, ni si l'appel a été traité ailleurs : « C'est vu » suffit.
 
