@@ -57,17 +57,18 @@ class FamilyLock(
         return ((minOf(remaining, MAX_LOCK_SECONDS * 1000L) + 999) / 1000).toInt()
     }
 
-    /** Why [code] is not acceptable (null if it is): 4 to 8 digits, and not an obvious one. */
+    /** Why [code] cannot be chosen (null if it can): 6 to 8 digits, and not an obvious one. A shorter code chosen before v0.3 still opens. */
     fun problemWith(code: String): Problem? = when {
-        code.length !in MIN_LENGTH..MAX_LENGTH || !code.all { it in '0'..'9' } -> Problem.LENGTH
+        code.length !in NEW_MIN_LENGTH..MAX_LENGTH || !code.all { it in '0'..'9' } -> Problem.LENGTH
         isObvious(code) -> Problem.OBVIOUS
         else -> null
     }
 
+    /** Chooses the first code. False if it cannot be chosen, or if there is already one: that one is never replaced from here. */
     fun set(code: String): Boolean = synchronized(LOCK) { setLocked(code) }
 
     private fun setLocked(code: String): Boolean {
-        if (problemWith(code) != null) return false
+        if (isSet() || problemWith(code) != null) return false
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val edit = prefs.edit().putString("salt", hex(salt)).putInt("failures", 0).putLong("lock_ms", 0)
         storeHash(edit, hex(hash(code, salt)))
@@ -136,6 +137,7 @@ class FamilyLock(
 
     private fun isObvious(code: String): Boolean {
         if (code.all { it == code[0] }) return true // 1111
+        if ((2..3).any { n -> code.length % n == 0 && code.chunked(n).toSet().size == 1 }) return true // 121212, 123123
         val steps = code.zipWithNext { a, b -> b - a }
         return steps.all { it == 1 } || steps.all { it == -1 } // 1234, 4321
     }
@@ -147,7 +149,9 @@ class FamilyLock(
     companion object {
         /** One lock for every instance: the preferences are shared by the whole process. */
         private val LOCK = Any()
+        /** The shortest code that may exist (chosen before v0.3); a new one has at least [NEW_MIN_LENGTH] digits. */
         const val MIN_LENGTH = 4
+        const val NEW_MIN_LENGTH = 6
         const val MAX_LENGTH = 8
         const val FREE_TRIES = 5
         const val MAX_LOCK_SECONDS = 900

@@ -67,12 +67,13 @@ private fun Typography.simple(): Typography {
 }
 
 @Composable
-fun SimpleTheme(content: @Composable () -> Unit) {
+fun SimpleTheme(fill: Boolean = true, content: @Composable () -> Unit) {
     val config = LocalThemeConfig.current
     val density = LocalDensity.current
     // fontScale multiplies the system font scale and is validated >= 1: text never gets smaller than the 24 sp baseline.
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * config.fontScale)) {
         MaterialTheme(colorScheme = config.toColorScheme(), typography = Typography().simple()) {
+            if (!fill) return@MaterialTheme content() // a dialog over a screen that is already drawn
             // Explicit opaque background: text must never depend on the window theme or the system dark mode.
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 // Android 15+ draws edge-to-edge: keep content clear of the status/navigation bars and cutouts.

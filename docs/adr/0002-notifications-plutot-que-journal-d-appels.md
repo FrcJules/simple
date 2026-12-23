@@ -1,6 +1,6 @@
 # 0002 — Lire les notifications plutôt que le journal d'appels / les SMS
 
-> **Statut : remplacé en partie (2026-11-28)** : l'écran maison est abandonné, les notifications ne sont plus envoyées à aucun hub, et celles de l'application Téléphone (appels manqués) ne sont plus lues ; liste blanche : Messages et WhatsApp. Les SMS passent d'abord par le rôle d'application SMS ([ADR 0005](0005-sms-par-defaut-et-historique-illimite.md)) ; les notifications restent la source pour WhatsApp, et pour les SMS quand Simple n'a pas le rôle. La réponse WhatsApp par la notification reste valable.
+> **Statut : remplacé en partie (2026-11-28)** : l'écran maison est abandonné, les notifications ne sont plus envoyées à aucun hub, et celles de l'application Téléphone n'ont plus été lues de la v0.2.0 à la v0.2.2 ; elles le sont de nouveau, pour les seuls appels manqués ([ADR 0009](0009-appels-manques.md)). Liste blanche : Téléphone, Messages et WhatsApp. Les SMS passent d'abord par le rôle d'application SMS ([ADR 0005](0005-sms-par-defaut-et-historique-illimite.md)) ; les notifications restent la source pour WhatsApp, et pour les SMS quand Simple n'a pas le rôle. La réponse WhatsApp par la notification reste valable.
 
 Statut : accepté (2026-10-06) — implémenté en v0.2, à valider sur appareils réels. **Pour les SMS, voir [ADR 0005](0005-sms-par-defaut-et-historique-illimite.md)** (application SMS par défaut).
 

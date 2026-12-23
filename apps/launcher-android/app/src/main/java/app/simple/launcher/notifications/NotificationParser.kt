@@ -1,5 +1,8 @@
 package app.simple.launcher.notifications
 
+import app.simple.launcher.isDialable
+import app.simple.launcher.messages.TextSafety
+
 enum class Channel(val wire: String) { SMS("sms"), WHATSAPP("whatsapp") }
 
 /** Notification.CATEGORY_MESSAGE is "msg". The few fields of a notification we look at. Nothing else is read (see ADR 0002). */
@@ -24,17 +27,26 @@ object NotificationParser {
     )
     private val smsPackages = setOf("com.google.android.apps.messaging", "com.samsung.android.messaging", "com.android.mms", "com.android.messaging")
     private val whatsappPackages = setOf("com.whatsapp", "com.whatsapp.w4b")
-    private val missedKeywords = listOf("appel manqué", "appels manqués", "missed call", "missed calls")
+    /** "Appel manqué", "3 appels manqués", "Appel en absence", and WhatsApp's "Appel vocal manqué", "Missed video call"… */
+    private val missedLabel = Regex("""appels? (?:(?:vocal|vocaux|vidéo) )?(?:de groupe )?(?:manqués?|en absence)|missed (?:(?:group|voice|video) )*calls?""", RegexOption.IGNORE_CASE)
+
+    /** A group is not somebody to call back. */
+    private val groupCall = Regex("""appels? (?:(?:vocal|vocaux|vidéo) )?de groupe|group (?:(?:voice|video) )?call""", RegexOption.IGNORE_CASE)
+
+    /** Invisible characters some phone apps put around numbers (writing direction): they would hide that it is a number. */
+    private val invisible = Regex("""\p{Cf}""")
+    private val blanks = Regex("""\s+""")
+
     private val unreadSuffix = Regex("""\s*\(\d+\s+\S+\)\s*$""")
 
     /** Whether this is a messaging app whose notifications Simple reads as SMS. */
     fun isSmsApp(packageName: String) = packageName in smsPackages
 
-    /**
-     * Checked first by the listener so notifications from other apps are never read at all. The phone app is not watched any more:
-     * missed calls were only shown on the home display, which is gone, so the caller's name is not read for nothing.
-     */
-    fun isWatched(packageName: String) = packageName in smsPackages || packageName in whatsappPackages
+    /** Checked first by the listener so notifications from other apps are never read at all. The phone app: for missed calls only (ADR 0009). */
+    fun isWatched(packageName: String) = packageName in smsPackages || packageName in whatsappPackages || packageName in dialerPackages
+
+    /** Of the phone app, only missed calls matter: anything else it posts leaves no trace at all, not even in the family's diagnostic. */
+    fun isPhoneApp(packageName: String) = packageName in dialerPackages
 
     fun parse(n: RawNotification): Incoming? {
         val title = n.title?.trim().orEmpty()
@@ -42,8 +54,11 @@ object NotificationParser {
         return when (n.packageName) {
             in dialerPackages -> missedCall(n.category, title, text)
             in smsPackages -> message(n.category, title, text, Channel.SMS)
-            in whatsappPackages ->
-                if (title.equals("WhatsApp", ignoreCase = true)) null else message(n.category, title, text, Channel.WHATSAPP)
+            in whatsappPackages -> when {
+                title.equals("WhatsApp", ignoreCase = true) -> null
+                n.category == "msg" -> message(n.category, title, text, Channel.WHATSAPP) // even if somebody writes "appel manqué"
+                else -> missedCall(n.category, title, text)
+            }
             else -> null
         }
     }
@@ -70,14 +85,25 @@ object NotificationParser {
         else -> "other"
     }
 
-    private fun isMissedCallLabel(s: String) = missedKeywords.any { s.contains(it, ignoreCase = true) }
+    private fun isMissedCallLabel(s: String) = missedLabel.containsMatchIn(s)
 
     private fun missedCall(category: String?, title: String, text: String): Incoming? {
         val titleIsLabel = isMissedCallLabel(title)
-        if (category != "missed_call" && !titleIsLabel && !isMissedCallLabel(text)) return null
+        val textIsLabel = isMissedCallLabel(text)
+        if (titleIsLabel && textIsLabel) return null // "Appels manqués / 3 appels manqués": nobody is named
+        // The category alone: with two texts and no known label, nothing says which one is the caller.
+        if (!titleIsLabel && !textIsLabel && (category != "missed_call" || text.isNotEmpty())) return null
+        if (groupCall.containsMatchIn(if (titleIsLabel) title else text)) return null
         // Dialers put either the label in the title and the caller in the text, or the opposite.
-        val name = (if (titleIsLabel) text else title).take(MAX_NAME).trim()
+        val name = callerName(if (titleIsLabel) text else title)
         return if (name.isEmpty()) null else Incoming.MissedCall(name)
+    }
+
+    /** One line, without the characters that can make a name read differently from what it is. */
+    private fun callerName(s: String): String {
+        val clean = TextSafety.clean(s).replace(blanks, " ").trim()
+        val bare = clean.replace(invisible, "")
+        return (if (isDialable(bare)) bare else clean).take(MAX_NAME).trim()
     }
 
     /** Only real conversation messages (category "msg"): skips "sending…", system and promotional notifications. */

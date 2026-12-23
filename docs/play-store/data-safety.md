@@ -2,7 +2,7 @@
 
 Réponses proposées, **à relire avec les définitions de Google avant de valider** (vous engagez votre responsabilité).
 
-**Principe** : Google appelle « collecte » le fait de transmettre des données *hors de l'appareil* vers le développeur ou un tiers. Simple n'a pas d'accès à Internet : contacts, SMS, MMS, messages WhatsApp et photos restent sur le téléphone. L'envoi d'un SMS ou d'un MMS au destinataire choisi par l'utilisateur, par son opérateur, est l'usage attendu d'une application de messages, déclenché par l'utilisateur ; ce n'est pas une collecte au sens de Google.
+**Principe** : Google appelle « collecte » le fait de transmettre des données *hors de l'appareil* vers le développeur ou un tiers. Simple n'a pas d'accès à Internet : contacts, SMS, MMS, messages WhatsApp, appels manqués et photos restent sur le téléphone. L'envoi d'un SMS ou d'un MMS au destinataire choisi par l'utilisateur, par son opérateur, est l'usage attendu d'une application de messages, déclenché par l'utilisateur ; ce n'est pas une collecte au sens de Google.
 
 | Question | Réponse |
 |---|---|

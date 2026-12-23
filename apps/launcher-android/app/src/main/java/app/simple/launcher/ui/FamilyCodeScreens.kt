@@ -97,7 +97,7 @@ fun EnterFamilyCodeScreen(error: String?, lockedSeconds: Int, onEdit: () -> Unit
 fun SetFamilyCodeScreen(error: String?, onEdit: () -> Unit, onSubmit: (code: String, again: String) -> Unit, onBack: () -> Unit) {
     var code by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
-    val submit = { if (code.length >= FamilyLock.MIN_LENGTH && again.isNotEmpty()) { onSubmit(code, again); again = "" } }
+    val submit = { if (code.length >= FamilyLock.NEW_MIN_LENGTH && again.isNotEmpty()) { onSubmit(code, again); again = "" } }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -109,7 +109,7 @@ fun SetFamilyCodeScreen(error: String?, onEdit: () -> Unit, onSubmit: (code: Str
         CodeField(code, stringResource(R.string.family_code_label), { code = it; onEdit() }, ImeAction.Next) {}
         CodeField(again, stringResource(R.string.family_code_again), { again = it; onEdit() }, ImeAction.Done) { submit() }
         if (error != null) Text(error, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Button(onClick = { submit() }, enabled = code.length >= FamilyLock.MIN_LENGTH && again.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+        Button(onClick = { submit() }, enabled = code.length >= FamilyLock.NEW_MIN_LENGTH && again.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
             Text(stringResource(R.string.family_code_ok), fontSize = 24.sp)
         }
         BackButton(onBack)

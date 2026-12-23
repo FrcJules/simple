@@ -1,6 +1,7 @@
 package app.simple.launcher.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -137,34 +138,41 @@ fun PersonPicker(
 @Composable
 fun CallScreen(favorites: List<Contact>, all: List<Contact>, onBack: () -> Unit, allLoaded: Boolean = true, onCall: (Contact) -> Unit) {
     var selected by remember { mutableStateOf<Contact?>(null) }
-    val haptic = LocalHapticFeedback.current
     SimpleTheme {
         PersonPicker(R.string.call_title, favorites, all, onBack, allLoaded) { selected = it }
-        selected?.let { c ->
-            Dialog(onDismissRequest = { selected = null }) {
-                Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface) {
-                    Column(
-                        Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+        selected?.let { c -> CallConfirmDialog(c, onYes = { selected = null; onCall(c) }, onNo = { selected = null }) }
+    }
+}
+
+/** "Appeler Marie ?": asked before every call, whichever way it was started. */
+@Composable
+fun CallConfirmDialog(contact: Contact, onYes: () -> Unit, onNo: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    Dialog(onDismissRequest = onNo) {
+        // Inside the dialog: a dialog starts again from the system's font size, without the one the family chose.
+        SimpleTheme(fill = false) {
+            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface)) {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(stringResource(R.string.call_confirm, contact.name), fontSize = 28.sp, textAlign = TextAlign.Center)
+                    // Capped so that both buttons stay in view on a small screen or with a large system font.
+                    Avatar(contact, Modifier.fillMaxWidth(0.6f).aspectRatio(1f))
+                    // Full-width stacked buttons: easier targets, no unequal right-aligned pair.
+                    Button(
+                        onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onYes() },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
                     ) {
-                        Text(stringResource(R.string.call_confirm, c.name), fontSize = 28.sp, textAlign = TextAlign.Center)
-                        // Capped so that both buttons stay in view on a small screen or with a large system font.
-                        Avatar(c, Modifier.fillMaxWidth(0.6f).aspectRatio(1f))
-                        // Full-width stacked buttons: easier targets, no unequal right-aligned pair.
-                        Button(
-                            onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); selected = null; onCall(c) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
-                        ) {
-                            Icon(Icons.Filled.Call, contentDescription = null)
-                            Spacer(Modifier.width(12.dp))
-                            Text(stringResource(R.string.call_yes), fontSize = 28.sp)
-                        }
-                        SecondaryButton(onClick = { selected = null }, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                            Icon(Icons.Filled.Close, contentDescription = null)
-                            Spacer(Modifier.width(12.dp))
-                            Text(stringResource(R.string.call_no), fontSize = 28.sp)
-                        }
+                        Icon(Icons.Filled.Call, contentDescription = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.call_yes), fontSize = 28.sp)
+                    }
+                    SecondaryButton(onClick = onNo, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+                        Icon(Icons.Filled.Close, contentDescription = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.call_no), fontSize = 28.sp)
                     }
                 }
             }

@@ -4,9 +4,15 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage [Se
 ## [Non publié]
 ### Ajouté
 - **Identité visuelle** : nouveau logo (quatre grandes cases, l'accueil lui-même), palette « Châtaigne » (brun chaud) par défaut, police **Atkinson Hyperlegible** (conçue pour les personnes malvoyantes), titre du Store « Simple : téléphone facile ».
+- **Appels manqués sur l'accueil** : photo, « Marie a appelé à 11:20 », « Rappeler » (contacts seulement, au numéro du carnet) et « C'est vu », que l'on peut annuler. Lus dans les notifications si la famille a activé cet accès ; rien ne quitte le téléphone ([ADR 0009](docs/adr/0009-appels-manques.md)).
+- Conversation : « Plus anciens » et « Plus récents » pour se déplacer sans faire défiler.
 - Réglages famille → **Couleurs** : cinq palettes prêtes (Châtaigne, Bleu nuit, Sapin, Contraste maximal, Sombre doux), sans fichier JSON.
 ### Modifié
 - Les contrastes d'un nouveau fichier d'apparence sont aussi vérifiés pour une vue daltonienne (protanopie, deutéranopie, tritanopie) ; un fichier déjà importé reste utilisé. Dans un fichier partiel, les couleurs manquantes sont celles de la palette Châtaigne.
+- Accueil plus rapide et plus solide : plus aucune lecture du disque sur le fil principal.
+- Répondre : « Écouter », « Dire autre chose » et ce qui va se passer restent toujours visibles au-dessus du bouton d'envoi.
+- Code famille : 6 à 8 chiffres pour un nouveau code ; un code de 4 ou 5 chiffres déjà choisi marche toujours.
+- Fichier d'apparence : `primary` doit aussi se détacher de `accent` (3:1) dans un nouveau fichier.
 - Cases de l'accueil entourées d'un trait couleur du texte, pour voir où chacune commence ; icône de notification redessinée pour rester lisible.
 
 ## [0.2.2] - 2026-12-10

@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.PhoneLookup
 import android.provider.ContactsContract.Contacts
+import android.telephony.PhoneNumberUtils
 
 /** Reads starred contacts: the family stars the people Jean-Pierre should see, no setup screen needed. */
 class ContactsRepository(private val resolver: ContentResolver) {
@@ -49,6 +50,40 @@ class ContactsRepository(private val resolver: ContentResolver) {
         } catch (e: SecurityException) {
             null // contacts permission not granted: the number will be shown instead of a name
         }
+    }
+
+    /**
+     * The contact who has [number] among their own numbers, with the number **as the family wrote it**: that one may be dialled, while
+     * [number] comes from outside (a notification). The system's lookup is loose (it compares the last digits), so a number
+     * that only looks like a relative's gives null, and so does a number shared by several contacts. [country]: ISO code of the phone's network.
+     */
+    fun ownerOf(number: String, country: String): Contact? {
+        if (number.isBlank() || number.any { it.isLetter() }) return null
+        val ids = HashSet<Long>()
+        resolver.query(Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number)), arrayOf(PhoneLookup.CONTACT_ID), null, null, null)
+            .answered()?.use { c -> while (c.moveToNext()) ids += c.getLong(0) }
+        if (ids.isEmpty()) return null
+        val found = LinkedHashMap<Long, Contact>()
+        resolver.query(
+            Phone.CONTENT_URI, arrayOf(Phone.CONTACT_ID, Phone.DISPLAY_NAME, Phone.NUMBER, Phone.PHOTO_URI),
+            "${Phone.CONTACT_ID} IN (${ids.joinToString(",")})", null, null, // numbers from the system, never free text
+        ).answered()?.use { c ->
+            while (c.moveToNext()) {
+                val stored = c.getString(2).orEmpty()
+                if (sameNumber(stored, number, country)) {
+                    found.getOrPut(c.getLong(0)) { Contact(c.getLong(0), c.getString(1).orEmpty(), stored, c.getString(3)?.takeIf { it.startsWith("content://") }) }
+                }
+            }
+        }
+        return found.values.singleOrNull()
+    }
+
+    private fun sameNumber(a: String, b: String, country: String): Boolean {
+        fun plain(n: String) = n.filter { it.isDigit() || it == '+' }
+        if (plain(a) == plain(b)) return true
+        fun international(n: String) = PhoneNumberUtils.formatNumberToE164(n, country.uppercase(java.util.Locale.ROOT))
+        val full = international(a) ?: return false
+        return full == international(b)
     }
 
     private fun Cursor?.answered(): Cursor? = also { if (it == null) unavailable = true }

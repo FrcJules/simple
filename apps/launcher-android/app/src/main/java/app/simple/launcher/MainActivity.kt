@@ -33,6 +33,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.simple.launcher.apps.AppInfo
 import app.simple.launcher.apps.InstalledApps
+import app.simple.launcher.calls.MissedCallsViewModel
 import app.simple.launcher.config.TileAction
 import app.simple.launcher.config.TileConfig
 import app.simple.launcher.config.UiConfig
@@ -57,6 +58,7 @@ import app.simple.launcher.sms.SmsAccess
 import app.simple.launcher.sms.SmsComponents
 import app.simple.launcher.sms.SmsRole
 import app.simple.launcher.sms.SmsSender
+import app.simple.launcher.ui.CallConfirmDialog
 import app.simple.launcher.ui.CallScreen
 import app.simple.launcher.ui.CallingScreen
 import app.simple.launcher.ui.ConversationScreen
@@ -84,6 +86,7 @@ class MainActivity : ComponentActivity() {
 
     private val contactsVm: ContactsViewModel by viewModels()
     private val messagesVm: MessagesViewModel by viewModels()
+    private val missedCallsVm: MissedCallsViewModel by viewModels()
     private val profile by lazy { ProfileStore(this) }
     private val uiConfigStore by lazy { UiConfigStore(this) }
     private var uiConfig by mutableStateOf(UiConfig.Default)
@@ -101,6 +104,9 @@ class MainActivity : ComponentActivity() {
 
     /** Set while "J'appelle X…" is shown; null otherwise. Kept separate so the call screen can never exist without a contact. */
     private var calling by mutableStateOf<Contact?>(null)
+
+    /** "Rappeler" was touched on the home screen: the same question as everywhere before a call. */
+    private var callBack by mutableStateOf<Contact?>(null)
     private var seniorName by mutableStateOf("")
 
     /** The conversation being read, by its thread key: the live item is looked up so a late photo or message still shows. */
@@ -244,6 +250,7 @@ class MainActivity : ComponentActivity() {
                     if (granted(Manifest.permission.READ_CONTACTS)) {
                         contactsVm.refreshIfChanged()
                         messagesVm.refreshIfChanged()
+                        missedCallsVm.refresh() // "Rappeler" must never offer a number that was just corrected
                     }
                     delay(PEOPLE_CHANGES_PAUSE_MS) // a contacts synchronisation tells its changes in bursts
                 }
@@ -288,13 +295,16 @@ class MainActivity : ComponentActivity() {
                         onLaunch = {
                             calling = null
                             screen = Screen.HOME
-                            LauncherActions.call(this, c.number, direct = granted(Manifest.permission.CALL_PHONE))
+                            val direct = granted(Manifest.permission.CALL_PHONE)
+                            if (direct) missedCallsVm.called(c) // otherwise the dialler opens with the number, and nobody may be called in the end
+                            LauncherActions.call(this, c.number, direct = direct)
                         },
                     )
                 } else if (!loaded && screen in NEEDS_CONVERSATIONS) {
                     Box(Modifier.fillMaxSize()) // the conversations are being read: an empty list is not "the conversation is gone"
                 } else when (screen) {
                     Screen.HOME -> {
+                        val missedCall by missedCallsVm.latest.collectAsStateWithLifecycle()
                         HomeScreen(
                             seniorName = seniorName,
                             unreadMessages = unread,
@@ -305,7 +315,14 @@ class MainActivity : ComponentActivity() {
                             appInfo = ::appInfo,
                             showSetupHint = needsSetup,
                             onSetup = { startActivity(Intent(this, SetupActivity::class.java)) }, // no "from home" mark: the family chooses the code
+                            missedCall = missedCall,
+                            onCallBack = { callBack = it.contact },
+                            onMissedCallSeen = { missedCallsVm.markSeen(it) },
+                            onMissedCallUndo = { missedCallsVm.undoSeen() },
                         )
+                        callBack?.let { who ->
+                            CallConfirmDialog(who, onYes = { callBack = null; calling = who }, onNo = { callBack = null })
+                        }
                     }
                     Screen.FIRST_STEPS -> {
                         BackHandler { screen = Screen.HOME }
@@ -500,6 +517,7 @@ class MainActivity : ComponentActivity() {
         needsSetup = profile.setupHintVisible(System.currentTimeMillis(), FamilyLock(this).isSet())
         loadUiConfig()
         refreshTileApps()
+        missedCallsVm.refresh()
         lifecycleScope.launch { isHomeApp = withContext(Dispatchers.IO) { HomeRole.isHeld(this@MainActivity) } }
         if (granted(Manifest.permission.READ_CONTACTS)) {
             PeopleChanges.watch(this)
@@ -520,6 +538,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        callBack = null
         calling = null // never place a call after the screen went off or another app came to the front
         speakerInstance?.stop()
     }
@@ -537,6 +556,7 @@ class MainActivity : ComponentActivity() {
         // Another app cannot interrupt a call being placed with a "write to" request.
         if (calling != null && isWriteRequest(intent)) return
         calling = null
+        callBack = null
         if (!handleIntent(intent)) {
             leaveConversation()
             screen = Screen.HOME

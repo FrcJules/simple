@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.simple.launcher.Contact
 import app.simple.launcher.R
+import app.simple.launcher.calls.MissedCall
+import app.simple.launcher.calls.MissedCallItem
 import app.simple.launcher.config.ParseResult
 import app.simple.launcher.config.ThemePreset
 import app.simple.launcher.config.UiConfigParser
@@ -66,6 +68,45 @@ class ScreenshotsTest {
     @Test fun home() = shoot("01_home") { HomeScreen(seniorName = "Jean-Pierre") }
 
     @Test fun homeWithUnreadMessages() = shoot("02_home_badge") { HomeScreen(seniorName = "Jean-Pierre", unreadMessages = 2) }
+
+    private val missedMarie = MissedCallItem(MissedCall("Marie", now - 40 * 60_000), marie)
+
+    @Test fun homeMissedCall() = shoot("05_home_missed_call") {
+        HomeScreen(seniorName = "Jean-Pierre", unreadMessages = 2, status = HomeStatus("09:00", "Vendredi 15 janvier", 80, false), missedCall = missedMarie, nowMs = now)
+    }
+
+    @Test fun missedCallOpened() = shoot("08_missed_call_opened") { SimpleTheme { MissedCallCard(missedMarie.copy(others = 2), now, {}, {}, {}) } }
+
+    @Test fun homeMissedCallNoted() = shoot("09_home_missed_noted") {
+        HomeScreen(seniorName = "Jean-Pierre", unreadMessages = 2, status = HomeStatus("09:00", "Vendredi 15 janvier", 80, false), missedCall = missedMarie.copy(noted = true), nowMs = now)
+    }
+
+    @Test fun homeMissedCallDark() = shoot("05_home_missed_call_dark") {
+        CompositionLocalProvider(LocalThemeConfig provides ThemePreset.SOFT_DARK.theme) {
+            HomeScreen(seniorName = "Jean-Pierre", status = HomeStatus("09:00", "Vendredi 15 janvier", 80, false), missedCall = missedMarie.copy(others = 1), nowMs = now)
+        }
+    }
+
+    /** No "Rappeler" for somebody the phone does not know. */
+    @Test fun homeMissedCallUnknown() = shoot("06_home_missed_unknown") {
+        HomeScreen(
+            seniorName = "Jean-Pierre", status = HomeStatus("09:00", "Vendredi 15 janvier", 80, false),
+            missedCall = MissedCallItem(MissedCall("01 23 45 67 89", now - 30 * 3_600_000L), null), nowMs = now,
+        )
+    }
+
+    @Test fun homeMissedCallEightTiles() {
+        val tiles = (1..8).joinToString(",") { """{"id":"t$it","action":"call"}""" }
+        val config = (UiConfigParser.parse("""{"schemaVersion":1,"home":{"columns":2,"tiles":[$tiles]}}""") as ParseResult.Ok).config
+        shoot("07_home_missed_8_tiles") {
+            HomeScreen(seniorName = "Jean-Pierre", config = config, status = HomeStatus("09:00", "Vendredi 15 janvier", 15, false), missedCall = MissedCallItem(MissedCall("x", now - 3 * 24 * 3_600_000L), longName), nowMs = now)
+        }
+    }
+
+    @Test fun conversationLong() {
+        val thread = (1..12).map { message("m$it", "Message numéro $it : je passe demain après-midi avec les enfants.", 100L - it, outgoing = it % 3 == 0) }
+        shoot("28_conversation_long") { ConversationScreen(items[0], thread, now, canDictate = true, notice = null, onListen = {}, onReply = {}, onBack = {}, onSendPhoto = {}) }
+    }
 
     @Test fun homeCustomConfig() {
         val json = """{"schemaVersion":1,"home":{"columns":1,"tiles":[

@@ -4,6 +4,7 @@ For the older person:
 • Four large buttons: Call, Messages, Photo, My photos.
 • Loved ones are shown by their photo: recognise the person, touch, confirm, call.
 • Messages (SMS, MMS and WhatsApp) in large print, with the sender's photo, read aloud on request.
+• A missed call is shown on the home screen with the loved one's photo and a "Call back" button.
 • Reply by speaking: dictate, check, send. Send a photo in two steps.
 • A clear confirmation before every call or message, with a button to cancel.
 • Very large text, high contrast, time and battery always visible. Works with Android's enlarged font.
@@ -16,6 +17,7 @@ For the family:
 Privacy:
 • No ads, no trackers, no account, no Internet access.
 • Your contacts, calls and messages never leave the phone.
+• With your consent, Simple reads the notifications of Messages, WhatsApp and Phone (missed calls only).
 • Free and open source: the source code is public.
 
 With your consent, Simple can become the phone's home screen and messaging app; you can go back to your previous apps at any time in Android settings.
