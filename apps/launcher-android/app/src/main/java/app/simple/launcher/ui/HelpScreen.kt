@@ -18,6 +18,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -32,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.simple.launcher.Contact
 import app.simple.launcher.R
+import kotlinx.coroutines.delay
 
 /**
  * "Qui appeler ?": at most three relatives, a face and "Appeler Marie" on one big button each. Touching it is the confirmation (the
@@ -40,13 +46,19 @@ import app.simple.launcher.R
 @Composable
 fun HelpScreen(people: List<Contact>, onCall: (Contact) -> Unit, onBack: () -> Unit) {
     val haptic = LocalHapticFeedback.current
+    // The tile was just touched here: the second tap of a trembling finger must not call the person who took its place.
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(SETTLE_MS)
+        ready = true
+    }
     SimpleTheme {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.help_title), fontSize = SimpleType.Title, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().semantics { heading() })
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
                 people.forEach { c ->
                     Button(
-                        onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onCall(c) },
+                        onClick = { if (ready) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onCall(c) } },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp),
                         shape = RoundedCornerShape(24.dp),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),

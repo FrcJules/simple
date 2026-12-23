@@ -236,7 +236,7 @@ class MainActivity : ComponentActivity() {
         // Android may kill the process while the camera or the microphone is in front: come back to the same conversation and draft.
         // Only plain text is kept (never a photo, never a call in progress); a screen that needs more falls back to its parent.
         val restorable = when (screen) {
-            Screen.CALL, Screen.MESSAGES, Screen.PICK_RECIPIENT, Screen.MESSAGE, Screen.REPLY -> screen
+            Screen.CALL, Screen.HELP, Screen.MESSAGES, Screen.PICK_RECIPIENT, Screen.MESSAGE, Screen.REPLY -> screen
             Screen.PHOTO_CHOICE, Screen.PHOTO_CONFIRM -> Screen.MESSAGE
             else -> Screen.HOME
         }
@@ -388,8 +388,10 @@ class MainActivity : ComponentActivity() {
                         BackHandler { screen = Screen.HOME }
                         val helpers by contactsVm.helpers.collectAsStateWithLifecycle()
                         val people = FavoritesStore.toCall(contacts, helpers)
-                        // Nobody to show (all removed meanwhile): "Appeler" says what is missing instead of an empty screen.
-                        if (people.isEmpty()) LaunchedEffect(Unit) { openCallScreen() } else HelpScreen(people, onCall = { calling = it }, onBack = { screen = Screen.HOME })
+                        val peopleRead by contactsVm.loaded.collectAsStateWithLifecycle()
+                        if (people.isEmpty() && !peopleRead && granted(Manifest.permission.READ_CONTACTS)) Box(Modifier.fillMaxSize()) // still being read
+                        // Nobody to show: "Appeler" says what is missing instead of an empty screen.
+                        else if (people.isEmpty()) LaunchedEffect(Unit) { openCallScreen() } else HelpScreen(people, onCall = { calling = it }, onBack = { screen = Screen.HOME })
                     }
                     Screen.APP_MISSING -> {
                         BackHandler { screen = Screen.HOME }
@@ -632,7 +634,7 @@ class MainActivity : ComponentActivity() {
         TileAction.MESSAGES -> openMessages()
         TileAction.CAMERA -> LauncherActions.camera(this)
         TileAction.GALLERY -> LauncherActions.gallery(this)
-        TileAction.HELP -> if (contactsVm.contacts.value.isEmpty()) openCallScreen() else screen = Screen.HELP
+        TileAction.HELP -> screen = Screen.HELP // when there is nobody to show, that screen hands over to "Appeler"
         TileAction.APP -> openApp(tile.app)
     }
 
