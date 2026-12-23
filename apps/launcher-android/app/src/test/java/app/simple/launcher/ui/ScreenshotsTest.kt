@@ -116,6 +116,29 @@ class ScreenshotsTest {
         HomeScreen(seniorName = "Jean-Pierre", status = HomeStatus("09:00", "Vendredi 15 janvier", 15, false), unreachable = Unreachable.AIRPLANE)
     }
 
+    @Test fun homeSoundBack() = shoot("0a_home_sound_back") {
+        HomeScreen(seniorName = "Jean-Pierre", status = HomeStatus("09:00", "Vendredi 15 janvier", 80, false), unreachable = Unreachable.SOUND_BACK)
+    }
+
+    @Test fun homeSilencedDark() = shoot("0a_home_silenced_dark") {
+        CompositionLocalProvider(LocalThemeConfig provides ThemePreset.SOFT_DARK.theme) {
+            HomeScreen(seniorName = "Jean-Pierre", status = HomeStatus("09:00", "Vendredi 15 janvier", 80, false), unreachable = Unreachable.SILENCED)
+        }
+    }
+
+    /** The least room there is: eight tiles, a low battery and the longest banner. */
+    @Test fun homeAirplaneEightTiles() {
+        val tiles = (1..8).joinToString(",") { """{"id":"t$it","action":"call"}""" }
+        val config = (UiConfigParser.parse("""{"schemaVersion":1,"home":{"columns":2,"tiles":[$tiles]}}""") as ParseResult.Ok).config
+        shoot("0b_home_airplane_8_tiles") {
+            HomeScreen(seniorName = "Jean-Pierre", config = config, status = HomeStatus("09:00", "Vendredi 15 janvier", 15, false), unreachable = Unreachable.AIRPLANE)
+        }
+    }
+
+    @Test fun repairAirplane() = shoot("0b_repair_airplane") { RepairScreen(Unreachable.AIRPLANE, onOpen = {}, onBack = {}) }
+
+    @Test fun repairSilenced() = shoot("0b_repair_silenced") { RepairScreen(Unreachable.SILENCED, onOpen = {}, onBack = {}) }
+
     @Test fun conversationSpeaking() = shoot("29_conversation_speaking") {
         ConversationScreen(items[0], listOf(items[0].message), now, canDictate = true, notice = null, onListen = {}, onReply = {}, onBack = {}, speaking = true)
     }

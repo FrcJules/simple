@@ -29,9 +29,18 @@ class ReachabilityTest {
 
     @Test
     fun aMutedPhoneIsSaid() {
-        assertEquals(Unreachable.MUTED, Reachability.of(fine.copy(ringerMode = AudioManager.RINGER_MODE_SILENT), noon))
         assertEquals(Unreachable.MUTED, Reachability.of(fine.copy(ringerMode = AudioManager.RINGER_MODE_VIBRATE), noon))
         assertEquals(Unreachable.MUTED, Reachability.of(fine.copy(ringVolume = 0), noon))
+    }
+
+    /** Android lets no ordinary app leave the silent mode: the button must not promise it. */
+    @Test
+    fun theSilentModeIsUndoneInTheSettings() {
+        val silent = fine.copy(ringerMode = AudioManager.RINGER_MODE_SILENT)
+        assertEquals(Unreachable.SILENCED, Reachability.of(silent, noon))
+        assertEquals(Unreachable.MUTED, Reachability.of(silent.copy(mayLeaveSilence = true), noon))
+        Reachability.repair(app, Unreachable.SILENCED)
+        assertEquals(Settings.ACTION_SOUND_SETTINGS, shadowOf(app).nextStartedActivity.action)
     }
 
     @Test
@@ -46,8 +55,8 @@ class ReachabilityTest {
     @Test
     fun totalSilenceIsNormalAtNightOnly() {
         val silence = fine.copy(interruptions = NotificationManager.INTERRUPTION_FILTER_NONE, ringerMode = AudioManager.RINGER_MODE_SILENT)
-        assertNull(Reachability.of(silence, night))
-        assertEquals(Unreachable.MUTED, Reachability.of(silence, noon))
+        for (t in listOf(night, LocalTime.of(7, 59), LocalTime.of(21, 1))) assertNull(Reachability.of(silence, t))
+        for (t in listOf(noon, LocalTime.of(8, 0), LocalTime.of(21, 0))) assertEquals(Unreachable.SILENCED, Reachability.of(silence, t))
     }
 
     @Test

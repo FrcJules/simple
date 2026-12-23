@@ -2,6 +2,7 @@ package app.simple.launcher.messages
 
 import android.app.Application
 import android.media.AudioManager
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,7 +12,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowTextToSpeech
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -38,6 +41,35 @@ class SpeakerTest {
         var failed = false
         speaker.speak("Bonjour") { failed = true }
         speaker.onInit(TextToSpeech.ERROR)
+        assertTrue(failed)
+        assertFalse(speaking.value)
+    }
+
+    /** The engine speaks from its own thread and may tell the end of the first reading after the second one began. */
+    @Test
+    fun theLateEndOfAnEarlierReadingDoesNotStopThisOne() {
+        val speaker = Speaker(app, speaking)
+        val engine = shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+        speaker.onInit(TextToSpeech.SUCCESS)
+        speaker.speak("Bonjour") {}
+        speaker.speak("Au revoir") {}
+        engine.utteranceProgressListener.onDone("1")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(speaking.value)
+        engine.utteranceProgressListener.onDone("2")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(speaking.value)
+    }
+
+    @Test
+    fun aReadingThatFailsIsSaid() {
+        val speaker = Speaker(app, speaking)
+        val engine = shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+        speaker.onInit(TextToSpeech.SUCCESS)
+        var failed = false
+        speaker.speak("Bonjour") { failed = true }
+        engine.utteranceProgressListener.onError("1", TextToSpeech.ERROR)
+        shadowOf(Looper.getMainLooper()).idle()
         assertTrue(failed)
         assertFalse(speaking.value)
     }

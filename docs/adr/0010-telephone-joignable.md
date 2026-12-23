@@ -7,8 +7,8 @@ Des proches racontent la même panne : le téléphone se retrouve en mode avion 
 
 ## Décision
 - Un bandeau à la place de la salutation, sans rien à fermer : il disparaît quand le téléphone peut de nouveau sonner.
-  - « Le son est coupé » → **Remettre le son** : sonnerie normale à 80 %, avec un bip comme preuve.
-  - « Personne ne peut vous appeler » (mode avion) → **Ouvrir le réglage** : Android n'autorise aucune application à l'éteindre.
+  - « Le son est coupé » → **Remettre le son** : sonnerie normale à 80 %, avec un son bref comme preuve. Possible depuis le vibreur ou un volume à zéro. **Depuis le mode silencieux, le bouton devient « Réparer » et passe par la même page d'explication** : Android lie ce mode à « Ne pas déranger » et refuse à une application ordinaire d'en sortir.
+  - « Personne ne peut vous appeler » (mode avion) → **Réparer**, puis une page qui dit quoi toucher, puis le réglage : Android n'autorise aucune application à l'éteindre.
 - Un seul bandeau à la fois : mode avion, puis appel manqué, puis son coupé.
 - Le vibreur compte comme un son coupé.
 - « Ne pas déranger » avec exceptions n'est jamais signalé : c'est souvent un choix de la famille. Le silence total ne l'est qu'entre 8 h et 21 h.
@@ -16,7 +16,8 @@ Des proches racontent la même panne : le téléphone se retrouve en mode avion 
 - « Écouter » remet le volume des voix à la moitié s'il est à zéro, et seulement dans ce cas.
 
 ## Conséquences
-- Sortir du silence total touche « Ne pas déranger », qu'Android réserve aux applications autorisées : le réglage du son s'ouvre alors. À observer sur de vrais téléphones avant d'envisager cette autorisation.
+- Le mode silencieux demande donc un passage par les réglages d'Android. À observer sur de vrais téléphones avant d'envisager cette autorisation.
+- En mode avion avec le Wi-Fi rallumé, certains opérateurs font encore sonner les appels : le bandeau reste affiché quand même.
 - L'absence de réseau ou de carte SIM n'est pas signalée (il faudrait la permission de lire l'état du téléphone).
 
 ## Alternatives écartées

@@ -258,6 +258,11 @@
     <string name="muted_title">The sound is off</string>
     <string name="muted_why">You will not hear the phone ring.</string>
     <string name="muted_repair">Turn the sound on</string>
+    <string name="muted_repaired">The sound is back</string>
+    <string name="settings_repair">Repair</string>
+    <string name="airplane_step">Touch the switch next to “Airplane mode”</string>
+    <string name="silent_step">Look for “Silent” or “Do not disturb”, and turn it off</string>
+    <string name="repair_then_home">Then come back to the home screen.</string>
     <string name="airplane_title">Nobody can call you</string>
     <string name="airplane_why">Airplane mode is on. It must be turned off.</string>
     <string name="airplane_repair">Open the setting</string>
