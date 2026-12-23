@@ -10,6 +10,9 @@ enum class TileAction(val wire: String, @StringRes val defaultLabel: Int, val de
     CAMERA("camera", R.string.tile_camera, TileIcon.CAMERA),
     GALLERY("gallery", R.string.tile_photos, TileIcon.PHOTOS),
 
+    /** The few relatives to call when something is wrong (ADR 0011). Never the emergency services. */
+    HELP("help", R.string.tile_help, TileIcon.HELP),
+
     /** Opens one installed app chosen by the family (its package name is in [TileConfig.app]), with that app's own name and icon. */
     APP("app", R.string.tile_app, TileIcon.APPS);
 
@@ -20,7 +23,7 @@ enum class TileAction(val wire: String, @StringRes val defaultLabel: Int, val de
 
 enum class TileIcon(val wire: String) {
     CALL("call"), SMS("sms"), CAMERA("camera"), PHOTOS("photos"),
-    FAVORITE("favorite"), HOME("home"), PERSON("person"), MUSIC("music"), TV("tv"), SUN("sun"), APPS("apps");
+    FAVORITE("favorite"), HOME("home"), PERSON("person"), MUSIC("music"), TV("tv"), SUN("sun"), APPS("apps"), HELP("help");
 
     companion object {
         fun fromWire(s: String): TileIcon? = entries.firstOrNull { it.wire == s }
@@ -69,8 +72,8 @@ data class HomeConfig(val columns: Int, val tiles: List<TileConfig>) {
     companion object {
         val Default = HomeConfig(
             columns = 2,
-            // The four built-in rubriques; app tiles are added by the family.
-            tiles = TileAction.entries.filter { it != TileAction.APP }.map { TileConfig(it.wire, it, label = null, icon = it.defaultIcon) },
+            // The four built-in rubriques; "À l'aide" and app tiles are added by the family.
+            tiles = TileAction.entries.filter { it != TileAction.APP && it != TileAction.HELP }.map { TileConfig(it.wire, it, label = null, icon = it.defaultIcon) },
         )
     }
 }

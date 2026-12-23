@@ -37,6 +37,13 @@
     <string name="tile_app">Application</string>
     <string name="tile_app_missing">Cette application n\'est plus sur le téléphone.\n\nDemandez à un proche de la remettre ou de changer cette case.</string>
     <string name="tile_photos">Mes photos</string>
+    <string name="tile_help">À l\'aide</string>
+    <string name="help_title">Qui appeler ?</string>
+    <string name="help_call">Appeler %1$s</string>
+    <string name="setup_help_how">Case «&#160;À l\'aide&#160;» : elle montre en grand les proches à appeler en cas de besoin (%1$d au plus). Elle n\'appelle pas les secours et ne remplace pas une téléassistance.</string>
+    <string name="setup_help_person">À appeler avec «&#160;À l\'aide&#160;»</string>
+    <string name="setup_help_add">Ajouter «&#160;À l\'aide&#160;» à l\'accueil</string>
+    <string name="setup_help_on_home">«&#160;À l\'aide&#160;» est sur l\'accueil.</string>
     <string name="call_title">Qui voulez-vous appeler ?</string>
     <string name="call_confirm">Appeler %1$s ?</string>
     <string name="call_yes">Oui, appeler</string>
@@ -105,7 +112,7 @@
     <string name="setup_sec_home">Accueil de Simple</string>
     <string name="setup_sec_home_sub">Prénom, tuiles, apparence, sons</string>
     <string name="setup_sec_erase">Effacer</string>
-    <string name="setup_sec_erase_sub">Vider les messages et appels manqués, ou les photos, gardés par Simple</string>
+    <string name="setup_sec_erase_sub">Vider les messages, les photos ou les choix gardés par Simple</string>
     <string name="setup_menu_hint">Pour revenir ici : l\'icône «&#160;Réglages famille&#160;» du téléphone, ou 7 touches sur l\'heure en haut de l\'accueil.</string>
     <string name="setup_messages_how">Simple affiche les messages reçus à partir du moment où la lecture des notifications est activée (application Messages du téléphone et WhatsApp). Les appels manqués sont affichés sur l\'accueil. Les anciens messages ne sont pas repris.</string>
     <string name="setup_sms_app_ok">Application de messages du téléphone : %1$s (prise en charge)</string>
@@ -317,6 +324,8 @@ Vos messages ne sont pas effacés.</string>
     <string name="setup_yes">Oui</string>
     <string name="setup_no">Non</string>
     <string name="setup_erase_messages">Effacer les messages et appels manqués conservés</string>
+    <string name="setup_erase_people">Oublier les proches choisis</string>
+    <string name="setup_erased_people">Les proches choisis pour « Appeler » et « À l\'aide » sont oubliés (les contacts du téléphone ne sont pas touchés).</string>
     <string name="setup_erase_photos">Effacer les photos des proches</string>
     <string name="diag_notif_ignored">Notification %1$s : ignorée (%2$s)</string>
     <string name="diag_notif_seen">Notification %1$s : déjà vue</string>

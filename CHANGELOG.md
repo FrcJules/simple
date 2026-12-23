@@ -5,6 +5,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage [Se
 ### Ajouté
 - L'accueil prévient quand le téléphone ne peut pas sonner (« Le son est coupé », mode avion) et propose de le réparer ([ADR 0010](docs/adr/0010-telephone-joignable.md)). Aucune nouvelle permission.
 - « Écouter » devient « Arrêter » pendant la lecture, et s'entend même si le volume était à zéro.
+- Case facultative **« À l'aide »** : trois proches au plus, choisis par la famille, à appeler en deux touchers ([ADR 0011](docs/adr/0011-case-a-l-aide.md)). Elle n'appelle pas les secours.
 ### Corrigé
 - Une lecture à voix haute arrêtée avant le démarrage de la voix ne repart plus toute seule.
 

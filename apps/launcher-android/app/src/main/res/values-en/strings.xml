@@ -37,6 +37,13 @@
     <string name="tile_app">App</string>
     <string name="tile_app_missing">This app is no longer on the phone.\n\nAsk a relative to put it back or to change this tile.</string>
     <string name="tile_photos">My photos</string>
+    <string name="tile_help">Help me</string>
+    <string name="help_title">Who to call?</string>
+    <string name="help_call">Call %1$s</string>
+    <string name="setup_help_how">“Help me” tile: it shows in large the relatives to call when something is wrong (%1$d at most). It does not call the emergency services and does not replace a telecare service.</string>
+    <string name="setup_help_person">Call with “Help me”</string>
+    <string name="setup_help_add">Add “Help me” to the home screen</string>
+    <string name="setup_help_on_home">“Help me” is on the home screen.</string>
     <string name="call_title">Who do you want to call?</string>
     <string name="call_confirm">Call %1$s?</string>
     <string name="call_yes">Yes, call</string>
@@ -105,7 +112,7 @@
     <string name="setup_sec_home">Simple home screen</string>
     <string name="setup_sec_home_sub">First name, tiles, appearance, sounds</string>
     <string name="setup_sec_erase">Erase</string>
-    <string name="setup_sec_erase_sub">Empty the messages and missed calls, or the photos, kept by Simple</string>
+    <string name="setup_sec_erase_sub">Empty the messages, the photos or the choices kept by Simple</string>
     <string name="setup_menu_hint">To come back here: the “Family settings” icon of the phone, or 7 taps on the time at the top of the home screen.</string>
     <string name="setup_messages_how">Simple shows the messages received after notification access is turned on (the phone\'s Messages app and WhatsApp). Missed calls are shown on the home screen. Older messages are not imported.</string>
     <string name="setup_sms_app_ok">The phone\'s messaging app: %1$s (supported)</string>
@@ -313,6 +320,8 @@
     <string name="setup_yes">Yes</string>
     <string name="setup_no">No</string>
     <string name="setup_erase_messages">Erase the kept messages and missed calls</string>
+    <string name="setup_erase_people">Forget the chosen people</string>
+    <string name="setup_erased_people">The people chosen for “Call” and “Help” are forgotten (the phone\'s contacts are not touched).</string>
     <string name="setup_erase_photos">Erase the photos of your family</string>
     <string name="diag_notif_ignored">Notification %1$s: ignored (%2$s)</string>
     <string name="diag_notif_seen">Notification %1$s: already seen</string>

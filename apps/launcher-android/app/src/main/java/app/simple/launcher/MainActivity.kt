@@ -68,6 +68,8 @@ import app.simple.launcher.ui.CallScreen
 import app.simple.launcher.ui.CallingScreen
 import app.simple.launcher.ui.ConversationScreen
 import app.simple.launcher.ui.FirstStepsScreen
+import app.simple.launcher.ui.HELP_WAIT_MS
+import app.simple.launcher.ui.HelpScreen
 import app.simple.launcher.ui.HomeScreen
 import app.simple.launcher.ui.applyWindowTheme
 import app.simple.launcher.ui.rememberHomeStatus
@@ -87,7 +89,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
-    private enum class Screen { HOME, FIRST_STEPS, RATIONALE, DENIED, CALL, SMS_ROLE, MESSAGES, PICK_RECIPIENT, MESSAGE, REPLY, PHOTO_CHOICE, PHOTO_CONFIRM, WRITE_NOT_READY, SMS_DENIED, APP_MISSING, REPAIR }
+    private enum class Screen { HOME, FIRST_STEPS, RATIONALE, DENIED, CALL, SMS_ROLE, MESSAGES, PICK_RECIPIENT, MESSAGE, REPLY, PHOTO_CHOICE, PHOTO_CONFIRM, WRITE_NOT_READY, SMS_DENIED, APP_MISSING, REPAIR, HELP }
 
     private val contactsVm: ContactsViewModel by viewModels()
     private val messagesVm: MessagesViewModel by viewModels()
@@ -231,7 +233,7 @@ class MainActivity : ComponentActivity() {
         // Android may kill the process while the camera or the microphone is in front: come back to the same conversation and draft.
         // Only plain text is kept (never a photo, never a call in progress); a screen that needs more falls back to its parent.
         val restorable = when (screen) {
-            Screen.CALL, Screen.MESSAGES, Screen.PICK_RECIPIENT, Screen.MESSAGE, Screen.REPLY -> screen
+            Screen.CALL, Screen.HELP, Screen.MESSAGES, Screen.PICK_RECIPIENT, Screen.MESSAGE, Screen.REPLY -> screen
             Screen.PHOTO_CHOICE, Screen.PHOTO_CONFIRM -> Screen.MESSAGE
             else -> Screen.HOME
         }
@@ -299,9 +301,10 @@ class MainActivity : ComponentActivity() {
                     CallingScreen(
                         contact = c,
                         onCancel = { cancelCall() },
+                        waitMs = if (screen == Screen.HELP) HELP_WAIT_MS else 1_500,
                         onLaunch = {
                             calling = null
-                            screen = Screen.HOME
+                            if (screen != Screen.HELP) screen = Screen.HOME // for help: if nobody answers, the next person is already there
                             val direct = granted(Manifest.permission.CALL_PHONE)
                             if (direct) missedCallsVm.called(c) // otherwise the dialler opens with the number, and nobody may be called in the end
                             LauncherActions.call(this, c.number, direct = direct)
@@ -371,6 +374,15 @@ class MainActivity : ComponentActivity() {
                         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { contactsVm.clearAll() } } // and they are forgotten when the screen is left
                         val everybodyLoaded by contactsVm.allLoaded.collectAsStateWithLifecycle()
                         CallScreen(favorites = contacts, all = everybody, onBack = { screen = Screen.HOME }, allLoaded = everybodyLoaded, onCall = { calling = it })
+                    }
+                    Screen.HELP -> {
+                        BackHandler { screen = Screen.HOME }
+                        val helpers by contactsVm.helpers.collectAsStateWithLifecycle()
+                        val people = FavoritesStore.toCall(contacts, helpers)
+                        val peopleRead by contactsVm.loaded.collectAsStateWithLifecycle()
+                        if (people.isEmpty() && !peopleRead && granted(Manifest.permission.READ_CONTACTS)) Box(Modifier.fillMaxSize()) // still being read
+                        // Nobody to show: "Appeler" says what is missing instead of an empty screen.
+                        else if (people.isEmpty()) LaunchedEffect(Unit) { openCallScreen() } else HelpScreen(people, onCall = { calling = it }, onBack = { screen = Screen.HOME })
                     }
                     Screen.APP_MISSING -> {
                         BackHandler { screen = Screen.HOME }
@@ -612,6 +624,7 @@ class MainActivity : ComponentActivity() {
         TileAction.MESSAGES -> openMessages()
         TileAction.CAMERA -> LauncherActions.camera(this)
         TileAction.GALLERY -> LauncherActions.gallery(this)
+        TileAction.HELP -> screen = Screen.HELP // when there is nobody to show, that screen hands over to "Appeler"
         TileAction.APP -> openApp(tile.app)
     }
 

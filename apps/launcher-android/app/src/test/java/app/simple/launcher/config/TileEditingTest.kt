@@ -27,11 +27,11 @@ class TileEditingTest {
     @Test
     fun aRemovedBuiltInCanComeBackOnlyOnce() {
         val without = TileEditing.remove(defaults, 1)
-        assertEquals(listOf(TileAction.MESSAGES), TileEditing.missingBuiltIns(without))
+        assertEquals(listOf(TileAction.MESSAGES, TileAction.HELP), TileEditing.missingBuiltIns(without))
         val back = TileEditing.addBuiltIn(without, TileAction.MESSAGES)
         assertEquals(TileAction.MESSAGES, back.last().action)
         assertEquals(back, TileEditing.addBuiltIn(back, TileAction.MESSAGES)) // not twice
-        assertTrue(TileEditing.missingBuiltIns(back).isEmpty())
+        assertEquals(listOf(TileAction.HELP), TileEditing.missingBuiltIns(back)) // optional: never there unless the family adds it
     }
 
     @Test
