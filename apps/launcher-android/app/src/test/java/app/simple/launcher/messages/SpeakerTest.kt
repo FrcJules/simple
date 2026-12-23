@@ -6,6 +6,7 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -50,8 +51,10 @@ class SpeakerTest {
     fun theLateEndOfAnEarlierReadingDoesNotStopThisOne() {
         val speaker = Speaker(app, speaking)
         val engine = shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+        ShadowTextToSpeech.addLanguageAvailability(Locale.getDefault()) // otherwise the simulated phone has no voice at all
         speaker.onInit(TextToSpeech.SUCCESS)
         speaker.speak("Bonjour") {}
+        assertTrue(speaking.value)
         val main = shadowOf(Looper.getMainLooper())
         main.idle() // the simulated engine ends every reading by itself
         assertFalse(speaking.value)
@@ -67,9 +70,11 @@ class SpeakerTest {
     fun aReadingThatFailsIsSaid() {
         val speaker = Speaker(app, speaking)
         val engine = shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+        ShadowTextToSpeech.addLanguageAvailability(Locale.getDefault()) // otherwise the simulated phone has no voice at all
         speaker.onInit(TextToSpeech.SUCCESS)
         var failed = false
         speaker.speak("Bonjour") { failed = true }
+        assertTrue(speaking.value)
         engine.utteranceProgressListener.onError("1", TextToSpeech.ERROR)
         shadowOf(Looper.getMainLooper()).idle()
         assertTrue(failed)
