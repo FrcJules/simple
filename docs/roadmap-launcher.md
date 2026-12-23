@@ -30,6 +30,7 @@ Légende :
 | Messages : lecture à voix haute | Codé ; son jamais entendu (émulateur) |
 | Messages : répondre par la dictée | Chemins d'erreur **testés (émulateur)** ; **dictée réussie jamais essayée** (pas de reconnaissance vocale sur l'émulateur) |
 | Appels manqués : bandeau sur l'accueil, rappeler ([ADR 0009](adr/0009-appels-manques.md)) | Testé ; notifications réelles à essayer |
+| Accueil : prévient si le son est coupé ou en mode avion ([ADR 0010](adr/0010-telephone-joignable.md)) | Testé ; à essayer sur un vrai téléphone |
 | Appareil photo et galerie | Ouvrent les applications du système (ADR 0005) |
 | Notifications SMS (quand Simple n'est pas l'application SMS) | Testé (décodeur) |
 | Notifications WhatsApp | Testé (décodeur) ; pas de WhatsApp sur l'émulateur |
@@ -45,7 +46,7 @@ Légende :
 2. **Déclaration Play « SMS »** + vidéo ([#47](https://github.com/FrcJules/simple/issues/47)) : le rôle SMS est dans la version publiée depuis la v0.2.0 ([#48](https://github.com/FrcJules/simple/issues/48), fait).
 3. **Google Play** : test fermé (12 testeurs, 14 jours, [#49](https://github.com/FrcJules/simple/issues/49)), puis production et mises à jour automatiques ([#60](https://github.com/FrcJules/simple/issues/60)).
 4. **Grande police système ou petit écran** : toutes les actions encore atteignables (PR en cours).
-5. Contrôle « Arrêter » pendant la lecture à voix haute.
+5. Contrôle « Arrêter » pendant la lecture à voix haute : **fait** (son réel à vérifier sur un téléphone).
 6. Tests par captures d'écran (en cours).
 7. Limite connue : répondre à WhatsApp sans sa notification est impossible (pas d'API).
 

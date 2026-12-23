@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sms
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -191,6 +192,8 @@ fun ConversationScreen(
     onImage: (String) -> Unit = {},
     onSendPhoto: (() -> Unit)? = null,
     onOpenWhatsApp: (() -> Unit)? = null,
+    /** Something is being read aloud: [onListen] then stops it. */
+    speaking: Boolean = false,
 ) {
     SimpleTheme {
         // The height really left to this screen (not the device's, which may count the system bars): decides the action height.
@@ -229,13 +232,13 @@ fun ConversationScreen(
                 val canWrite = item.canReply && canDictate
                 var heard by remember { mutableStateOf(false) }
                 // Fixed places (Écouter left, Répondre right); only the emphasis moves: listen first while something new waits.
-                val listenIsMain = canListen && !heard && (item.unread > 0 || !canWrite)
+                val listenIsMain = canListen && (speaking || !heard && (item.unread > 0 || !canWrite))
                 if (item.canReply && !canDictate) {
                     Text(stringResource(R.string.dictate_unavailable), fontSize = 24.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 }
                 if (canListen || canWrite) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                        if (canListen) ListenButton({ heard = true; onListen() }, main = listenIsMain, height = actionHeight, modifier = Modifier.weight(1f))
+                        if (canListen) ListenButton({ heard = true; onListen() }, speaking = speaking, main = listenIsMain, height = actionHeight, modifier = Modifier.weight(1f))
                         if (canWrite) ReplyButton(onReply, main = !listenIsMain, isNew = messages.isEmpty(), height = actionHeight, modifier = Modifier.weight(1f))
                     }
                 }
@@ -391,9 +394,14 @@ private val SHORT_SCREEN = 700.dp
 /** Two of these buttons share a row: narrow side padding leaves the label room to fit without breaking a word. */
 private val PAIR_BUTTON_PADDING = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
 
+/** The same place reads and stops: whoever is surprised by the voice finds the button under the finger. */
 @Composable
-private fun ListenButton(onClick: () -> Unit, main: Boolean, height: Dp, modifier: Modifier = Modifier) {
-    val content: @Composable () -> Unit = { StackedLabel(Icons.Filled.VolumeUp, stringResource(R.string.message_listen)) }
+private fun ListenLabel(speaking: Boolean) =
+    StackedLabel(if (speaking) Icons.Filled.Stop else Icons.Filled.VolumeUp, stringResource(if (speaking) R.string.message_listen_stop else R.string.message_listen))
+
+@Composable
+private fun ListenButton(onClick: () -> Unit, speaking: Boolean, main: Boolean, height: Dp, modifier: Modifier = Modifier) {
+    val content: @Composable () -> Unit = { ListenLabel(speaking) }
     if (main) Button(onClick = onClick, modifier = modifier.heightIn(min = height), contentPadding = PAIR_BUTTON_PADDING) { content() }
     else SecondaryButton(onClick = onClick, modifier = modifier.heightIn(min = height), contentPadding = PAIR_BUTTON_PADDING) { content() }
 }
@@ -422,6 +430,8 @@ fun ReplyConfirmScreen(
     notice: String? = null,
     whatsapp: Boolean = false,
     onOpenWhatsApp: (() -> Unit)? = null,
+    /** Something is being read aloud: [onListen] then stops it. */
+    speaking: Boolean = false,
 ) {
     SimpleTheme {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -460,7 +470,7 @@ fun ReplyConfirmScreen(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                SecondaryButton(onListen, Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { StackedLabel(Icons.Filled.VolumeUp, stringResource(R.string.message_listen)) }
+                SecondaryButton(onListen, Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { ListenLabel(speaking) }
                 SecondaryButton(onRedo, Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { StackedLabel(Icons.Filled.Mic, stringResource(R.string.reply_redo)) }
             }
             if (!short) hint()

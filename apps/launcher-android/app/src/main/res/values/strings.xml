@@ -251,6 +251,13 @@ Vos messages ne sont pas effacés.</string>
         <item quantity="other">%1$d nouveaux messages</item>
     </plurals>
     <string name="message_listen">Écouter</string>
+    <string name="message_listen_stop">Arrêter</string>
+    <string name="muted_title">Le son est coupé</string>
+    <string name="muted_why">Vous n\'entendrez pas le téléphone sonner.</string>
+    <string name="muted_repair">Remettre le son</string>
+    <string name="airplane_title">Personne ne peut vous appeler</string>
+    <string name="airplane_why">Le mode avion est allumé. Il faut l\'éteindre.</string>
+    <string name="airplane_repair">Ouvrir le réglage</string>
     <string name="message_reply">Répondre</string>
     <string name="reply_to">Répondre à %1$s</string>
     <string name="reply_send">Ouvrir Messages</string>

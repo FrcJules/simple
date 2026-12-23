@@ -13,6 +13,7 @@ import app.simple.launcher.Contact
 import app.simple.launcher.R
 import app.simple.launcher.calls.MissedCall
 import app.simple.launcher.calls.MissedCallItem
+import app.simple.launcher.phone.Unreachable
 import app.simple.launcher.config.ParseResult
 import app.simple.launcher.config.ThemePreset
 import app.simple.launcher.config.UiConfigParser
@@ -101,6 +102,18 @@ class ScreenshotsTest {
         shoot("07_home_missed_8_tiles") {
             HomeScreen(seniorName = "Jean-Pierre", config = config, status = HomeStatus("09:00", "Vendredi 15 janvier", 15, false), missedCall = MissedCallItem(MissedCall("x", now - 3 * 24 * 3_600_000L), longName), nowMs = now)
         }
+    }
+
+    @Test fun homeMuted() = shoot("0a_home_muted") {
+        HomeScreen(seniorName = "Jean-Pierre", unreadMessages = 2, status = HomeStatus("09:00", "Vendredi 15 janvier", 80, false), unreachable = Unreachable.MUTED)
+    }
+
+    @Test fun homeAirplane() = shoot("0b_home_airplane") {
+        HomeScreen(seniorName = "Jean-Pierre", status = HomeStatus("09:00", "Vendredi 15 janvier", 15, false), unreachable = Unreachable.AIRPLANE)
+    }
+
+    @Test fun conversationSpeaking() = shoot("29_conversation_speaking") {
+        ConversationScreen(items[0], listOf(items[0].message), now, canDictate = true, notice = null, onListen = {}, onReply = {}, onBack = {}, speaking = true)
     }
 
     @Test fun conversationLong() {

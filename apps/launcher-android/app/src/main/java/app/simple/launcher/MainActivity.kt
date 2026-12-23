@@ -34,6 +34,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.simple.launcher.apps.AppInfo
 import app.simple.launcher.apps.InstalledApps
 import app.simple.launcher.calls.MissedCallsViewModel
+import app.simple.launcher.phone.Reachability
+import kotlinx.coroutines.flow.MutableStateFlow
+import app.simple.launcher.phone.rememberUnreachable
 import app.simple.launcher.config.TileAction
 import app.simple.launcher.config.TileConfig
 import app.simple.launcher.config.UiConfig
@@ -96,7 +99,8 @@ class MainActivity : ComponentActivity() {
     private var isHomeApp by mutableStateOf(false)
     private val feedback by lazy { Feedback(this) { profile.feedbackEnabled() } }
     private var speakerInstance: Speaker? = null
-    private fun speaker() = speakerInstance ?: Speaker(this).also { speakerInstance = it }
+    private val speaking = MutableStateFlow(false)
+    private fun speaker() = speakerInstance ?: Speaker(applicationContext, speaking).also { speakerInstance = it }
     private var screen by mutableStateOf(Screen.HOME)
 
     /** No family code yet: the home screen shows a plain way in to the settings for whoever installs the app. */
@@ -319,6 +323,8 @@ class MainActivity : ComponentActivity() {
                             onCallBack = { callBack = it.contact },
                             onMissedCallSeen = { missedCallsVm.markSeen(it) },
                             onMissedCallUndo = { missedCallsVm.undoSeen() },
+                            unreachable = rememberUnreachable(),
+                            onRepair = { Reachability.repair(this, it) },
                         )
                         callBack?.let { who ->
                             CallConfirmDialog(who, onYes = { callBack = null; calling = who }, onNo = { callBack = null })
@@ -404,7 +410,8 @@ class MainActivity : ComponentActivity() {
                                 nowMs = System.currentTimeMillis(),
                                 canDictate = canDictate(),
                                 notice = notice?.let { stringResource(it) },
-                                onListen = { listen(thread) },
+                                onListen = { if (speaking.value) speakerInstance?.stop() else listen(thread) },
+                                speaking = speaking.collectAsStateWithLifecycle().value,
                                 onReply = { dictate() },
                                 onBack = { closeConversation() },
                                 onRetry = { failed -> if (failed.mms) retryMms(failed) else sendReply(open, failed.text) },
@@ -460,7 +467,8 @@ class MainActivity : ComponentActivity() {
                                 onOpenWhatsApp = if (open.message.channel == Channel.WHATSAPP && notice == R.string.whatsapp_reply_failed) ({ openWhatsApp() }) else null,
                                 isNew = thread.isEmpty(),
                                 notice = notice?.let { stringResource(it) } ?: if (open.contact == null) stringResource(R.string.reply_unknown_number) else null,
-                                onListen = { speakText(replyText) },
+                                onListen = { if (speaking.value) speakerInstance?.stop() else speakText(replyText) },
+                                speaking = speaking.collectAsStateWithLifecycle().value,
                                 onSend = { sendReply(open, replyText) },
                                 onRedo = { dictate() },
                                 onCancel = { screen = Screen.MESSAGE },
@@ -750,6 +758,7 @@ class MainActivity : ComponentActivity() {
 
     /** Leaves the open conversation, reading what was received in it. */
     private fun leaveConversation() {
+        speakerInstance?.stop() // the voice does not outlive the conversation it reads
         openThreadKey?.let { messagesVm.markThreadRead(it) }
         replyText = "" // a draft does not outlive its conversation (nor the state Android keeps for us)
         openThreadKey = null
@@ -880,6 +889,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun speakText(text: String) {
+        speaker().ensureAudible()
         speaker().speak(text) { Toast.makeText(this, R.string.listen_unavailable, Toast.LENGTH_LONG).show() }
     }
 

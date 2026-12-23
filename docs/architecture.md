@@ -25,6 +25,7 @@ Simple est **une seule application Android** (`apps/launcher-android`, Kotlin + 
 - **Messages** (`messages/`) : historique illimité en SQLite ([ADR 0005](adr/0005-sms-par-defaut-et-historique-illimite.md)), conversations par personne, textes sensibles masqués, lecture à voix haute, journal de diagnostic sans contenu.
 - **SMS** (`sms/`) : rôle d'application SMS par défaut (réception, envoi, import de l'historique, statut d'envoi). Le « mode direct » ([ADR 0007](adr/0007-sms-mode-direct.md)) n'existe que dans les versions de test (`BuildConfig.SMS_DIRECT_MODE_OFFERED`, récepteur `SMS_RECEIVED` déclaré dans `src/debug/AndroidManifest.xml`).
 - **MMS** (`mms/`) : réception (décodeur borné, images vérifiées, fichiers privés) et envoi d'une photo (réduite, sans métadonnées).
+- **Téléphone joignable** (`phone/`) : son coupé ou mode avion signalés sur l'accueil ([ADR 0010](adr/0010-telephone-joignable.md)).
 - **Notifications** (`notifications/`) : `NotificationListenerService` limité à une liste blanche (applications Messages et WhatsApp, et Téléphone pour les appels manqués) ; réponse WhatsApp par l'action « Répondre » de la notification ([ADR 0002](adr/0002-notifications-plutot-que-journal-d-appels.md)).
 - **Sécurité** (`security/`) : code famille (PBKDF2, empreinte scellée par le Keystore) ; `LegacyHubCleanup` efface au premier démarrage les données d'appairage laissées par une version antérieure à la v0.2.0.
 
