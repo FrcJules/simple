@@ -47,7 +47,7 @@ Dans « Réglages famille », la section **Cases de l'accueil** permet de **mont
 
 ## Garde-fous pour les seniors
 Un mauvais fichier ne doit jamais rendre le téléphone illisible, donc il est **refusé** (pas corrigé en silence) si :
-- le contraste (WCAG) est inférieur à **4,5:1** entre `text` et `background`, `tile` ou `accent`, ou entre `onPrimary` et `primary` (visez 7:1, comme la palette par défaut), ou inférieur à **3:1** entre `primary` et `background` ou `tile` (le bouton principal doit se détacher du fond) ;
+- le contraste (WCAG) est inférieur à **4,5:1** entre `text` et `background`, `tile` ou `accent`, ou entre `onPrimary` et `primary` (visez 7:1, comme la palette par défaut), ou inférieur à **3:1** entre `primary` et `background`, `tile` ou `accent` (le bouton principal doit se détacher du fond ; pour `accent`, dans un nouveau fichier seulement) ;
 - **et, pour un nouveau fichier, ces seuils valent aussi pour une personne daltonienne** : chaque paire est recalculée après simulation de la protanopie, de la deutéranopie et de la tritanopie (matrices de Machado et al., 2009), et c'est le plus faible des résultats qui compte. Un bouton rouge sur une tuile verte de même clarté est refusé, mais aussi un fichier juste au-dessus des seuils (blanc sur bleu `#1976D2` : 4,6:1 en vue normale, 4,0:1 en tritanopie). Un fichier importé avant cette règle continue d'être utilisé ; il est revérifié à l'import suivant ;
 - le texte serait plus petit que par défaut ;
 - le fichier dépasse 20 000 caractères ou contient une action inconnue.

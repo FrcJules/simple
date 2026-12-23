@@ -26,6 +26,10 @@ class MissedCallStore internal constructor(private val prefs: SharedPreferences,
     private var all: List<MissedCall> = read()
     private val _unseen = MutableStateFlow(all.filterNot { it.seen })
 
+    init {
+        purge()
+    }
+
     /** Not dealt with yet, newest first. May hold calls that expired since the last change: see [isCurrent]. */
     val unseen: StateFlow<List<MissedCall>> = _unseen.asStateFlow()
 
@@ -33,27 +37,39 @@ class MissedCallStore internal constructor(private val prefs: SharedPreferences,
     fun add(from: String, atMs: Long) {
         val name = from.trim()
         if (name.isEmpty()) return
+        purge() // first: an expired entry must not decide what happens to a new call
         val at = minOf(atMs, clock()) // another app's clock never puts a call in the future
+        val erasedAt = prefs.getLong(KEY_ERASED, 0)
+        if (at <= erasedAt && erasedAt <= clock() + CLOCK_SLACK_MS) return // erased by the family, then posted again by the phone app
         val known = all.firstOrNull { sameCaller(it.from, name) }
         if (known != null && at <= known.atMs + SAME_CALL_MS) return
         save(all.filterNot { it === known } + MissedCall(name, at))
     }
 
-    /** "C'est vu", or the person was called back. */
+    /** "C'est vu", or the person was called back: their calls up to [atMs]. One that came later, while the screen was read, stays. */
     @Synchronized
-    fun markSeen(from: String) {
-        if (all.none { sameCaller(it.from, from) && !it.seen }) return
-        save(all.map { if (sameCaller(it.from, from)) it.copy(seen = true) else it })
+    fun markSeen(from: String, atMs: Long) {
+        fun dealtWith(c: MissedCall) = !c.seen && c.atMs <= atMs && sameCaller(c.from, from)
+        if (all.none(::dealtWith)) return
+        save(all.map { if (dealtWith(it)) it.copy(seen = true) else it })
     }
 
+    /** Removes the expired calls from the phone's storage, not only from the screen. Writes nothing when there are none. */
+    @Synchronized
+    fun purge() {
+        if (all.any { !isCurrent(it) }) save(all)
+    }
+
+    /** Only the time of the erasing is kept, so that a call erased here does not return with the phone app's next notification. */
     @Synchronized
     fun clear() {
-        prefs.edit().clear().commit()
+        prefs.edit().clear().putLong(KEY_ERASED, clock()).commit()
         all = emptyList()
         _unseen.value = emptyList()
     }
 
-    fun isCurrent(call: MissedCall) = clock() - call.atMs < KEEP_MS
+    /** A date in the future (the phone's clock was wrong) counts as expired: such a call would otherwise stay for as long as the error. */
+    fun isCurrent(call: MissedCall) = clock() - call.atMs in -CLOCK_SLACK_MS until KEEP_MS
 
     private fun save(calls: List<MissedCall>) {
         all = calls.filter(::isCurrent).sortedByDescending { it.atMs }.take(MAX_CALLERS)
@@ -65,8 +81,9 @@ class MissedCallStore internal constructor(private val prefs: SharedPreferences,
 
     private fun read(): List<MissedCall> = try {
         val json = JSONArray(prefs.getString(KEY, null) ?: "[]")
-        (0 until json.length()).map { json.getJSONObject(it) }.map { MissedCall(it.getString("from"), it.getLong("at"), it.getBoolean("seen")) }.filter(::isCurrent)
+        (0 until json.length()).map { json.getJSONObject(it) }.map { MissedCall(it.getString("from"), it.getLong("at"), it.getBoolean("seen")) }
     } catch (e: JSONException) {
+        prefs.edit().remove(KEY).commit()
         emptyList() // unreadable: start again rather than keep the home screen from opening
     }
 
@@ -79,9 +96,17 @@ class MissedCallStore internal constructor(private val prefs: SharedPreferences,
 
         /** Two notifications of one call (phone app and system) carry slightly different times. */
         const val SAME_CALL_MS = 5_000L
+
+        /** A small correction of the phone's clock is not an error. */
+        private const val CLOCK_SLACK_MS = 60_000L
         private const val KEY = "calls"
+        private const val KEY_ERASED = "erased_at"
 
         @Volatile private var instance: MissedCallStore? = null
+
+        internal fun replaceInstanceForTests(store: MissedCallStore?) {
+            instance = store
+        }
 
         /** Reads a file the first time: not from the main thread. */
         fun get(context: Context): MissedCallStore = instance ?: synchronized(this) {

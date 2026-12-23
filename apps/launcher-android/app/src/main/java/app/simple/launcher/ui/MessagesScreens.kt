@@ -2,7 +2,6 @@ package app.simple.launcher.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.RowScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -205,12 +204,15 @@ fun ConversationScreen(
                     // Compact on purpose: the messages need the height (a 360 × 640 dp phone showed only one and a half).
                     Avatar(item.displayContact, Modifier.size(56.dp), initialSize = 28.sp)
                     Text(item.message.from, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
-                    if (short) HistoryButtons(list, compact = true) // beside the name: a row of their own would leave no room to read
+                    if (short) OlderArrow(list) // beside the name: a row of its own would leave no room to read
                 }
                 // Newest at the bottom, anchored there: a new message never makes the list jump while someone reads further up.
-                if (!short) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { HistoryButtons(list, compact = false) }
-                LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, reverseLayout = true, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom)) {
-                    items(messages.asReversed(), key = { it.id }) { Bubble(it, item.message.from, nowMs, onRetry, onImage) }
+                if (!short) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { HistoryButtons(list) }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    LazyColumn(Modifier.fillMaxSize(), state = list, reverseLayout = true, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom)) {
+                        items(messages.asReversed(), key = { it.id }) { Bubble(it, item.message.from, nowMs, onRetry, onImage) }
+                    }
+                    if (short) NewerArrow(list, Modifier.align(Alignment.BottomEnd))
                 }
                 if (notice != null) Text(notice, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 if (onOpenWhatsApp != null) {
@@ -238,11 +240,7 @@ fun ConversationScreen(
                     }
                 }
                 if (onSendPhoto != null) {
-                    SecondaryButton(onClick = onSendPhoto, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                        Icon(Icons.Filled.PhotoCamera, contentDescription = null)
-                        Spacer(Modifier.width(12.dp))
-                        Text(stringResource(R.string.photo_send), fontSize = 24.sp)
-                    }
+                    SecondaryButton(onClick = onSendPhoto, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) { IconLabel(Icons.Filled.PhotoCamera, stringResource(R.string.photo_send)) }
                 }
                 BackButton(onBack)
             }
@@ -252,29 +250,51 @@ fun ConversationScreen(
 
 /**
  * Moves through a conversation longer than the screen without knowing the scrolling gesture. Absent when everything is in view; each
- * button is there only when it leads somewhere, and keeps its side. [compact]: the arrows alone, their names spoken by TalkBack.
+ * button is there only when it leads somewhere, and keeps its side.
  */
 @Composable
-private fun RowScope.HistoryButtons(list: LazyListState, compact: Boolean) {
-    // The list is laid out from the bottom: "forward" goes up, to the older messages.
-    val older by remember(list) { derivedStateOf { list.canScrollForward } }
-    val newer by remember(list) { derivedStateOf { list.canScrollBackward } }
+private fun RowScope.HistoryButtons(list: LazyListState) {
+    val (older, newer) = historyBeyond(list)
     if (!older && !newer) return
     val scope = rememberCoroutineScope()
-    // A little less than a screen, so the last line read stays in view.
-    HistoryButton(older, compact, Icons.Filled.ArrowUpward, stringResource(R.string.history_older)) { scope.launch { list.animateScrollBy(list.layoutInfo.viewportSize.height * 0.8f) } }
-    HistoryButton(newer, compact, Icons.Filled.ArrowDownward, stringResource(R.string.history_newer)) { scope.launch { list.animateScrollToItem(0) } }
+    val place = Modifier.weight(1f).heightIn(min = 64.dp)
+    if (older) SecondaryButton({ scope.launch { list.showOlder() } }, place, contentPadding = PAIR_BUTTON_PADDING) { IconLabel(Icons.Filled.ArrowUpward, stringResource(R.string.history_older)) } else Spacer(place)
+    if (newer) SecondaryButton({ scope.launch { list.showNewest() } }, place, contentPadding = PAIR_BUTTON_PADDING) { IconLabel(Icons.Filled.ArrowDownward, stringResource(R.string.history_newer)) } else Spacer(place)
 }
 
+/** On a small screen: the arrow alone, beside the name. It never moves, so touching it again and again goes on upwards. */
 @Composable
-private fun RowScope.HistoryButton(visible: Boolean, compact: Boolean, icon: ImageVector, label: String, onClick: () -> Unit) {
-    val place = if (compact) Modifier.size(64.dp) else Modifier.weight(1f).heightIn(min = 64.dp)
-    when {
-        !visible -> if (!compact) Spacer(place) // beside the name, the room goes to the name
-        compact -> SecondaryButton(onClick, place.semantics { contentDescription = label }, contentPadding = PaddingValues(0.dp)) { Icon(icon, contentDescription = null, modifier = Modifier.size(36.dp)) }
-        else -> SecondaryButton(onClick, place, contentPadding = PAIR_BUTTON_PADDING) { IconLabel(icon, label) }
-    }
+private fun OlderArrow(list: LazyListState) {
+    val (older, newer) = historyBeyond(list)
+    if (!older && !newer) return
+    val scope = rememberCoroutineScope()
+    val label = stringResource(R.string.history_older)
+    if (!older) Spacer(Modifier.size(64.dp))
+    else SecondaryButton({ scope.launch { list.showOlder() } }, Modifier.size(64.dp).semantics { contentDescription = label }, contentPadding = PaddingValues(0.dp)) { Icon(Icons.Filled.ArrowUpward, contentDescription = null, modifier = Modifier.size(36.dp)) }
 }
+
+/** On a small screen: back to the newest message, over the corner of the list, where messaging apps put it. Filled: it lies on the messages. */
+@Composable
+private fun NewerArrow(list: LazyListState, modifier: Modifier) {
+    val (_, newer) = historyBeyond(list)
+    if (!newer) return
+    val scope = rememberCoroutineScope()
+    val label = stringResource(R.string.history_newer)
+    Button({ scope.launch { list.showNewest() } }, modifier.size(64.dp).semantics { contentDescription = label }, contentPadding = PaddingValues(0.dp)) { Icon(Icons.Filled.ArrowDownward, contentDescription = null, modifier = Modifier.size(36.dp)) }
+}
+
+/** Whether there are older and newer messages out of view. The list is laid out from the bottom: "forward" goes up. */
+@Composable
+private fun historyBeyond(list: LazyListState): Pair<Boolean, Boolean> {
+    val older by remember(list) { derivedStateOf { list.canScrollForward } }
+    val newer by remember(list) { derivedStateOf { list.canScrollBackward } }
+    return older to newer
+}
+
+/** A little less than a screen, so the last line read stays in view. */
+private suspend fun LazyListState.showOlder() = animateScrollBy(layoutInfo.viewportSize.height * 0.8f)
+
+private suspend fun LazyListState.showNewest() = animateScrollToItem(0)
 
 /**
  * One message. Direction is not carried by colour alone: ours sit on the right, theirs on the left, and the author's name is
@@ -360,7 +380,7 @@ private fun statusText(status: MessageStatus): String? = when (status) {
 @Composable
 private fun StackedLabel(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, contentDescription = null)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(iconSizeFor(SimpleType.Body)))
         FitText(label, fontSize = 24.sp)
     }
 }
@@ -424,8 +444,7 @@ fun ReplyConfirmScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (notice != null) Text(notice, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Text(text, fontSize = 30.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                Text(stringResource(if (whatsapp) R.string.reply_hint_whatsapp else if (directSend) R.string.reply_hint_direct else R.string.reply_hint), fontSize = 24.sp, textAlign = TextAlign.Center)
+                Text(text, fontSize = SimpleType.Title, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 if (onOpenWhatsApp != null) {
                     Button(onClick = onOpenWhatsApp, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                         IconLabel(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.whatsapp_open), SimpleType.Button)
@@ -436,9 +455,11 @@ fun ReplyConfirmScreen(
                 SecondaryButton(onListen, Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { StackedLabel(Icons.Filled.VolumeUp, stringResource(R.string.message_listen)) }
                 SecondaryButton(onRedo, Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { StackedLabel(Icons.Filled.Mic, stringResource(R.string.reply_redo)) }
             }
+            // What the button below will do, when it is not simply sending: always in view, just above it.
+            if (whatsapp || !directSend) Text(stringResource(if (whatsapp) R.string.reply_hint_whatsapp else R.string.reply_hint), fontSize = SimpleType.Body, textAlign = TextAlign.Center)
             Button(onClick = onSend, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                 IconLabel(
-                    Icons.AutoMirrored.Filled.Send,
+                    if (whatsapp || directSend) Icons.AutoMirrored.Filled.Send else Icons.AutoMirrored.Filled.OpenInNew, // the arrow is Messages' own, on the next screen
                     stringResource(if (whatsapp) R.string.reply_send_whatsapp else if (directSend) R.string.reply_send_direct else R.string.reply_send), SimpleType.Button,
                 )
             }

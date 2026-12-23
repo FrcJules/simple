@@ -75,7 +75,17 @@ class ScreenshotsTest {
         HomeScreen(seniorName = "Jean-Pierre", unreadMessages = 2, status = HomeStatus("09:00", "Vendredi 15 janvier", 80, false), missedCall = missedMarie, nowMs = now)
     }
 
-    @Test fun missedCallOpened() = shoot("08_missed_call_opened") { SimpleTheme { MissedCallCard(missedMarie, now, {}, {}) } }
+    @Test fun missedCallOpened() = shoot("08_missed_call_opened") { SimpleTheme { MissedCallCard(missedMarie.copy(others = 2), now, {}, {}, {}) } }
+
+    @Test fun homeMissedCallNoted() = shoot("09_home_missed_noted") {
+        HomeScreen(seniorName = "Jean-Pierre", unreadMessages = 2, status = HomeStatus("09:00", "Vendredi 15 janvier", 80, false), missedCall = missedMarie.copy(noted = true), nowMs = now)
+    }
+
+    @Test fun homeMissedCallDark() = shoot("05_home_missed_call_dark") {
+        CompositionLocalProvider(LocalThemeConfig provides ThemePreset.SOFT_DARK.theme) {
+            HomeScreen(seniorName = "Jean-Pierre", status = HomeStatus("09:00", "Vendredi 15 janvier", 80, false), missedCall = missedMarie.copy(others = 1), nowMs = now)
+        }
+    }
 
     /** No "Rappeler" for somebody the phone does not know. */
     @Test fun homeMissedCallUnknown() = shoot("06_home_missed_unknown") {
@@ -89,7 +99,7 @@ class ScreenshotsTest {
         val tiles = (1..8).joinToString(",") { """{"id":"t$it","action":"call"}""" }
         val config = (UiConfigParser.parse("""{"schemaVersion":1,"home":{"columns":2,"tiles":[$tiles]}}""") as ParseResult.Ok).config
         shoot("07_home_missed_8_tiles") {
-            HomeScreen(seniorName = "Jean-Pierre", config = config, status = HomeStatus("09:00", "Vendredi 15 janvier", 15, false), missedCall = missedMarie.copy(contact = longName), nowMs = now)
+            HomeScreen(seniorName = "Jean-Pierre", config = config, status = HomeStatus("09:00", "Vendredi 15 janvier", 15, false), missedCall = MissedCallItem(MissedCall("x", now - 3 * 24 * 3_600_000L), longName), nowMs = now)
         }
     }
 

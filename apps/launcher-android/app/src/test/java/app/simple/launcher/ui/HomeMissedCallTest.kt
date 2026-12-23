@@ -1,5 +1,8 @@
 package app.simple.launcher.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -22,13 +25,56 @@ class HomeMissedCallTest {
     private val now = 1_800_000_000_000L
     private val marie = Contact(1, "Marie", "0600000001", null)
 
+    /** The banner takes no touch just after it changed. */
+    private fun settle() {
+        rule.mainClock.advanceTimeBy(SETTLE_MS + 100)
+        rule.waitForIdle()
+    }
+
+    /** A double tap on "C'est vu" must not deal with the next caller too, whom nobody has read yet. */
+    @Test
+    fun aDoubleTapDoesNotReachTheNextCaller() {
+        var shown by mutableStateOf(MissedCallItem(MissedCall("Marie", now), marie))
+        val seen = mutableListOf<String>()
+        rule.setContent {
+            HomeScreen("Jean-Pierre", missedCall = shown, nowMs = now, onMissedCallSeen = { seen += it.call.from; shown = MissedCallItem(MissedCall("Jules", now), null) })
+        }
+        settle()
+        rule.onNodeWithText("C'est vu", useUnmergedTree = true).performClick()
+        rule.onNodeWithText("C'est vu", useUnmergedTree = true).performClick()
+        assertEquals(listOf("Marie"), seen)
+        settle()
+        rule.onNodeWithText("C'est vu", useUnmergedTree = true).performClick()
+        assertEquals(listOf("Marie", "Jules"), seen)
+    }
+
+    @Test
+    fun cEstVuCanBeTakenBack() {
+        var undone = 0
+        rule.setContent { HomeScreen("Jean-Pierre", missedCall = MissedCallItem(MissedCall("Marie", now), marie, noted = true), nowMs = now, onMissedCallUndo = { undone++ }) }
+        rule.onNodeWithText("C'est noté", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("Rappeler", useUnmergedTree = true).assertDoesNotExist()
+        settle()
+        rule.onNodeWithText("Annuler", useUnmergedTree = true).performClick()
+        assertEquals(1, undone)
+    }
+
+    @Test
+    fun aNumberDisguisedAsANameIsUnknownAndOtherCallsAreCounted() {
+        rule.setContent { HomeScreen("Jean-Pierre", missedCall = MissedCallItem(MissedCall("Banque 0123456789", now), null, others = 2), nowMs = now) }
+        rule.onNodeWithText("Numéro inconnu", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("Banque", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithText("et 2 autres appels", useUnmergedTree = true).assertIsDisplayed()
+    }
+
     @Test
     fun someoneKnownCanBeCalledBack() {
         val asked = mutableListOf<String>()
         rule.setContent {
             HomeScreen("Jean-Pierre", missedCall = MissedCallItem(MissedCall("Marie", now), marie), nowMs = now, onCallBack = { asked += "call" }, onMissedCallSeen = { asked += "seen" })
         }
-        rule.onNodeWithText("Marie a appelé").assertIsDisplayed()
+        rule.onNodeWithText("Marie", useUnmergedTree = true).assertIsDisplayed()
+        settle()
         rule.onNodeWithText("Rappeler", useUnmergedTree = true).performClick()
         rule.onNodeWithText("C'est vu", useUnmergedTree = true).performClick()
         assertEquals(listOf("call", "seen"), asked)
@@ -37,7 +83,8 @@ class HomeMissedCallTest {
     @Test
     fun anUnknownNumberIsNeverOfferedToCallBack() {
         rule.setContent { HomeScreen("Jean-Pierre", missedCall = MissedCallItem(MissedCall("01 23 45 67 89", now), null), nowMs = now) }
-        rule.onNodeWithText("01 23 45 67 89 a appelé").assertIsDisplayed()
+        rule.onNodeWithText("Numéro inconnu", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("01 23 45 67 89", useUnmergedTree = true).assertIsDisplayed()
         rule.onNodeWithText("Rappeler", useUnmergedTree = true).assertDoesNotExist()
     }
 
@@ -49,6 +96,7 @@ class HomeMissedCallTest {
         rule.setContent { HomeScreen("Jean-Pierre", missedCall = MissedCallItem(MissedCall("Marie", now), marie), nowMs = now, onCallBack = { asked++ }) }
         rule.onNodeWithText("Mes photos").assertIsDisplayed()
         rule.onNodeWithText("Rappeler", useUnmergedTree = true).assertDoesNotExist()
+        settle()
         rule.onNodeWithText("Marie", useUnmergedTree = true).performClick()
         rule.onNodeWithText("Rappeler", useUnmergedTree = true).performClick()
         assertEquals(1, asked)

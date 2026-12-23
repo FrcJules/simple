@@ -93,7 +93,7 @@
     <string name="step_open_app_settings">Ouvrir les réglages de l\'application</string>
     <string name="steps_later">Plus tard</string>
     <string name="setup_erase_again">Toucher encore pour confirmer</string>
-    <string name="setup_erased_messages">Les messages gardés par Simple sont effacés.</string>
+    <string name="setup_erased_messages">Les messages et les appels manqués gardés par Simple sont effacés.</string>
     <string name="setup_erased_photos">Les photos des proches sont effacées de Simple (la galerie du téléphone n\'est pas touchée).</string>
     <string name="step_todo">À faire</string>
     <string name="setup_back">Retour</string>
@@ -105,7 +105,7 @@
     <string name="setup_sec_home">Accueil de Simple</string>
     <string name="setup_sec_home_sub">Prénom, tuiles, apparence, sons</string>
     <string name="setup_sec_erase">Effacer</string>
-    <string name="setup_sec_erase_sub">Vider les messages ou les photos gardés par Simple</string>
+    <string name="setup_sec_erase_sub">Vider les messages et appels manqués, ou les photos, gardés par Simple</string>
     <string name="setup_menu_hint">Pour revenir ici : l\'icône «&#160;Réglages famille&#160;» du téléphone, ou 7 touches sur l\'heure en haut de l\'accueil.</string>
     <string name="setup_messages_how">Simple affiche les messages reçus à partir du moment où la lecture des notifications est activée (application Messages du téléphone et WhatsApp). Les appels manqués sont affichés sur l\'accueil. Les anciens messages ne sont pas repris.</string>
     <string name="setup_sms_app_ok">Application de messages du téléphone : %1$s (prise en charge)</string>
@@ -144,7 +144,7 @@
         <item quantity="other">%1$d nouveaux messages copiés dans Simple.</item>
     </plurals>
     <string name="setup_trail_title">Ce qui s\'est passé ces derniers temps</string>
-    <string name="setup_trail_help">Une ligne par message vu par Simple (sans nom ni texte). Envoyez-vous un message, puis touchez «&#160;Actualiser&#160;».</string>
+    <string name="setup_trail_help">Une ligne par message ou appel manqué vu par Simple (sans nom, numéro ni texte). Envoyez-vous un message, puis touchez «&#160;Actualiser&#160;».</string>
     <string name="setup_trail_empty">Rien pour l\'instant : aucun message n\'est arrivé jusqu\'à Simple.</string>
     <string name="setup_trail_refresh">Actualiser</string>
     <plurals name="setup_contacts_read">
@@ -220,7 +220,6 @@
     <string name="status_sent">Envoyé</string>
     <string name="status_delivered">Bien arrivé</string>
     <string name="status_failed">Non envoyé</string>
-    <string name="reply_hint_direct">Le message sera envoyé tout de suite.</string>
     <string name="reply_send_direct">Envoyer</string>
     <string name="send_failed">Le message n\'a pas pu partir. Demandez à un proche.</string>
     <string name="write_to_title">À qui voulez-vous écrire ?</string>
@@ -237,7 +236,7 @@ Vos messages ne sont pas effacés.</string>
     <string name="message_sensitive">Message de sécurité (code)</string>
     <string name="setup_save">Enregistrer</string>
     <string name="setup_saved">Enregistré.</string>
-    <string name="setup_access_on">Lecture des notifications : activée</string>
+    <string name="setup_access_on">Lecture des notifications : activée, uniquement pour les messages SMS et WhatsApp et les appels manqués. Rien ne quitte le téléphone.</string>
     <string name="setup_access_off">Lecture des notifications : désactivée. Elle sert uniquement aux messages SMS et WhatsApp et aux appels manqués, et rien ne quitte le téléphone.</string>
     <string name="setup_open_access">Ouvrir l\'accès aux notifications</string>
     <string name="setup_refresh">Vérifier à nouveau</string>
@@ -268,7 +267,7 @@ Vos messages ne sont pas effacés.</string>
     <string name="ago_days">il y a %1$d jours</string>
     <string name="setup_people">Photos des proches</string>
     <string name="battery_level">Batterie %1$d&#160;%%</string>
-    <string name="battery_low">Batterie faible %1$d&#160;%%. Branchez le téléphone.</string>
+    <string name="battery_low">Batterie %1$d&#160;%%. Branchez le téléphone.</string>
     <string name="battery_charging">En charge %1$d&#160;%%</string>
     <string name="setup_favorites">Qui apparaît sur l\'accueil</string>
     <string name="setup_favorites_help">Choisissez qui apparaît sur l\'accueil. Sans choix, ce sont les contacts avec une étoile.</string>
@@ -281,23 +280,29 @@ Vos messages ne sont pas effacés.</string>
     <string name="setup_photo_choose">Choisir une photo</string>
     <string name="setup_photo_remove">Retirer la photo</string>
     <string name="setup_photo_failed">Cette photo n\'a pas pu être utilisée.</string>
-    <string name="reply_hint">L\'application Messages va s\'ouvrir avec votre texte. Touchez la flèche pour l\'envoyer.</string>
+    <string name="reply_hint">Messages va s\'ouvrir. Touchez la flèche pour envoyer.</string>
     <string name="reply_cancel">Ne pas envoyer</string>
     <string name="dictate_empty">Je n\'ai rien entendu. Touchez «&#160;Répondre&#160;» pour réessayer.</string>
     <string name="tile_new_count">%1$d nouveaux</string>
-    <string name="missed_call">%1$s a appelé</string>
     <string name="missed_call_short">a appelé %1$s</string>
     <string name="missed_call_today">à %1$s</string>
     <string name="missed_call_yesterday">hier à %1$s</string>
     <string name="missed_call_day">%1$s à %2$s</string>
     <string name="missed_call_back">Rappeler</string>
     <string name="missed_call_seen">C\'est vu</string>
+    <string name="missed_call_noted">C\'est noté</string>
+    <string name="missed_call_undo">Annuler</string>
+    <string name="missed_call_unknown">Numéro inconnu</string>
+    <plurals name="missed_call_others">
+        <item quantity="one">et %1$d autre appel</item>
+        <item quantity="other">et %1$d autres appels</item>
+    </plurals>
     <string name="tile_new_one">1 nouveau</string>
     <string name="tile_new_many">Plus de 9 nouveaux</string>
     <string name="setup_feedback">Sons, vibrations et voix « J\'appelle… » (envoi, erreur, appel)</string>
     <string name="setup_yes">Oui</string>
     <string name="setup_no">Non</string>
-    <string name="setup_erase_messages">Effacer les messages conservés</string>
+    <string name="setup_erase_messages">Effacer les messages et appels manqués conservés</string>
     <string name="setup_erase_photos">Effacer les photos des proches</string>
     <string name="diag_notif_ignored">Notification %1$s : ignorée (%2$s)</string>
     <string name="diag_notif_seen">Notification %1$s : déjà vue</string>

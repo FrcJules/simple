@@ -60,7 +60,6 @@ import app.simple.launcher.sms.SmsRole
 import app.simple.launcher.sms.SmsSender
 import app.simple.launcher.ui.CallConfirmDialog
 import app.simple.launcher.ui.CallScreen
-import app.simple.launcher.ui.SimpleTheme
 import app.simple.launcher.ui.CallingScreen
 import app.simple.launcher.ui.ConversationScreen
 import app.simple.launcher.ui.FirstStepsScreen
@@ -295,8 +294,9 @@ class MainActivity : ComponentActivity() {
                         onLaunch = {
                             calling = null
                             screen = Screen.HOME
-                            missedCallsVm.called(c)
-                            LauncherActions.call(this, c.number, direct = granted(Manifest.permission.CALL_PHONE))
+                            val direct = granted(Manifest.permission.CALL_PHONE)
+                            if (direct) missedCallsVm.called(c) // otherwise the dialler opens with the number, and nobody may be called in the end
+                            LauncherActions.call(this, c.number, direct = direct)
                         },
                     )
                 } else if (!loaded && screen in NEEDS_CONVERSATIONS) {
@@ -317,9 +317,10 @@ class MainActivity : ComponentActivity() {
                             missedCall = missedCall,
                             onCallBack = { callBack = it.contact },
                             onMissedCallSeen = { missedCallsVm.markSeen(it) },
+                            onMissedCallUndo = { missedCallsVm.undoSeen() },
                         )
                         callBack?.let { who ->
-                            SimpleTheme(fill = false) { CallConfirmDialog(who, onYes = { callBack = null; calling = who }, onNo = { callBack = null }) }
+                            CallConfirmDialog(who, onYes = { callBack = null; calling = who }, onNo = { callBack = null })
                         }
                     }
                     Screen.FIRST_STEPS -> {

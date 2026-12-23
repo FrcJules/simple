@@ -20,15 +20,11 @@ class SimpleNotificationListener : NotificationListenerService() {
         if (!NotificationParser.isWatched(sbn.packageName)) return // before reading any content
         if (sbn.notification.flags and (Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_ONGOING_EVENT) != 0) return
         val extras = sbn.notification.extras
-        val raw = RawNotification(
-            packageName = sbn.packageName,
-            title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
-            text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
-            category = sbn.notification.category,
-        )
+        val raw = read(sbn)
         val source = shortName(sbn.packageName)
         val incoming = NotificationParser.parse(raw)
         if (incoming == null) {
+            if (NotificationParser.isPhoneApp(sbn.packageName)) return
             MessageDiagnostics.record(applicationContext, getString(R.string.diag_notif_ignored, source, NotificationParser.rejectionReason(raw)))
             return
         }
@@ -45,7 +41,7 @@ class SimpleNotificationListener : NotificationListenerService() {
             return
         }
         if (incoming is Incoming.MissedCall) {
-            val at = sbn.notification.`when`.takeIf { it > 0 } ?: sbn.postTime // the time of the call: the same when the notification is posted again
+            val at = callTime(sbn, raw)
             save {
                 MissedCallStore.get(applicationContext).add(incoming.from, at)
                 MessageDiagnostics.record(applicationContext, getString(R.string.diag_notif_missed, source))
@@ -64,6 +60,42 @@ class SimpleNotificationListener : NotificationListenerService() {
             MessageStore.get(applicationContext).add(message)
             MessageDiagnostics.record(applicationContext, getString(R.string.diag_notif_message, source)) // said once it is true
         }
+    }
+
+    private fun read(sbn: StatusBarNotification): RawNotification {
+        val extras = sbn.notification.extras
+        return RawNotification(
+            packageName = sbn.packageName,
+            title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
+            text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
+            category = sbn.notification.category,
+        )
+    }
+
+    /**
+     * Calls missed while Simple was not listening (restart, update, access just given) are still in the notification bar. Missed calls
+     * only: the store knows those it already has by their time, while a message read again would appear twice.
+     */
+    override fun onListenerConnected() {
+        val shown = runCatching { activeNotifications }.getOrNull() ?: return
+        for (sbn in shown) {
+            if (!NotificationParser.isWatched(sbn.packageName)) continue
+            if (sbn.notification.flags and (Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_ONGOING_EVENT) != 0) continue
+            val raw = read(sbn)
+            val call = NotificationParser.parse(raw) as? Incoming.MissedCall ?: continue
+            val at = callTime(sbn, raw)
+            save { MissedCallStore.get(applicationContext).add(call.from, at) }
+        }
+    }
+
+    /**
+     * The time of the call, the same when its notification is posted again. The app says it (`when`) if it shows it; otherwise `when` is
+     * only the time of the posting, and the first one seen is kept for as long as the notification is there.
+     */
+    private fun callTime(sbn: StatusBarNotification, raw: RawNotification): Long {
+        val said = sbn.notification.`when`.takeIf { it > 0 } ?: sbn.postTime
+        if (sbn.notification.extras.getBoolean(Notification.EXTRA_SHOW_WHEN, false)) return said
+        return callTimes.getOrPut(sbn.key) { HashMap() }.getOrPut("${raw.title}|${raw.text}") { said }
     }
 
     /**
@@ -88,15 +120,20 @@ class SimpleNotificationListener : NotificationListenerService() {
         extras.getBoolean("android.isGroupConversation", false) || extras.getCharSequence("android.conversationTitle") != null
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        callTimes.remove(sbn.key)
         if (NotificationParser.isWatched(sbn.packageName)) ReplyRegistry.removeNotification(sbn.key)
     }
 
     override fun onListenerDisconnected() {
         ReplyRegistry.clear() // the actions are only valid while we see the notifications
+        callTimes.clear()
     }
 
     private companion object {
         val duplicates = DuplicateFilter()
+
+        /** By notification key, then by its words. In memory only; the listener's callbacks all come on the main thread. */
+        val callTimes = HashMap<String, HashMap<String, Long>>()
         val worker: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
     }
 }

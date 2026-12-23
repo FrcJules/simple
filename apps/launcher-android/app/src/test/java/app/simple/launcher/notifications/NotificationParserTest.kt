@@ -108,4 +108,30 @@ class NotificationParserTest {
     @Test
     fun invisibleCharactersAroundANumberAreRemoved() =
         assertEquals(Incoming.MissedCall("06 12 34 56 78"), NotificationParser.parse(n("com.google.android.dialer", "Appel manqué", "\u202A06 12 34 56 78\u202C", null)))
+
+    private fun phone(title: String, text: String, category: String? = null) = NotificationParser.parse(n("com.google.android.dialer", title, text, category))
+
+    @Test
+    fun missedCallsInTheirOtherForms() {
+        assertEquals(Incoming.MissedCall("Marie"), phone("Appel en absence", "Marie"))
+        assertEquals(Incoming.MissedCall("Marie"), phone("2 appels en absence", "Marie (2)"))
+        assertEquals(Incoming.MissedCall("Marie Dupont"), phone("Appel manqué", "Marie\nDupont"))
+        assertEquals(Incoming.MissedCall("Marie"), phone("Marie", "", "missed_call"))
+    }
+
+    @Test
+    fun aSummaryNamesNobody() {
+        assertNull(phone("Appels manqués", "3 appels manqués"))
+        assertNull(phone("3 missed calls", "Missed calls"))
+    }
+
+    /** In a language we do not know, nothing tells the label from the caller: better nothing than "Verpasster Anruf a appelé". */
+    @Test
+    fun anUnknownLabelIsNotTakenForACaller() = assertNull(phone("Verpasster Anruf", "Marie", "missed_call"))
+
+    @Test
+    fun aGroupCallIsNotSomebodyToCallBack() {
+        assertNull(NotificationParser.parse(n("com.whatsapp", "Famille", "Appel vocal de groupe manqué", "missed_call")))
+        assertNull(NotificationParser.parse(n("com.whatsapp", "Family", "Missed group video call", null)))
+    }
 }

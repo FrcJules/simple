@@ -51,10 +51,20 @@ class FamilyLockTest {
         assertTrue(context.getSharedPreferences("family_lock", Context.MODE_PRIVATE).getString("hash", "")!!.length == 64) // 256-bit hash
     }
 
+    /** Two windows of the settings open at once: the second never replaces the code chosen in the first. */
+    @Test
+    fun aCodeAlreadyChosenIsNeverReplaced() {
+        assertTrue(lock().set("258036"))
+        assertFalse(lock().set("741852"))
+        assertEquals(FamilyLock.Result.Ok, lock().verify("258036"))
+    }
+
     @Test
     fun theSameCodeGivesADifferentHashEachTime() {
         lock().set("258036")
-        val first = context.getSharedPreferences("family_lock", Context.MODE_PRIVATE).getString("hash", "")
+        val prefs = context.getSharedPreferences("family_lock", Context.MODE_PRIVATE)
+        val first = prefs.getString("hash", "")
+        prefs.edit().clear().commit()
         lock().set("258036")
         assertFalse(first == context.getSharedPreferences("family_lock", Context.MODE_PRIVATE).getString("hash", ""))
     }

@@ -1,6 +1,6 @@
 # Politique de confidentialité — Simple
 
-*Dernière mise à jour : 28 novembre 2026*
+*Dernière mise à jour : 23 décembre 2026. Changement : à partir de la version 0.3, si l'accès aux notifications est activé, Simple affiche aussi les appels manqués du téléphone et de WhatsApp.*
 
 Simple est une application libre et gratuite. Elle n'a **ni compte, ni publicité, ni outil de mesure d'audience**, et **aucun accès à Internet**. Le développeur ne reçoit **aucune donnée** vous concernant.
 
@@ -12,7 +12,7 @@ Simple est une application libre et gratuite. Elle n'a **ni compte, ni publicit�
 | Autorisation d'appeler | Lancer l'appel après votre confirmation | Reste sur le téléphone |
 | SMS et MMS (si Simple est votre application de messages) | Recevoir, afficher, lire à voix haute et envoyer vos messages | Reste sur le téléphone |
 | Notifications de SMS et de WhatsApp (expéditeur, heure, texte) — **facultatif**, si la famille active l'accès aux notifications | Afficher les messages WhatsApp (et les SMS si Simple n'est pas votre application de messages) dans Simple, et répondre à WhatsApp | Reste sur le téléphone |
-| Notifications d'appel manqué du téléphone et de WhatsApp (nom ou numéro, heure) — **facultatif**, même accès aux notifications, à partir de la version 0.3 | Afficher « Marie a appelé » sur l'accueil et proposer de rappeler un proche | Reste sur le téléphone, 6 jours au plus |
+| Notifications d'appel manqué du téléphone et de WhatsApp (nom ou numéro, heure) — **facultatif**, même accès aux notifications, à partir de la version 0.3 | Afficher « Marie a appelé » sur l'accueil et proposer de rappeler un proche | Reste sur le téléphone, montré 6 jours au plus |
 | Photos choisies par la famille pour les proches (sélecteur de photos d'Android, sans autorisation supplémentaire) | Reconnaître la personne | Copiées dans l'application, restent sur le téléphone |
 | Prénom, code famille, réglages d'apparence | Réglages de la famille | Restent sur le téléphone, exclus des sauvegardes |
 
@@ -23,7 +23,7 @@ Simple peut devenir votre application de messages par défaut ; c'est vous (ou v
 
 ## Conservation
 - **Historique des messages** (SMS, MMS, WhatsApp) : conservé sans limite de durée tant que vous ne l'effacez pas, pour pouvoir le relire et l'écouter ; stockage privé de l'application, exclu des sauvegardes, supprimé à la désinstallation. Les SMS enregistrés dans la boîte de réception d'Android, eux, **restent** dans Android, comme avec toute application de messages, même après la désinstallation de Simple.
-- **Appels manqués** : 6 jours au plus, 20 personnes au plus ; effacés avec les messages dans « Réglages famille ».
+- **Appels manqués** : montrés 6 jours au plus, 20 au plus, puis effacés au plus tard à l'ouverture suivante de Simple ; vous pouvez aussi les effacer avec les messages dans « Réglages famille ».
 - Photos choisies pour les proches : stockage privé de l'application, jamais dans vos contacts, supprimées à la désinstallation.
 
 ## Dictée et lecture à voix haute

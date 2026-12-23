@@ -4,6 +4,7 @@ Pour la personne âgée :
 • Quatre gros boutons : Appeler, Messages, Photo, Mes photos.
 • Les proches sont affichés par leur photo : on reconnaît la personne, on touche, on confirme, on appelle.
 • Les messages (SMS, MMS et WhatsApp) en grand, avec la photo de l'expéditeur, lus à voix haute sur demande.
+• Un appel manqué s'affiche sur l'accueil avec la photo du proche et un bouton « Rappeler ».
 • Répondre en parlant : on dicte, on vérifie, on envoie. Envoyer une photo en deux gestes.
 • Une confirmation claire avant chaque appel ou envoi, avec un bouton pour annuler.
 • Texte très grand, contraste élevé, l'heure et la batterie toujours visibles. Fonctionne avec la police agrandie d'Android.
@@ -16,6 +17,7 @@ Pour la famille :
 Vie privée :
 • Aucune publicité, aucun traceur, aucun compte, aucun accès à Internet.
 • Vos contacts, appels et messages ne quittent jamais le téléphone.
+• Avec votre accord, Simple lit les notifications de Messages, WhatsApp et Téléphone (appels manqués seulement).
 • Application libre et ouverte : le code source est public.
 
 Simple peut devenir l'application d'accueil et l'application de messages du téléphone, avec votre accord ; vous pouvez revenir à vos anciennes applications à tout moment dans les réglages d'Android.

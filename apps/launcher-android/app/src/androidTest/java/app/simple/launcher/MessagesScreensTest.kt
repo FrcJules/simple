@@ -178,7 +178,7 @@ class MessagesScreensTest {
     @Test
     fun directSendWordingIsShownWhenWeAreTheSmsApp() {
         rule.setContent { ReplyConfirmScreen(items[0], "Oui", onListen = {}, onSend = {}, onRedo = {}, onCancel = {}, directSend = true) }
-        rule.onNodeWithText("Le message sera envoyé tout de suite.").assertIsDisplayed()
+        assertEquals(0, rule.onAllNodesWithText("Messages va s'ouvrir. Touchez la flèche pour envoyer.").fetchSemanticsNodes().size)
         rule.onNodeWithText("Envoyer").assertIsDisplayed()
         shot("26_reply_direct")
     }

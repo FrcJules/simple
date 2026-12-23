@@ -62,6 +62,16 @@ class UiConfigParserTest {
         assertEquals(0xFFFFD54F.toInt(), ok("""{"schemaVersion":1,"theme":{$dark,"primary":"#FFD54F","onPrimary":"#000000"}}""").theme.primary)
     }
 
+    /** "Rappeler" is drawn on the accent colour: a new file must keep it visible, an older one is still loaded. */
+    @Test
+    fun theMainButtonMustStandOutFromTheAccentInNewFiles() {
+        val json = """{"schemaVersion":1,"theme":{"background":"#000000","text":"#FFFFFF","tile":"#202020","accent":"#6A5A20","primary":"#FFD54F","onPrimary":"#000000"}}"""
+        assertTrue(UiConfigParser.parse(json) is ParseResult.Ok)
+        val close = json.replace("#FFD54F", "#A08A40")
+        assertTrue(error(close).contains("\"primary\" et \"accent\""))
+        assertTrue(UiConfigParser.parse(close, colourBlindSafe = false) is ParseResult.Ok)
+    }
+
     @Test
     fun colourBlindRuleAppliesToNewFilesOnly() {
         // White on Material blue 700: 4.6:1 with normal vision, about 4.0:1 for a tritanope.

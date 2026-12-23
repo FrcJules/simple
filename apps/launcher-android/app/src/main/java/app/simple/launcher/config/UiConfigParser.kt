@@ -96,6 +96,8 @@ object UiConfigParser {
         // buttons would look more important than it (WCAG 1.4.11: 3:1 for an interface element).
         need("\"primary\" et \"background\"", t.primary, t.background, MIN_UI_CONTRAST)
         need("\"primary\" et \"tile\"", t.primary, t.tile, MIN_UI_CONTRAST)
+        // "Rappeler" is a main button drawn on the accent colour. Newly chosen files only: one accepted earlier stays usable.
+        if (colourBlindSafe) need("\"primary\" et \"accent\"", t.primary, t.accent, MIN_UI_CONTRAST)
     }
 
     private fun home(o: JSONObject): HomeConfig {

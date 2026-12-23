@@ -39,7 +39,7 @@ class MissedCallStoreTest {
     fun aCallAlreadySeenDoesNotComeBack() {
         val s = store()
         s.add("Marie", now - 10 * minute)
-        s.markSeen("Marie")
+        s.markSeen("Marie", now)
         s.add("Marie", now - 10 * minute)
         s.add("Marie", now - 10 * minute + 2_000) // the same call told by the system, a moment later
         assertTrue(s.names().isEmpty())
@@ -51,7 +51,7 @@ class MissedCallStoreTest {
     fun aNewCallFromSomeoneAlreadySeenIsShown() {
         val s = store()
         s.add("Marie", now - 10 * minute)
-        s.markSeen("Marie")
+        s.markSeen("Marie", now)
         s.add("Marie", now - minute)
         assertEquals(listOf("Marie"), s.names())
     }
@@ -63,7 +63,39 @@ class MissedCallStoreTest {
         val call = s.unseen.value.single()
         now += MissedCallStore.KEEP_MS
         assertFalse(s.isCurrent(call))
-        assertTrue(store().names().isEmpty())
+        s.purge() // what every return to the home screen does
+        assertEquals("[]", prefs.getString("calls", null))
+        assertTrue(s.names().isEmpty())
+    }
+
+    /** The app may not run for a week: the file is cleaned when it is read, seen calls included. */
+    @Test
+    fun expiredCallsAreRemovedFromTheFileWhenItIsOpened() {
+        store().apply { add("Marie", now); markSeen("Marie", now) }
+        now += MissedCallStore.KEEP_MS
+        store()
+        assertEquals("[]", prefs.getString("calls", null))
+    }
+
+    /** The phone's clock was ahead, then corrected: such a call must neither stay nor hide the next ones. */
+    @Test
+    fun aCallDatedInTheFutureIsForgotten() {
+        store().add("Marie", now)
+        now -= 30 * 24 * 60 * minute
+        val s = store()
+        assertTrue(s.names().isEmpty())
+        s.add("Marie", now)
+        assertEquals(listOf("Marie"), s.names())
+    }
+
+    @Test
+    fun aCallThatCameWhileTheScreenWasReadIsNotMarkedSeen() {
+        val s = store()
+        val shown = now - 10 * minute
+        s.add("Marie", shown)
+        s.add("Marie", now)
+        s.markSeen("Marie", shown)
+        assertEquals(listOf("Marie"), s.names())
     }
 
     @Test
@@ -79,6 +111,11 @@ class MissedCallStoreTest {
     fun erasingForgetsEverything() {
         store().apply { add("Marie", now); clear() }
         assertTrue(store().names().isEmpty())
+        assertFalse(prefs.contains("calls"))
+        store().add("Marie", now) // the phone app posts its notification again
+        assertTrue(store().names().isEmpty())
+        store().add("Marie", now + minute.also { now += it })
+        assertEquals(listOf("Marie"), store().names())
     }
 
     @Test

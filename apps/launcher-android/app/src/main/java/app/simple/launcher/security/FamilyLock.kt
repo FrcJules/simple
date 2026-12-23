@@ -64,10 +64,11 @@ class FamilyLock(
         else -> null
     }
 
+    /** Chooses the first code. False if it cannot be chosen, or if there is already one: that one is never replaced from here. */
     fun set(code: String): Boolean = synchronized(LOCK) { setLocked(code) }
 
     private fun setLocked(code: String): Boolean {
-        if (problemWith(code) != null) return false
+        if (isSet() || problemWith(code) != null) return false
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val edit = prefs.edit().putString("salt", hex(salt)).putInt("failures", 0).putLong("lock_ms", 0)
         storeHash(edit, hex(hash(code, salt)))

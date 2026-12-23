@@ -225,6 +225,7 @@ class SetupActivity : ComponentActivity() {
         try {
             smsRoleResult.launch(intent)
         } catch (e: android.content.ActivityNotFoundException) {
+            openingChild = false
             smsRoleAnswer = false
         }
     }
@@ -239,12 +240,24 @@ class SetupActivity : ComponentActivity() {
     /** Set just before this screen deliberately opens another one (photo or file picker, Android's notification settings). */
     private var openingChild = false
 
+    /** Whether a family code exists. Read again at every return: another window of these settings may have chosen one meanwhile. */
+    private var codeSet by mutableStateOf(false)
+
+    /** How many times this screen was left: an answer computed before the last time no longer opens anything. */
+    private var timesLeft = 0
+
+    override fun onStart() {
+        super.onStart()
+        codeSet = lock.isSet()
+    }
+
     /** Opened by the hidden gesture of the home screen (not from the app list): see [FamilyCodeNotSetScreen]. */
     private var fromHome = false
 
     /** Leaving the settings locks them again; opening a picker or Android settings from here does not. */
     override fun onStop() {
         super.onStop()
+        timesLeft++
         if (openingChild) openingChild = false else unlocked = false
     }
 
@@ -254,6 +267,7 @@ class SetupActivity : ComponentActivity() {
         window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
         super.onCreate(savedInstanceState)
         applyWindowTheme(ThemeConfig.Default)
+        codeSet = lock.isSet()
         // The family may open only the settings after an update (Simple not yet the home app): the old pairing is erased here too.
         if (savedInstanceState == null) Thread { LegacyHubCleanup(applicationContext).runOnce() }.start()
         onCreateContent()
@@ -285,13 +299,15 @@ class SetupActivity : ComponentActivity() {
     private fun <T> offMain(work: () -> T, then: (T) -> Unit) {
         if (codeWork) return
         codeWork = true
+        val before = timesLeft
         lifecycleScope.launch {
             val result = try {
                 withContext(Dispatchers.Default) { work() }
             } finally {
                 codeWork = false
             }
-            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) then(result)
+            codeSet = lock.isSet()
+            if (timesLeft == before && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) then(result)
         }
     }
 
@@ -302,16 +318,16 @@ class SetupActivity : ComponentActivity() {
                 if (!unlocked) {
                     var gateError by remember { mutableStateOf<String?>(null) }
                     var lockedSeconds by remember { mutableStateOf(lock.lockedSeconds()) }
-                    if (!lock.isSet() && fromHome) {
+                    if (!codeSet && fromHome) {
                         FamilyCodeNotSetScreen(onBack = { finish() }) // never lets the home screen choose the family's code
-                    } else if (!lock.isSet()) {
+                    } else if (!codeSet) {
                         SetFamilyCodeScreen(gateError, onEdit = { gateError = null }, onBack = { finish() }, onSubmit = { code, again ->
                             // The two fields are compared first: a typing slip is the likeliest mistake.
                             gateError = when {
                                 code != again -> getString(R.string.family_code_mismatch)
                                 lock.problemWith(code) == FamilyLock.Problem.LENGTH -> getString(R.string.family_code_length)
                                 lock.problemWith(code) == FamilyLock.Problem.OBVIOUS -> getString(R.string.family_code_obvious)
-                                else -> { offMain({ lock.set(code) }) { unlocked = true }; null }
+                                else -> { offMain({ lock.set(code) }) { chosen -> if (chosen) unlocked = true }; null }
                             }
                         })
                     } else {
@@ -544,8 +560,8 @@ class SetupActivity : ComponentActivity() {
                         }
                         Section.ERASE -> {
                     ConfirmedButton(stringResource(R.string.setup_erase_messages)) {
+                        MissedCallStore.get(this@SetupActivity).clear() // first: a message store that fails must not keep the calls
                         MessageStore.get(this@SetupActivity).clear()
-                        MissedCallStore.get(this@SetupActivity).clear()
                         MessageDiagnostics.clear(this@SetupActivity)
                         trailVersion++
                         erased = R.string.setup_erased_messages

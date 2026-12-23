@@ -1,6 +1,7 @@
 package app.simple.launcher.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -148,28 +149,31 @@ fun CallScreen(favorites: List<Contact>, all: List<Contact>, onBack: () -> Unit,
 fun CallConfirmDialog(contact: Contact, onYes: () -> Unit, onNo: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     Dialog(onDismissRequest = onNo) {
-        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface) {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(stringResource(R.string.call_confirm, contact.name), fontSize = 28.sp, textAlign = TextAlign.Center)
-                // Capped so that both buttons stay in view on a small screen or with a large system font.
-                Avatar(contact, Modifier.fillMaxWidth(0.6f).aspectRatio(1f))
-                // Full-width stacked buttons: easier targets, no unequal right-aligned pair.
-                Button(
-                    onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onYes() },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
+        // Inside the dialog: a dialog starts again from the system's font size, without the one the family chose.
+        SimpleTheme(fill = false) {
+            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface)) {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(Icons.Filled.Call, contentDescription = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.call_yes), fontSize = 28.sp)
-                }
-                SecondaryButton(onClick = onNo, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                    Icon(Icons.Filled.Close, contentDescription = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.call_no), fontSize = 28.sp)
+                    Text(stringResource(R.string.call_confirm, contact.name), fontSize = 28.sp, textAlign = TextAlign.Center)
+                    // Capped so that both buttons stay in view on a small screen or with a large system font.
+                    Avatar(contact, Modifier.fillMaxWidth(0.6f).aspectRatio(1f))
+                    // Full-width stacked buttons: easier targets, no unequal right-aligned pair.
+                    Button(
+                        onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onYes() },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
+                    ) {
+                        Icon(Icons.Filled.Call, contentDescription = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.call_yes), fontSize = 28.sp)
+                    }
+                    SecondaryButton(onClick = onNo, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+                        Icon(Icons.Filled.Close, contentDescription = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.call_no), fontSize = 28.sp)
+                    }
                 }
             }
         }
