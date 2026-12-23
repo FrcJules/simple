@@ -52,12 +52,14 @@ class SpeakerTest {
         val engine = shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
         speaker.onInit(TextToSpeech.SUCCESS)
         speaker.speak("Bonjour") {}
+        val main = shadowOf(Looper.getMainLooper())
+        main.idle() // the simulated engine ends every reading by itself
+        assertFalse(speaking.value)
+        engine.utteranceProgressListener.onDone("1") // told once more, late, and handled only after the next request
         speaker.speak("Au revoir") {}
-        engine.utteranceProgressListener.onDone("1")
-        shadowOf(Looper.getMainLooper()).idle()
+        main.runOneTask()
         assertTrue(speaking.value)
-        engine.utteranceProgressListener.onDone("2")
-        shadowOf(Looper.getMainLooper()).idle()
+        main.idle()
         assertFalse(speaking.value)
     }
 
