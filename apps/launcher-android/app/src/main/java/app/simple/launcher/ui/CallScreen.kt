@@ -304,11 +304,11 @@ private fun ResultRow(contact: Contact, onClick: () -> Unit) {
     }
 }
 
-/** Shown between the confirmation and the system call screen: gives clear feedback and a last chance to cancel. */
+/** Shown between the confirmation and the system call screen: gives clear feedback and a last chance to cancel. [waitMs]: longer when nothing was asked before. */
 @Composable
-fun CallingScreen(contact: Contact, onCancel: () -> Unit, onLaunch: () -> Unit) {
+fun CallingScreen(contact: Contact, onCancel: () -> Unit, waitMs: Long = 1_500, onLaunch: () -> Unit) {
     androidx.compose.runtime.LaunchedEffect(contact.id) {
-        kotlinx.coroutines.delay(1_500)
+        kotlinx.coroutines.delay(waitMs)
         onLaunch()
     }
     SimpleTheme {

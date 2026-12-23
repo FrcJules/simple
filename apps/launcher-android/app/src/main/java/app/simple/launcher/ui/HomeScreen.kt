@@ -90,8 +90,8 @@ fun HomeScreen(
             else Text(greeting, fontSize = 32.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 2, overflow = TextOverflow.Ellipsis)
             config.home.tiles.chunked(config.home.columns).forEach { rowTiles ->
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    // More than four rubriques: smaller pictures so that eight still fit one screen without scrolling (a hidden gesture).
-                    val picture = if (config.home.tiles.size > 4) 48.dp else 72.dp
+                    // More than six rubriques: smaller pictures so that eight still fit one screen without scrolling (a hidden gesture).
+                    val picture = if (config.home.tiles.size > 6) 48.dp else 72.dp
                     rowTiles.forEach { Tile(it, if (it.action == TileAction.MESSAGES) unreadMessages else 0, it.app?.let(appInfo), picture, onTile) }
                     // Keep tile widths equal when the last row is not full.
                     repeat(config.home.columns - rowTiles.size) { Spacer(Modifier.weight(1f)) }

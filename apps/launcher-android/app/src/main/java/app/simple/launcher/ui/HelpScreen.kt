@@ -32,12 +32,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.simple.launcher.Contact
 import app.simple.launcher.R
 import kotlinx.coroutines.delay
+
+/** Nothing was asked before the call: long enough to read the name and touch "Non, annuler". */
+const val HELP_WAIT_MS = 4_000L
 
 /**
  * "Qui appeler ?": at most three relatives, a face and "Appeler Marie" on one big button each. Touching it is the confirmation (the
@@ -64,9 +66,10 @@ fun HelpScreen(people: List<Contact>, onCall: (Contact) -> Unit, onBack: () -> U
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
                     ) {
                         Avatar(c, Modifier.size(80.dp).border(2.dp, MaterialTheme.colorScheme.onPrimary, RoundedCornerShape(16.dp)), initialSize = 40.sp)
-                        Text(
+                        // Never cut inside a first name: this is where the person must be recognised at once.
+                        FitText(
                             stringResource(R.string.help_call, c.name), fontSize = SimpleType.Button, fontWeight = FontWeight.Bold,
-                            maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                            textAlign = TextAlign.Start, modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
                         )
                         Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(36.dp))
                     }
