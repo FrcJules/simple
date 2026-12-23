@@ -85,11 +85,13 @@ class ReminderTimesTest {
         assertNull(ring(at(5, 9, 30), last = at(5, 9)))
     }
 
+    /** What rings is what the home screen shows first: both end together. */
     @Test
-    fun aPhoneThatWasOffRingsOnceForWhatItShows() {
-        assertEquals(at(5, 9), ring(at(5, 10), last = at(4, 9)))
-        assertNull(ring(at(5, 10, 1), last = at(5, 9)))
-        assertNull(ring(at(5, 10), last = at(5, 8, 30))) // it did ring before: an hour is over
+    fun nothingRingsOnceTheReminderIsQuiet() {
+        for (now in listOf(at(5, 8), at(5, 9, 14), at(5, 9, 15), at(5, 10))) {
+            assertEquals(now.toString(), ReminderTimes.due(morning, now)!!.ringing, ring(now, last = null) != null)
+        }
+        assertNull(ring(at(5, 10), last = at(4, 9))) // switched on two hours late
         assertNotNull(ring(at(5, 8, 1), last = at(5, 8).plusYears(2))) // rung with a wrong clock
     }
 

@@ -7,7 +7,7 @@ Les rappels de médicaments sont courants dans les applications pour personnes �
 
 ## Décision
 - Un rappel est **une phrase de la famille, chaque jour à la même heure** (« Médicaments du matin », « Arroser les plantes ») : ni dose, ni nom de médicament demandé, ni conseil. Six au plus.
-- À l'heure dite : une notification qui sonne, et sur l'accueil la phrase avec **« C'est fait »** (annulable 8 secondes). Elle sonne de nouveau tous les quarts d'heure pendant une heure.
+- À l'heure dite : une notification qui sonne, et sur l'accueil la phrase avec **« C'est fait »** (annulable 8 secondes). Elle sonne de nouveau tous les quarts d'heure pendant une heure. Un téléphone rallumé plus tard montre le rappel sans sonner.
 - Sur l'accueil, le rappel passe avant tout autre bandeau **tant qu'il sonne** (la première heure), même le mode avion : seul « C'est fait » l'arrête. Ensuite, le mode avion et l'appel manqué reprennent la première place. Si le son est coupé, le bandeau du rappel le dit.
 - Seul le bouton « C'est fait » répond, jamais la carte entière, même sur un petit écran : toucher la phrase pour la lire ne doit pas la noter comme faite.
 - **Au bout de trois heures le rappel disparaît** : afficher « Médicaments du matin » le soir serait dangereux.

@@ -53,19 +53,14 @@ object ReminderTimes {
 
     /**
      * The ring to make now, or null; [lastRung]: the one already made for this reminder. Android wakes us up a little late, sometimes
-     * several minutes: each planned ring is made once, whenever we get to run, unless the next one is close. A phone that was off
-     * the whole time still rings once for what it shows.
+     * several minutes: each planned ring is made once, whenever we get to run before the next one. After the last one nothing rings
+     * any more, even on a phone that was off until then: the reminder is only shown.
      */
     fun ringNow(d: DueReminder, lastRung: ZonedDateTime?, now: ZonedDateTime): ZonedDateTime? {
         val first = latest(d.reminder, now)
-        val count = (Duration.between(first, now).toMinutes() / EVERY_MINUTES).coerceAtMost(RINGS.toMinutes() / EVERY_MINUTES)
-        val slot = first.plusMinutes(count * EVERY_MINUTES)
+        val slot = first.plusMinutes(Duration.between(first, now).toMinutes() / EVERY_MINUTES * EVERY_MINUTES)
         val known = lastRung?.takeUnless { it.isAfter(now) } // rung while the clock was wrong
-        return when {
-            known != null && !known.isBefore(slot) -> null
-            known != null && !known.isBefore(first) && Duration.between(slot, now).toMinutes() >= EVERY_MINUTES -> null
-            else -> slot
-        }
+        return slot.takeIf { Duration.between(first, slot) <= RINGS && (known == null || known.isBefore(slot)) }
     }
 
     /** The next moment to wake up for: a repetition of what is due, or the next planned time. Fixed times, whatever happens meanwhile. */
