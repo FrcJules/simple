@@ -14,6 +14,7 @@ Simple est une application libre et gratuite. Elle n'a **ni compte, ni publicit�
 | Notifications de SMS et de WhatsApp (expéditeur, heure, texte) — **facultatif**, si la famille active l'accès aux notifications | Afficher les messages WhatsApp (et les SMS si Simple n'est pas votre application de messages) dans Simple, et répondre à WhatsApp | Reste sur le téléphone |
 | Notifications d'appel manqué du téléphone et de WhatsApp (nom ou numéro, heure) — **facultatif**, même accès aux notifications, à partir de la version 0.3 | Afficher « Marie a appelé » sur l'accueil et proposer de rappeler un proche | Reste sur le téléphone, montré 6 jours au plus |
 | Photos choisies par la famille pour les proches (sélecteur de photos d'Android, sans autorisation supplémentaire) | Reconnaître la personne | Copiées dans l'application, restent sur le téléphone |
+| Proches choisis pour l'accueil et pour « À l'aide » (identifiants de contact) | Les montrer en premier, les appeler | Restent sur le téléphone, exclus des sauvegardes |
 | Prénom, code famille, réglages d'apparence | Réglages de la famille | Restent sur le téléphone, exclus des sauvegardes |
 
 L'application ne lit que les notifications des applications Messages, WhatsApp et Téléphone (celle-ci pour les appels manqués seulement), et ignore toutes les autres. Elle ne lit jamais le journal d'appels.
@@ -36,7 +37,7 @@ Si vous répondez à un message WhatsApp avec Simple, votre texte est remis à W
 Aucune donnée n'est vendue, partagée ou transmise au développeur ni à un tiers.
 
 ## Vos droits
-Vous pouvez effacer les messages et appels manqués conservés et les photos des proches dans « Réglages famille ». Vous pouvez à tout moment retirer l'accès aux contacts, aux notifications ou le rôle d'application de messages dans les réglages d'Android, ou désinstaller l'application, ce qui supprime toutes les données que Simple a stockées (sauf la boîte SMS d'Android, voir plus haut).
+Vous pouvez effacer les messages et appels manqués conservés, les photos des proches et les proches choisis dans « Réglages famille ». Vous pouvez à tout moment retirer l'accès aux contacts, aux notifications ou le rôle d'application de messages dans les réglages d'Android, ou désinstaller l'application, ce qui supprime toutes les données que Simple a stockées (sauf la boîte SMS d'Android, voir plus haut).
 
 ## Enfants
 Simple ne s'adresse pas aux enfants.

@@ -18,7 +18,10 @@ class FavoritesStore(context: Context) {
     fun toggle(id: Long): Boolean {
         val next = ids().toMutableSet()
         val chosen = if (id in next) { next.remove(id); false } else { next.add(id); true }
-        prefs.edit().putStringSet("ids", next.map { it.toString() }.toSet()).commit()
+        prefs.edit().putStringSet("ids", next.map { it.toString() }.toSet()).apply {
+            // No longer shown: not kept either as somebody to call for help.
+            if (!chosen) putStringSet("helpers", (helpers() - id).map { it.toString() }.toSet())
+        }.commit()
         PeopleChanges.bump()
         return chosen
     }
@@ -37,6 +40,7 @@ class FavoritesStore(context: Context) {
         return true
     }
 
+    @Synchronized
     fun clear() {
         prefs.edit().remove("ids").remove("helpers").commit()
         PeopleChanges.bump()
