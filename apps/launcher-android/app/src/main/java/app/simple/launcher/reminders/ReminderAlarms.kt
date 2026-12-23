@@ -37,14 +37,14 @@ object ReminderAlarms {
         all.filter { it.id !in due }.forEach { silence(context, it.id) }
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return // still on the home screen
         manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_HIGH))
-        due.values.filter { ReminderTimes.rings(it, now) }.forEach { manager.notify(it.reminder.id, NOTIFICATION, notification(context, it.reminder)) }
+        due.values.filter { ReminderTimes.rings(it, now) }.forEach { manager.notify(it.reminder.id, NOTIFICATION, notification(context, it.reminder, ReminderTimes.left(it, now).toMillis())) }
     }
 
     fun silence(context: Context, id: String) {
         context.getSystemService(NotificationManager::class.java)?.cancel(id, NOTIFICATION)
     }
 
-    private fun notification(context: Context, r: Reminder): android.app.Notification {
+    private fun notification(context: Context, r: Reminder, leftMs: Long): android.app.Notification {
         val open = PendingIntent.getActivity(
             context, 1, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -56,6 +56,7 @@ object ReminderAlarms {
             .setContentText(context.getString(R.string.reminder_planned, r.time))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setLocalOnly(true)
+            .setTimeoutAfter(leftMs) // never still there in the evening for the morning
             .setContentIntent(open)
             .build()
     }

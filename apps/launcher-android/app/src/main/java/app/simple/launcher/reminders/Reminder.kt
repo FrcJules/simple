@@ -38,12 +38,18 @@ object ReminderTimes {
     fun due(r: Reminder, now: ZonedDateTime): DueReminder? {
         val at = latest(r, now)
         val day = at.toLocalDate().toEpochDay()
-        val current = Duration.between(at, now) < SHOWN && at.toInstant().toEpochMilli() >= r.sinceMs && day > r.doneDay
+        // Written while the phone's clock was wrong, a day or a moment in the future means nothing: a reminder must not stay silent for years.
+        val done = r.doneDay in day..now.toLocalDate().toEpochDay()
+        val planned = at.toInstant().toEpochMilli() >= r.sinceMs || r.sinceMs > now.toInstant().toEpochMilli()
+        val current = Duration.between(at, now) < SHOWN && planned && !done
         return if (current) DueReminder(r, day) else null
     }
 
     /** Those to show now, the one waiting for longest first. */
     fun due(all: List<Reminder>, now: ZonedDateTime): List<DueReminder> = all.mapNotNull { due(it, now) }.sortedBy { latest(it.reminder, now) }
+
+    /** How long it stays shown: its notification goes away by itself at the same moment as on the home screen. */
+    fun left(d: DueReminder, now: ZonedDateTime): Duration = SHOWN - Duration.between(latest(d.reminder, now), now)
 
     /** Whether it still rings: for an hour, then it is only shown. */
     fun rings(d: DueReminder, now: ZonedDateTime) = Duration.between(latest(d.reminder, now), now) <= RINGS

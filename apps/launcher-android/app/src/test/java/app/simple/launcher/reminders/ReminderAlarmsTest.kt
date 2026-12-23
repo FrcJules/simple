@@ -60,6 +60,7 @@ class ReminderAlarmsTest {
         val n = shown.single()
         assertEquals("Un rappel", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         assertFalse(n.extras.keySet().any { "Médicaments" in n.extras.get(it).toString() })
+        assertEquals(3 * 3_600_000L, n.timeoutAfter) // gone with the home screen's, not still there in the evening
         assertTrue(n.flags and Notification.FLAG_LOCAL_ONLY != 0)
         store.done(store.all.value.single().id, eight.toLocalDate().toEpochDay())
         ReminderAlarms.ring(app, eight.plusMinutes(15))

@@ -30,6 +30,14 @@ class ReminderTimesTest {
         assertNotNull(ReminderTimes.due(done, at(6, 8)))
     }
 
+    /** The clock was years ahead when it was written or answered, then set right. */
+    @Test
+    fun aWrongClockDoesNotSilenceItForYears() {
+        val future = at(5, 8).plusYears(3)
+        assertNotNull(ReminderTimes.due(morning.copy(doneDay = future.toLocalDate().toEpochDay()), at(5, 8, 1)))
+        assertNotNull(ReminderTimes.due(morning.copy(sinceMs = future.toInstant().toEpochMilli()), at(5, 8, 1)))
+    }
+
     /** Written at 9 for 8 o'clock: it starts tomorrow, it does not ring for a time already past. */
     @Test
     fun aNewReminderNeverStartsLate() {

@@ -33,7 +33,7 @@ class ReminderStore internal constructor(private val prefs: SharedPreferences, p
 
     /** "C'est fait" for that day. Only that the day was answered is kept, and only the last one: no history of what was done or not. */
     @Synchronized
-    fun done(id: String, day: Long) = save(_all.value.map { if (it.id == id) it.copy(doneDay = maxOf(it.doneDay, day)) else it })
+    fun done(id: String, day: Long) = save(_all.value.map { if (it.id == id) it.copy(doneDay = day) else it })
 
     /** "Annuler", just after "C'est fait". */
     @Synchronized

@@ -17,6 +17,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -267,11 +268,16 @@ class SetupActivity : ComponentActivity() {
     /** Whether a family code exists. Read again at every return: another window of these settings may have chosen one meanwhile. */
     private var codeSet by mutableStateOf(false)
 
+    /** When this screen was last left, on the phone's own clock. */
+    private var leftAt = 0L
+
     /** How many times this screen was left: an answer computed before the last time no longer opens anything. */
     private var timesLeft = 0
 
     override fun onStart() {
         super.onStart()
+        // Another screen opened from here and never came back (Home was touched): the settings do not wait unlocked.
+        if (unlocked && leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > AWAY_MS) unlocked = false
         codeSet = lock.isSet()
         lifecycleScope.launch(Dispatchers.IO) { MissedCallStore.get(this@SetupActivity).purge() } // the family may only ever open the settings
     }
@@ -284,6 +290,7 @@ class SetupActivity : ComponentActivity() {
         super.onStop()
         timesLeft++
         if (openingChild) openingChild = false else unlocked = false
+        leftAt = SystemClock.elapsedRealtime()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -681,6 +688,9 @@ class SetupActivity : ComponentActivity() {
     }
 
     companion object {
+        /** Long enough to change a setting of Android or pick a photo. */
+        private const val AWAY_MS = 5 * 60_000L
+
         /** Set by the home screen's hidden gesture. */
         const val EXTRA_FROM_HOME = "from_home"
         private const val STATE_FROM_HOME = "from_home"
