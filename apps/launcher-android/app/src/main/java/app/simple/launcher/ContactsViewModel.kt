@@ -38,6 +38,11 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
     /** Ids of the people to call with "À l'aide". */
     val helpers: StateFlow<Set<Long>> = _helpers.asStateFlow()
 
+    private val _loaded = MutableStateFlow(false)
+
+    /** False until the people were read once: "nobody" must not be concluded while they are still loading. */
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+
     private var seenVersion = -1
 
     /** [refresh], but only when a contact, a photo or the family's choice changed since the last time. */
@@ -64,11 +69,13 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             if (read == null) {
+                _loaded.value = true
                 seenVersion = -1 // the contacts did not answer: keep the people already shown, and ask again next time
                 return@launch
             }
             _contacts.value = read.first
             _chosen.value = read.second
+            _loaded.value = true
         }
     }
 
