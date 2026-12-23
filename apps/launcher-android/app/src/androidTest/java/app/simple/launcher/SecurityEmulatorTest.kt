@@ -61,11 +61,11 @@ class SecurityEmulatorTest {
         // first use: choose a code
         rule.onNodeWithText("Choisissez un code famille").assertIsDisplayed()
         rule.onNodeWithText("Ces réglages sont réservés à la famille.").assertIsDisplayed()
-        rule.onNodeWithText("Code famille").performTextInput("2580")
-        rule.onNodeWithText("Répétez le code").performTextInput("2581")
+        rule.onNodeWithText("Code famille").performTextInput("258036")
+        rule.onNodeWithText("Répétez le code").performTextInput("258136")
         rule.onNodeWithText("Valider").performClick()
         rule.onNodeWithText("Les deux codes ne sont pas pareils.").assertIsDisplayed()
-        rule.onNodeWithText("Répétez le code").performTextInput("2580")
+        rule.onNodeWithText("Répétez le code").performTextInput("258036")
         rule.onNodeWithText("Valider").performClick()
         rule.waitForIdle()
         // now the settings themselves are shown
@@ -73,13 +73,13 @@ class SecurityEmulatorTest {
         // with the real Keystore the hash is stored sealed, never as is
         val prefs = context.getSharedPreferences("family_lock", Context.MODE_PRIVATE)
         assertTrue(prefs.contains("sealed") && !prefs.contains("hash"))
-        assertEquals(app.simple.launcher.security.FamilyLock.Result.Ok, app.simple.launcher.security.FamilyLock(context).verify("2580"))
+        assertEquals(app.simple.launcher.security.FamilyLock.Result.Ok, app.simple.launcher.security.FamilyLock(context).verify("258036"))
     }
 
     @Test
     fun anObviousCodeIsRefusedAtFirstUse() {
-        rule.onNodeWithText("Code famille").performTextInput("1234")
-        rule.onNodeWithText("Répétez le code").performTextInput("1234")
+        rule.onNodeWithText("Code famille").performTextInput("123456")
+        rule.onNodeWithText("Répétez le code").performTextInput("123456")
         rule.onNodeWithText("Valider").performClick()
         rule.onNodeWithText("Ce code est trop simple (1111, 1234…). Choisissez-en un autre.").assertIsDisplayed()
         assertFalse(context.getSharedPreferences("family_lock", Context.MODE_PRIVATE).let { it.contains("hash") || it.contains("sealed") })

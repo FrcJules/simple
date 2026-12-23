@@ -64,6 +64,7 @@ import app.simple.launcher.config.UiConfigJson
 import app.simple.launcher.ui.HomeTilesEditor
 import app.simple.launcher.ui.ThemePresetPicker
 import app.simple.launcher.ui.SecondaryButton
+import app.simple.launcher.calls.MissedCallStore
 import app.simple.launcher.config.ThemeConfig
 import app.simple.launcher.config.ThemePreset
 import app.simple.launcher.ui.applyWindowTheme
@@ -275,6 +276,25 @@ class SetupActivity : ComponentActivity() {
         }
     }
 
+    private var codeWork = false
+
+    /**
+     * Checking a code is slow on purpose (PBKDF2): done off the main thread, one at a time. The answer is dropped if this screen was
+     * left meanwhile: the settings must never be found open on the next return.
+     */
+    private fun <T> offMain(work: () -> T, then: (T) -> Unit) {
+        if (codeWork) return
+        codeWork = true
+        lifecycleScope.launch {
+            val result = try {
+                withContext(Dispatchers.Default) { work() }
+            } finally {
+                codeWork = false
+            }
+            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) then(result)
+        }
+    }
+
     private fun onCreateContent() {
         val profile = ProfileStore(this)
         setContent {
@@ -291,15 +311,17 @@ class SetupActivity : ComponentActivity() {
                                 code != again -> getString(R.string.family_code_mismatch)
                                 lock.problemWith(code) == FamilyLock.Problem.LENGTH -> getString(R.string.family_code_length)
                                 lock.problemWith(code) == FamilyLock.Problem.OBVIOUS -> getString(R.string.family_code_obvious)
-                                else -> { lock.set(code); unlocked = true; null }
+                                else -> { offMain({ lock.set(code) }) { unlocked = true }; null }
                             }
                         })
                     } else {
                         EnterFamilyCodeScreen(gateError, lockedSeconds, onEdit = { gateError = null }, onBack = { finish() }, onSubmit = { code ->
-                            gateError = when (val r = lock.verify(code)) {
-                                FamilyLock.Result.Ok -> { unlocked = true; null }
-                                is FamilyLock.Result.Wrong -> resources.getQuantityString(R.plurals.family_code_wrong, r.triesLeft, r.triesLeft)
-                                is FamilyLock.Result.Locked -> { lockedSeconds = r.seconds; null }
+                            offMain({ lock.verify(code) }) { r ->
+                                when (r) {
+                                    FamilyLock.Result.Ok -> unlocked = true
+                                    is FamilyLock.Result.Wrong -> gateError = resources.getQuantityString(R.plurals.family_code_wrong, r.triesLeft, r.triesLeft)
+                                    is FamilyLock.Result.Locked -> { gateError = null; lockedSeconds = r.seconds }
+                                }
                             }
                         })
                     }
@@ -523,6 +545,7 @@ class SetupActivity : ComponentActivity() {
                         Section.ERASE -> {
                     ConfirmedButton(stringResource(R.string.setup_erase_messages)) {
                         MessageStore.get(this@SetupActivity).clear()
+                        MissedCallStore.get(this@SetupActivity).clear()
                         MessageDiagnostics.clear(this@SetupActivity)
                         trailVersion++
                         erased = R.string.setup_erased_messages

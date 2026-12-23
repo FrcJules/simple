@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.simple.launcher.R
 import app.simple.launcher.apps.AppInfo
+import app.simple.launcher.calls.MissedCallItem
 import app.simple.launcher.config.TileAction
 import app.simple.launcher.config.TileConfig
 import app.simple.launcher.config.UiConfig
@@ -58,6 +59,10 @@ fun HomeScreen(
     onSetup: () -> Unit = {},
     /** Name and icon of the app behind an "app" tile; null when it is not installed. */
     appInfo: (String) -> AppInfo? = { null },
+    missedCall: MissedCallItem? = null,
+    nowMs: Long = System.currentTimeMillis(),
+    onCallBack: (MissedCallItem) -> Unit = {},
+    onMissedCallSeen: (MissedCallItem) -> Unit = {},
 ) {
     SimpleTheme {
         Column(
@@ -67,7 +72,9 @@ fun HomeScreen(
         ) {
             if (status != null) StatusBar(status, onSecretTap)
             val greeting = if (seniorName.isBlank()) stringResource(R.string.greeting_anonymous) else stringResource(R.string.greeting, seniorName)
-            Text(greeting, fontSize = 32.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Somebody called: that takes the place of the greeting, so the tiles keep their size.
+            if (missedCall != null) MissedCallBanner(missedCall, nowMs, onCallBack = { onCallBack(missedCall) }, onSeen = { onMissedCallSeen(missedCall) })
+            else Text(greeting, fontSize = 32.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 2, overflow = TextOverflow.Ellipsis)
             config.home.tiles.chunked(config.home.columns).forEach { rowTiles ->
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     // More than four rubriques: smaller pictures so that eight still fit one screen without scrolling (a hidden gesture).

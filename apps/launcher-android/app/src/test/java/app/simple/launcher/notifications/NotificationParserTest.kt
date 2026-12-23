@@ -87,9 +87,25 @@ class NotificationParserTest {
     }
 
     @Test
-    fun thePhoneAppIsNotReadAnyMore() {
-        listOf("com.google.android.dialer", "com.samsung.android.dialer", "com.android.server.telecom").forEach { assertFalse(it, NotificationParser.isWatched(it)) }
-        assertTrue(NotificationParser.isWatched("com.whatsapp"))
-        assertTrue(NotificationParser.isWatched("com.google.android.apps.messaging"))
+    fun thePhoneAppIsWatchedForMissedCalls() {
+        listOf("com.google.android.dialer", "com.samsung.android.dialer", "com.android.server.telecom", "com.whatsapp").forEach { assertTrue(it, NotificationParser.isWatched(it)) }
+        assertFalse(NotificationParser.isWatched("com.bank.app"))
     }
+
+    @Test
+    fun whatsappMissedCalls() {
+        assertEquals(Incoming.MissedCall("Marie"), NotificationParser.parse(n("com.whatsapp", "Marie", "Appel vocal manqué", "missed_call")))
+        assertEquals(Incoming.MissedCall("Marie"), NotificationParser.parse(n("com.whatsapp", "Marie", "Appel vidéo manqué", null)))
+        assertEquals(Incoming.MissedCall("Marie"), NotificationParser.parse(n("com.whatsapp", "Missed voice call", "Marie", null)))
+        assertNull(NotificationParser.parse(n("com.whatsapp", "Marie", "Appel vocal entrant", "call")))
+    }
+
+    /** Somebody writing about a missed call is a message like any other. */
+    @Test
+    fun aMessageAboutAMissedCallStaysAMessage() =
+        assertEquals(Incoming.Message("Marie", Channel.WHATSAPP, "Appel manqué papa !"), NotificationParser.parse(n("com.whatsapp", "Marie", "Appel manqué papa !")))
+
+    @Test
+    fun invisibleCharactersAroundANumberAreRemoved() =
+        assertEquals(Incoming.MissedCall("06 12 34 56 78"), NotificationParser.parse(n("com.google.android.dialer", "Appel manqué", "\u202A06 12 34 56 78\u202C", null)))
 }

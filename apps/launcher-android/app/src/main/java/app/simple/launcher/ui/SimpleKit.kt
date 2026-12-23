@@ -3,11 +3,16 @@ package app.simple.launcher.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -24,6 +29,14 @@ object SimpleType {
     val Title = 32.sp
     /** The one thing a screen is about ("J'appelle Marie…"). */
     val Large = 36.sp
+}
+
+/** Icon then label, side by side; a label on two lines stays centred next to its icon and never breaks inside a word. */
+@Composable
+fun RowScope.IconLabel(icon: ImageVector, label: String, fontSize: TextUnit = SimpleType.Body) {
+    Icon(icon, contentDescription = null)
+    Spacer(Modifier.width(8.dp))
+    FitText(label, fontSize = fontSize, modifier = Modifier.weight(1f, fill = false))
 }
 
 /**

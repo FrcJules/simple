@@ -4,6 +4,7 @@ import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import app.simple.launcher.R
+import app.simple.launcher.calls.MissedCallStore
 import app.simple.launcher.messages.MessageDiagnostics
 import app.simple.launcher.messages.MessageStore
 import app.simple.launcher.messages.StoredMessage
@@ -44,7 +45,12 @@ class SimpleNotificationListener : NotificationListenerService() {
             return
         }
         MessageDiagnostics.record(applicationContext, getString(if (incoming is Incoming.Message) R.string.diag_notif_message else R.string.diag_notif_missed, source))
-        if (incoming !is Incoming.Message) return // a missed call is only noted in the trail above: nothing is kept
+        if (incoming is Incoming.MissedCall) {
+            val at = sbn.notification.`when`.takeIf { it > 0 } ?: sbn.postTime // the time of the call: the same when the notification is posted again
+            save { MissedCallStore.get(applicationContext).add(incoming.from, at) }
+            return
+        }
+        if (incoming !is Incoming.Message) return
         // Direct mode: the SMS themselves are copied from the system database (a copy made from this notification would double them).
         if (incoming.channel == Channel.SMS && SmsAccess.canRead(applicationContext)) {
             worker.execute { runCatching { SmsComponents.syncNew(applicationContext) } } // never on the main thread: the first copy reads the whole history

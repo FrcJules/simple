@@ -1,6 +1,13 @@
 package app.simple.launcher.ui
 
 import androidx.compose.foundation.clickable
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -16,7 +23,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -196,7 +202,9 @@ fun ConversationScreen(
                     Text(item.message.from, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
                 }
                 // Newest at the bottom, anchored there: a new message never makes the list jump while someone reads further up.
-                LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom)) {
+                val list = remember(item.threadKey) { LazyListState() }
+                HistoryButtons(list)
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, reverseLayout = true, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom)) {
                     items(messages.asReversed(), key = { it.id }) { Bubble(it, item.message.from, nowMs, onRetry, onImage) }
                 }
                 if (notice != null) Text(notice, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -234,6 +242,32 @@ fun ConversationScreen(
                 BackButton(onBack)
             }
         }
+    }
+}
+
+/**
+ * Moves through a conversation longer than the screen without knowing the scrolling gesture. Absent when everything is in view; each
+ * button keeps its side, and is there only when it leads somewhere.
+ */
+@Composable
+private fun HistoryButtons(list: LazyListState) {
+    // The list is laid out from the bottom: "forward" goes up, to the older messages.
+    val older by remember(list) { derivedStateOf { list.canScrollForward } }
+    val newer by remember(list) { derivedStateOf { list.canScrollBackward } }
+    if (!older && !newer) return
+    val scope = rememberCoroutineScope()
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+        if (older) {
+            // A little less than a screen, so the last line read stays in view.
+            SecondaryButton({ scope.launch { list.animateScrollBy(list.layoutInfo.viewportSize.height * 0.8f) } }, Modifier.weight(1f).heightIn(min = 64.dp), contentPadding = PAIR_BUTTON_PADDING) {
+                IconLabel(Icons.Filled.ArrowUpward, stringResource(R.string.history_older))
+            }
+        } else Spacer(Modifier.weight(1f))
+        if (newer) {
+            SecondaryButton({ scope.launch { list.animateScrollToItem(0) } }, Modifier.weight(1f).heightIn(min = 64.dp), contentPadding = PAIR_BUTTON_PADDING) {
+                IconLabel(Icons.Filled.ArrowDownward, stringResource(R.string.history_newer))
+            }
+        } else Spacer(Modifier.weight(1f))
     }
 }
 
@@ -371,43 +405,40 @@ fun ReplyConfirmScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // One line for who it goes to: the height belongs to the words to check.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Avatar(item.displayContact, Modifier.size(64.dp), initialSize = 32.sp)
+                Text(
+                    stringResource(if (whatsapp) R.string.reply_to_whatsapp else if (isNew) R.string.write_to else R.string.reply_to, item.message.from),
+                    fontSize = SimpleType.Button, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() },
+                )
+            }
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Avatar(item.displayContact, Modifier.fillMaxWidth(0.28f).aspectRatio(1f))
-                Text(stringResource(if (whatsapp) R.string.reply_to_whatsapp else if (isNew) R.string.write_to else R.string.reply_to, item.message.from), fontSize = 28.sp, textAlign = TextAlign.Center)
-                Text(text, fontSize = 30.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp))
                 if (notice != null) Text(notice, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text(text, fontSize = 30.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 Text(stringResource(if (whatsapp) R.string.reply_hint_whatsapp else if (directSend) R.string.reply_hint_direct else R.string.reply_hint), fontSize = 24.sp, textAlign = TextAlign.Center)
                 if (onOpenWhatsApp != null) {
                     Button(onClick = onOpenWhatsApp, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-                        Spacer(Modifier.width(12.dp))
-                        Text(stringResource(R.string.whatsapp_open), fontSize = 28.sp)
+                        IconLabel(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.whatsapp_open), SimpleType.Button)
                     }
                 }
-                SecondaryButton(onClick = onListen, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                    Icon(Icons.Filled.VolumeUp, contentDescription = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.reply_listen), fontSize = 28.sp)
-                }
-                SecondaryButton(onClick = onRedo, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                    Icon(Icons.Filled.Mic, contentDescription = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.reply_redo), fontSize = 28.sp)
-                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                SecondaryButton(onListen, Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { StackedLabel(Icons.Filled.VolumeUp, stringResource(R.string.message_listen)) }
+                SecondaryButton(onRedo, Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { StackedLabel(Icons.Filled.Mic, stringResource(R.string.reply_redo)) }
             }
             Button(onClick = onSend, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
-                Spacer(Modifier.width(12.dp))
-                Text(stringResource(if (whatsapp) R.string.reply_send_whatsapp else if (directSend) R.string.reply_send_direct else R.string.reply_send), fontSize = 28.sp)
+                IconLabel(
+                    Icons.AutoMirrored.Filled.Send,
+                    stringResource(if (whatsapp) R.string.reply_send_whatsapp else if (directSend) R.string.reply_send_direct else R.string.reply_send), SimpleType.Button,
+                )
             }
             SecondaryButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                Icon(Icons.Filled.Close, contentDescription = null)
-                Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.reply_cancel), fontSize = 28.sp)
+                IconLabel(Icons.Filled.Close, stringResource(R.string.reply_cancel), SimpleType.Button)
             }
         }
     }

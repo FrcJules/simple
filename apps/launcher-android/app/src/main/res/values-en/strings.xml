@@ -174,7 +174,7 @@
     <string name="family_code_label">Family code</string>
     <string name="family_code_ok">Confirm</string>
     <string name="family_code_new_title">Choose a family code</string>
-    <string name="family_code_new_hint">4 to 8 digits. Tap the eye to see what you type, and write the code down. If it is lost, you will have to erase the app\'s data in Android settings: this also deletes the messages.</string>
+    <string name="family_code_new_hint">6 to 8 digits. Tap the eye to see what you type, and write the code down. If it is lost, you will have to erase the app\'s data in Android settings: this also deletes the messages.</string>
     <string name="family_code_for_family">These settings are for the family only.</string>
     <string name="family_code_not_set_title">Nothing to do here. All is well.</string>
     <string name="family_code_not_set_hint">For the family: open the “Family settings” icon of Simple, then choose a code.</string>
@@ -182,7 +182,7 @@
     <string name="family_code_hide">Hide the code</string>
     <string name="family_code_again">Repeat the code</string>
     <string name="family_code_mismatch">The two codes are not the same.</string>
-    <string name="family_code_length">The code must have 4 to 8 digits.</string>
+    <string name="family_code_length">The code must have 6 to 8 digits.</string>
     <string name="family_code_obvious">This code is too simple (1111, 1234…). Choose another one.</string>
     <plurals name="family_code_wrong">
         <item quantity="one">Wrong code. %1$d try left.</item>
@@ -239,6 +239,8 @@
     <string name="setup_refresh">Check again</string>
     <string name="messages_title">My messages</string>
     <string name="messages_empty">No messages yet.</string>
+    <string name="history_older">Older</string>
+    <string name="history_newer">Newer</string>
     <string name="messages_write">Write a message</string>
     <string name="message_new">New</string>
     <plurals name="message_new_count">
@@ -276,10 +278,15 @@
     <string name="setup_photo_remove">Remove the photo</string>
     <string name="setup_photo_failed">This photo could not be used.</string>
     <string name="reply_hint">The Messages app will open with your text. Tap the arrow to send it.</string>
-    <string name="reply_listen">Listen to my reply</string>
     <string name="reply_cancel">Do not send</string>
     <string name="dictate_empty">I did not hear anything. Tap “Reply” to try again.</string>
     <string name="tile_new_count">%1$d new</string>
+    <string name="missed_call">%1$s called</string>
+    <string name="missed_call_today">at %1$s</string>
+    <string name="missed_call_yesterday">yesterday at %1$s</string>
+    <string name="missed_call_day">%1$s at %2$s</string>
+    <string name="missed_call_back">Call back</string>
+    <string name="missed_call_seen">OK, seen</string>
     <string name="tile_new_one">1 new</string>
     <string name="tile_new_many">More than 9 new</string>
     <string name="setup_feedback">Sounds, vibrations and the “Calling…” voice (sending, error, call)</string>

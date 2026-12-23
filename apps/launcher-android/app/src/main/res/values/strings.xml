@@ -174,7 +174,7 @@
     <string name="family_code_label">Code famille</string>
     <string name="family_code_ok">Valider</string>
     <string name="family_code_new_title">Choisissez un code famille</string>
-    <string name="family_code_new_hint">De 4 à 8 chiffres. Touchez l\'œil pour voir ce que vous tapez, et notez le code. S\'il est perdu, il faudra effacer les données de l\'application dans les réglages d\'Android : cela supprime aussi les messages.</string>
+    <string name="family_code_new_hint">De 6 à 8 chiffres. Touchez l\'œil pour voir ce que vous tapez, et notez le code. S\'il est perdu, il faudra effacer les données de l\'application dans les réglages d\'Android : cela supprime aussi les messages.</string>
     <string name="family_code_for_family">Ces réglages sont réservés à la famille.</string>
     <string name="family_code_not_set_title">Rien à faire ici. Tout va bien.</string>
     <string name="family_code_not_set_hint">Pour la famille : ouvrez l\'icône « Réglages famille » de Simple, puis choisissez un code.</string>
@@ -182,8 +182,8 @@
     <string name="family_code_hide">Cacher le code</string>
     <string name="family_code_again">Répétez le code</string>
     <string name="family_code_mismatch">Les deux codes ne sont pas pareils.</string>
-    <string name="family_code_length">Le code doit avoir de 4 à 8 chiffres.</string>
-    <string name="family_code_obvious">Ce code est trop simple (1111, 1234…). Choisissez-en un autre.</string>
+    <string name="family_code_length">Le code doit avoir de 6 à 8 chiffres.</string>
+    <string name="family_code_obvious">Ce code est trop simple (111111, 123456…). Choisissez-en un autre.</string>
     <plurals name="family_code_wrong">
         <item quantity="one">Code incorrect. Il reste %1$d essai.</item>
         <item quantity="other">Code incorrect. Il reste %1$d essais.</item>
@@ -243,6 +243,8 @@ Vos messages ne sont pas effacés.</string>
     <string name="setup_refresh">Vérifier à nouveau</string>
     <string name="messages_title">Mes messages</string>
     <string name="messages_empty">Pas encore de messages.</string>
+    <string name="history_older">Plus anciens</string>
+    <string name="history_newer">Plus récents</string>
     <string name="messages_write">Écrire un message</string>
     <string name="message_new">Nouveau</string>
     <plurals name="message_new_count">
@@ -280,10 +282,15 @@ Vos messages ne sont pas effacés.</string>
     <string name="setup_photo_remove">Retirer la photo</string>
     <string name="setup_photo_failed">Cette photo n\'a pas pu être utilisée.</string>
     <string name="reply_hint">L\'application Messages va s\'ouvrir avec votre texte. Touchez la flèche pour l\'envoyer.</string>
-    <string name="reply_listen">Écouter ma réponse</string>
     <string name="reply_cancel">Ne pas envoyer</string>
     <string name="dictate_empty">Je n\'ai rien entendu. Touchez «&#160;Répondre&#160;» pour réessayer.</string>
     <string name="tile_new_count">%1$d nouveaux</string>
+    <string name="missed_call">%1$s a appelé</string>
+    <string name="missed_call_today">à %1$s</string>
+    <string name="missed_call_yesterday">hier à %1$s</string>
+    <string name="missed_call_day">%1$s à %2$s</string>
+    <string name="missed_call_back">Rappeler</string>
+    <string name="missed_call_seen">C\'est vu</string>
     <string name="tile_new_one">1 nouveau</string>
     <string name="tile_new_many">Plus de 9 nouveaux</string>
     <string name="setup_feedback">Sons, vibrations et voix « J\'appelle… » (envoi, erreur, appel)</string>
