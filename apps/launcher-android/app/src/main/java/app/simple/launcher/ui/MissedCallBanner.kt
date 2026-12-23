@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -32,7 +33,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * "Marie a appelé", on the home screen until it is dealt with. "Rappeler" only for somebody the phone knows: an unknown number is
@@ -74,7 +74,7 @@ private fun missedCallTime(atMs: Long, nowMs: Long): String {
     return when (callDay(at.toLocalDate(), Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate())) {
         CallDay.TODAY -> stringResource(R.string.missed_call_today, time)
         CallDay.YESTERDAY -> stringResource(R.string.missed_call_yesterday, time)
-        CallDay.EARLIER -> stringResource(R.string.missed_call_day, at.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault())), time)
+        CallDay.EARLIER -> stringResource(R.string.missed_call_day, at.format(DateTimeFormatter.ofPattern("EEEE", LocalConfiguration.current.locales[0])), time)
     }
 }
 

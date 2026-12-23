@@ -3,6 +3,7 @@ package app.simple.launcher
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -67,8 +68,8 @@ class SecurityEmulatorTest {
         rule.onNodeWithText("Les deux codes ne sont pas pareils.").assertIsDisplayed()
         rule.onNodeWithText("Répétez le code").performTextInput("258036")
         rule.onNodeWithText("Valider").performClick()
-        rule.waitForIdle()
-        // now the settings themselves are shown
+        // now the settings themselves are shown (the code is hashed in the background first, slow on purpose)
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("Réglages famille").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Réglages famille").assertIsDisplayed()
         // with the real Keystore the hash is stored sealed, never as is
         val prefs = context.getSharedPreferences("family_lock", Context.MODE_PRIVATE)
@@ -81,7 +82,7 @@ class SecurityEmulatorTest {
         rule.onNodeWithText("Code famille").performTextInput("123456")
         rule.onNodeWithText("Répétez le code").performTextInput("123456")
         rule.onNodeWithText("Valider").performClick()
-        rule.onNodeWithText("Ce code est trop simple (1111, 1234…). Choisissez-en un autre.").assertIsDisplayed()
+        rule.onNodeWithText("Ce code est trop simple (111111, 123456…). Choisissez-en un autre.").assertIsDisplayed()
         assertFalse(context.getSharedPreferences("family_lock", Context.MODE_PRIVATE).let { it.contains("hash") || it.contains("sealed") })
     }
 }
