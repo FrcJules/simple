@@ -73,7 +73,7 @@ internal fun MissedCallBanner(item: MissedCallItem, nowMs: Long, compact: Boolea
     }
     fun once(action: () -> Unit): () -> Unit = { if (ready) action() }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { open = false } // never found open on the next return
-    HomeBanner(compact, onClick = if (compact && !item.noted) once { open = true } else null) {
+    HomeBanner(compact, heldHeight(item.noted), onClick = if (compact && !item.noted) once { open = true } else null) {
         when {
             item.noted -> Noted(once(onUndo))
             compact -> CompactCall(item, nowMs)
