@@ -1,6 +1,7 @@
 package app.simple.launcher.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,13 +24,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -49,8 +48,7 @@ import kotlinx.coroutines.delay
  */
 @Composable
 internal fun UnreachableBanner(problem: Unreachable, compact: Boolean, onRepair: () -> Unit) {
-    val density = LocalDensity.current
-    var height by remember { mutableIntStateOf(0) }
+    val held = heldHeight(hold = problem == Unreachable.SOUND_BACK)
     // It may take the place of a missed call just as a finger comes down.
     var ready by remember(problem) { mutableStateOf(false) }
     LaunchedEffect(problem) {
@@ -58,8 +56,7 @@ internal fun UnreachableBanner(problem: Unreachable, compact: Boolean, onRepair:
         ready = true
     }
     if (problem == Unreachable.SOUND_BACK) {
-        // As tall as before: the tiles must not slide under a finger that taps twice.
-        HomeBanner(compact, Modifier.heightIn(min = with(density) { height.toDp() })) {
+        HomeBanner(compact, held) {
             Row(Modifier.heightIn(min = 56.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(48.dp))
                 Text(stringResource(R.string.muted_repaired), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, fontSize = SimpleType.Button, fontWeight = FontWeight.Bold)
@@ -71,7 +68,7 @@ internal fun UnreachableBanner(problem: Unreachable, compact: Boolean, onRepair:
     val here = problem == Unreachable.MUTED // repaired by this very button; otherwise Android's settings are needed
     val action = stringResource(if (here) R.string.muted_repair else R.string.settings_repair)
     val repair = { if (ready) onRepair() }
-    HomeBanner(compact, Modifier.onSizeChanged { height = it.height }, onClick = if (compact) repair else null, onClickLabel = action) {
+    HomeBanner(compact, held, onClick = if (compact) repair else null, onClickLabel = action) {
         Row(Modifier.heightIn(min = 56.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(if (muted) Icons.Filled.NotificationsOff else Icons.Filled.AirplanemodeActive, contentDescription = null, modifier = Modifier.size(48.dp))
             Column(Modifier.weight(1f)) {
@@ -80,7 +77,7 @@ internal fun UnreachableBanner(problem: Unreachable, compact: Boolean, onRepair:
                     fontSize = if (compact) SimpleType.Body else SimpleType.Button, fontWeight = FontWeight.Bold,
                 )
                 // Little room: what the touch does matters more than the reason.
-                Text(if (compact) action else stringResource(if (muted) R.string.muted_why else R.string.airplane_why), fontSize = SimpleType.Body)
+                Text(if (compact) action else stringResource(if (muted) R.string.muted_why else R.string.airplane_why), fontSize = SimpleType.Body, fontWeight = if (compact) FontWeight.Bold else null)
             }
             if (compact) RoundSign(if (here) Icons.Filled.NotificationsActive else Icons.AutoMirrored.Filled.KeyboardArrowRight)
         }
@@ -93,19 +90,24 @@ internal fun UnreachableBanner(problem: Unreachable, compact: Boolean, onRepair:
 fun RepairScreen(problem: Unreachable, onOpen: () -> Unit, onBack: () -> Unit) {
     val airplane = problem == Unreachable.AIRPLANE
     SimpleTheme {
-        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Little room: "Puis revenez à l'accueil" must be seen without scrolling, a gesture nothing announces.
+        val tight = maxHeight < 700.dp || LocalDensity.current.fontScale >= 1.3f
+        val gap = if (tight) 8.dp else 16.dp
+        Column(Modifier.fillMaxSize().padding(if (tight) 12.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(if (airplane) Icons.Filled.AirplanemodeActive else Icons.Filled.NotificationsOff, contentDescription = null, modifier = Modifier.size(80.dp))
+                Icon(if (airplane) Icons.Filled.AirplanemodeActive else Icons.Filled.NotificationsOff, contentDescription = null, modifier = Modifier.size(if (tight) 48.dp else 80.dp))
                 Text(
                     stringResource(if (airplane) R.string.airplane_step else R.string.silent_step), Modifier.semantics { heading() },
-                    fontSize = SimpleType.Title, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    fontSize = if (tight) SimpleType.Button else SimpleType.Title, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 )
-                Text(stringResource(R.string.repair_then_home), fontSize = SimpleType.Button, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.repair_then_home), fontSize = if (tight) SimpleType.Body else SimpleType.Button, textAlign = TextAlign.Center)
             }
             Button(onOpen, Modifier.fillMaxWidth().heightIn(min = 72.dp)) { IconLabel(Icons.Filled.Settings, stringResource(R.string.airplane_repair), SimpleType.Button) }
             BackButton(onBack)
+        }
         }
     }
 }
