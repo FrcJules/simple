@@ -97,7 +97,7 @@ fun RepairScreen(problem: Unreachable, @StringRes step: Int, onOpen: () -> Unit,
         val gap = if (tight) 8.dp else 16.dp
         Column(Modifier.fillMaxSize().padding(if (tight) 12.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(if (airplane) Icons.Filled.AirplanemodeActive else Icons.Filled.NotificationsOff, contentDescription = null, modifier = Modifier.size(if (tight) 48.dp else 80.dp))
                 Text(

@@ -289,7 +289,7 @@ Vos messages ne sont pas effacés.</string>
     <string name="airplane_title">Personne ne peut vous appeler</string>
     <string name="airplane_why">Le téléphone est coupé du réseau.</string>
     <!-- Samsung's own words, seen on a Galaxy S21 (One UI 7). -->
-    <string name="airplane_step_samsung">Touchez l\'interrupteur à côté de «&#160;Mode Hors ligne&#160;»</string>
+    <string name="airplane_step_samsung">Touchez l\'interrupteur à côté de «&#160;Mode&#160;Hors&#160;ligne&#160;»</string>
     <string name="silent_step_samsung">Touchez «&#160;Son&#160;»</string>
     <string name="airplane_repair">Ouvrir le réglage</string>
     <string name="message_reply">Répondre</string>
