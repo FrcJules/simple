@@ -8,6 +8,7 @@ Les rappels de médicaments sont courants dans les applications pour personnes �
 ## Décision
 - Un rappel est **une phrase de la famille, chaque jour à la même heure** (« Médicaments du matin », « Arroser les plantes ») : ni dose, ni nom de médicament demandé, ni conseil. Six au plus.
 - À l'heure dite : une notification qui sonne, et sur l'accueil la phrase avec **« C'est fait »** (annulable 8 secondes). Elle sonne de nouveau tous les quarts d'heure pendant une heure.
+- Sur l'accueil, le rappel passe avant tout autre bandeau, même le mode avion : il sonne, et seul « C'est fait » l'arrête.
 - **Au bout de trois heures le rappel disparaît** : afficher « Médicaments du matin » le soir serait dangereux.
 - « C'est fait » vaut pour la journée, sans historique : Simple ne sait pas si la chose a été faite, et ne prétend pas le savoir. Personne n'est prévenu d'un oubli ; les réglages le disent, et disent que ce n'est pas un dispositif médical.
 - La notification dit « Un rappel » et l'heure, **jamais la phrase** : elle peut parler de santé, et un écran verrouillé, une montre ou une application qui lit les notifications la verraient. La phrase est sur l'accueil.

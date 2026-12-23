@@ -1,10 +1,8 @@
 package app.simple.launcher.reminders
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -68,12 +66,30 @@ class ReminderTimesTest {
     }
 
     @Test
-    fun theOneWaitingForLongestIsShownFirstAndStopsRingingAfterAnHour() {
+    fun theOneWaitingForLongestIsShownFirst() {
         val second = Reminder("c", "Arroser", 9 * 60, sinceMs = 0)
         val due = ReminderTimes.due(listOf(second, morning), at(5, 9, 30))
         assertEquals(listOf("a", "c"), due.map { it.reminder.id })
-        assertFalse(ReminderTimes.rings(due[0], at(5, 9, 30)))
-        assertTrue(ReminderTimes.rings(due[1], at(5, 9, 30)))
+    }
+
+    private fun ring(now: ZonedDateTime, last: ZonedDateTime?) = ReminderTimes.ringNow(ReminderTimes.due(morning, now)!!, last, now)
+
+    /** Android always wakes us up a little after the time that was asked. */
+    @Test
+    fun everyPlannedRingIsMadeOnceEvenLate() {
+        assertEquals(at(5, 8), ring(at(5, 8).plusNanos(30_000_000), last = at(4, 9)))
+        assertNull(ring(at(5, 8, 5), last = at(5, 8))) // woken up by another reminder
+        assertEquals(at(5, 8), ring(at(5, 8, 4), last = null)) // the alarm was four minutes late
+        assertEquals(at(5, 9), ring(at(5, 9).plusSeconds(2), last = at(5, 8, 45))) // the last one rings too
+        assertNull(ring(at(5, 9, 30), last = at(5, 9)))
+    }
+
+    @Test
+    fun aPhoneThatWasOffRingsOnceForWhatItShows() {
+        assertEquals(at(5, 9), ring(at(5, 10), last = at(4, 9)))
+        assertNull(ring(at(5, 10, 1), last = at(5, 9)))
+        assertNull(ring(at(5, 10), last = at(5, 8, 30))) // it did ring before: an hour is over
+        assertNotNull(ring(at(5, 8, 1), last = at(5, 8).plusYears(2))) // rung with a wrong clock
     }
 
     /** 28 March 2027: 2:30 does not exist. The reminder is said once, just after. */

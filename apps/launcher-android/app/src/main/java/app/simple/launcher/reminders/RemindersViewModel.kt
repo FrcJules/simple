@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The reminder on the home screen, and "C'est fait" with a few seconds to take it back. */
 class RemindersViewModel(private val app: Application) : AndroidViewModel(app) {
@@ -31,20 +32,16 @@ class RemindersViewModel(private val app: Application) : AndroidViewModel(app) {
     /** What could still be shown today; the screen asks [ReminderTimes.due] every minute. */
     val reminders: StateFlow<List<Reminder>> = flow { emitAll(store.all) }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** Android forgets the alarms of an app that was force-stopped: planned again at every return. */
+    /** Android forgets the alarms of an app that was force-stopped, and may be late: brought up to date at every return. */
     fun refresh() {
-        viewModelScope.launch(writes) { ReminderAlarms.schedule(app) }
+        viewModelScope.launch(writes) { ReminderAlarms.update(app) }
     }
 
     /** Written at once: a phone switched off a second later must not ask again for something already taken. */
     fun done(due: DueReminder) {
         if (_noted.value != null) return
         _noted.value = due.copy(noted = true)
-        viewModelScope.launch(writes) {
-            store.done(due.reminder.id, due.day)
-            ReminderAlarms.silence(app, due.reminder.id)
-            ReminderAlarms.schedule(app)
-        }
+        viewModelScope.launch(writes) { ReminderAlarms.change(app) { it.done(due.reminder.id, due.day) } }
         noting = viewModelScope.launch {
             delay(UNDO_MS)
             _noted.value = null
@@ -54,10 +51,9 @@ class RemindersViewModel(private val app: Application) : AndroidViewModel(app) {
     fun undo() {
         val due = _noted.value ?: return
         noting?.cancel()
-        _noted.value = null
-        viewModelScope.launch(writes) {
-            store.undo(due.reminder.id, due.day)
-            ReminderAlarms.schedule(app)
+        noting = viewModelScope.launch {
+            withContext(writes) { ReminderAlarms.change(app) { it.undo(due.reminder.id, due.day) } }
+            _noted.value = null // once it is due again: nothing else shows up in between
         }
     }
 

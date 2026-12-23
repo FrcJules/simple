@@ -6,6 +6,7 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,6 +35,7 @@ class ReminderAlarmsTest {
     @Before
     fun fresh() {
         prefs.edit().clear().commit()
+        app.getSharedPreferences(ReminderAlarms.RUNG, Context.MODE_PRIVATE).edit().clear().commit()
         store = ReminderStore(prefs) { eight.minusDays(2).toInstant().toEpochMilli() }
         ReminderStore.replaceInstanceForTests(store)
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
@@ -46,25 +48,48 @@ class ReminderAlarmsTest {
     fun oneAlarmForTheNextReminderAndNoneWithoutReminders() {
         store.add("Médicaments du matin", 8 * 60)
         store.add("Volets", 20 * 60)
-        ReminderAlarms.schedule(app, eight.minusHours(1))
+        ReminderAlarms.update(app, eight.minusHours(1))
         assertEquals(eight.toInstant().toEpochMilli(), alarms.scheduledAlarms.single().triggerAtTime)
         store.all.value.forEach { store.remove(it.id) }
-        ReminderAlarms.schedule(app, eight.minusHours(1))
+        ReminderAlarms.update(app, eight.minusHours(1))
         assertTrue(alarms.scheduledAlarms.isEmpty())
     }
 
     @Test
     fun itRingsUntilItIsDoneAndTheNotificationDoesNotSayWhat() {
         store.add("Médicaments du matin", 8 * 60)
-        ReminderAlarms.ring(app, eight)
+        ReminderAlarms.update(app, eight)
         val n = shown.single()
         assertEquals("Un rappel", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         assertFalse(n.extras.keySet().any { "Médicaments" in n.extras.get(it).toString() })
         assertEquals(3 * 3_600_000L, n.timeoutAfter) // gone with the home screen's, not still there in the evening
         assertTrue(n.flags and Notification.FLAG_LOCAL_ONLY != 0)
         store.done(store.all.value.single().id, eight.toLocalDate().toEpochDay())
-        ReminderAlarms.ring(app, eight.plusMinutes(15))
+        ReminderAlarms.update(app, eight.plusMinutes(15))
         assertTrue(shown.isEmpty())
+    }
+
+    @Test
+    fun anotherRemindersAlarmDoesNotMakeThisOneRingAgain() {
+        store.add("Médicaments du matin", 8 * 60)
+        store.add("Volets", 8 * 60 + 5)
+        ReminderAlarms.update(app, eight)
+        app.getSystemService(NotificationManager::class.java).cancelAll()
+        ReminderAlarms.update(app, eight.plusMinutes(5))
+        assertEquals(1, shown.size)
+        assertTrue(shown.single().extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("08:05"))
+    }
+
+    /** Only our alarm and the system's own messages wake it up. */
+    @Test
+    fun theReceiverIgnoresAnythingElse() {
+        store.add("Volets", 20 * 60)
+        ReminderReceiver().onReceive(app, Intent("app.other.ACTION"))
+        Thread.sleep(200)
+        assertTrue(alarms.scheduledAlarms.isEmpty())
+        ReminderReceiver().onReceive(app, Intent(Intent.ACTION_BOOT_COMPLETED))
+        repeat(50) { if (alarms.scheduledAlarms.isEmpty()) Thread.sleep(50) }
+        assertEquals(1, alarms.scheduledAlarms.size)
     }
 
     @Test
@@ -94,7 +119,7 @@ class ReminderAlarmsTest {
     fun withoutPermissionNothingRings() {
         shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
         store.add("Médicaments du matin", 8 * 60)
-        ReminderAlarms.ring(app, eight)
+        ReminderAlarms.update(app, eight)
         assertNull(shown.firstOrNull())
     }
 }

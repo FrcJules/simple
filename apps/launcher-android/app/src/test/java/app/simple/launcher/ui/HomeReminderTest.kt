@@ -41,6 +41,13 @@ class HomeReminderTest {
         assertEquals(listOf("a"), done)
     }
 
+    /** It rings: "C'est fait" must be there to stop it, even in airplane mode. */
+    @Test
+    fun itComesBeforeAirplaneMode() {
+        rule.setContent { HomeScreen("Jean-Pierre", unreachable = Unreachable.AIRPLANE, reminder = due("a", "Médicaments du matin")) }
+        rule.onNodeWithText("C'est fait", useUnmergedTree = true).assertIsDisplayed()
+    }
+
     @Test
     fun itCanBeTakenBack() {
         var undone = 0

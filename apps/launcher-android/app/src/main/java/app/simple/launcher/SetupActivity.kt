@@ -45,6 +45,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -202,13 +203,18 @@ class SetupActivity : ComponentActivity() {
 
     /** Android's own question; once it was refused for good, only its settings can change the answer. */
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        notificationsOn = ok && NotificationManagerCompat.from(this).areNotificationsEnabled()
-        if (!ok) openNotificationSettings()
+        notificationsOn = ok && ReminderAlarms.canRing(this)
+        // Refused once, Android will ask again; refused for good, it no longer does.
+        if (!ok && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) openNotificationSettings()
     }
 
     private fun allowNotifications() {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         else openNotificationSettings()
+    }
+
+    private fun changeReminders(write: (ReminderStore) -> Unit) {
+        lifecycleScope.launch(Dispatchers.IO) { ReminderAlarms.change(applicationContext, write = write) }
     }
 
     private fun openNotificationSettings() {
@@ -314,7 +320,7 @@ class SetupActivity : ComponentActivity() {
         super.onResume()
         smsHeld = SmsRole.isHeld(this)
         homeHeld = HomeRole.isHeld(this)
-        notificationsOn = NotificationManagerCompat.from(this).areNotificationsEnabled()
+        notificationsOn = ReminderAlarms.canRing(this)
         accessOn = hasNotificationAccess()
         contactsOn = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
         directSms = SmsAccess.direct(this)
@@ -617,20 +623,17 @@ class SetupActivity : ComponentActivity() {
 
                         }
                         Section.REMINDERS -> {
-                            val store = remember { ReminderStore.get(this@SetupActivity) }
-                            val reminders by store.all.collectAsStateWithLifecycle()
-                            fun change(work: () -> Unit) {
-                                lifecycleScope.launch(Dispatchers.IO) {
-                                    work()
-                                    ReminderAlarms.schedule(applicationContext)
-                                }
+                            // Read from a file the first time: not on the main thread.
+                            val store by produceState<ReminderStore?>(null) { value = withContext(Dispatchers.IO) { ReminderStore.get(this@SetupActivity) } }
+                            store?.let { ready ->
+                                val reminders by ready.all.collectAsStateWithLifecycle()
+                                RemindersEditor(
+                                    reminders, canNotify = notificationsOn,
+                                    onAllowNotifications = { allowNotifications() },
+                                    onAdd = { label, minute -> changeReminders { it.add(label, minute) } },
+                                    removeButton = { r -> ConfirmedButton(stringResource(R.string.reminders_remove)) { changeReminders { it.remove(r.id) } } },
+                                )
                             }
-                            RemindersEditor(
-                                reminders, canNotify = notificationsOn,
-                                onAllowNotifications = { allowNotifications() },
-                                onAdd = { label, minute -> change { store.add(label, minute) } },
-                                removeButton = { r -> ConfirmedButton(stringResource(R.string.reminders_remove)) { change { store.remove(r.id); ReminderAlarms.silence(applicationContext, r.id) } } },
-                            )
                         }
                         Section.ERASE -> {
                     ConfirmedButton(stringResource(R.string.setup_erase_messages)) {
@@ -647,11 +650,7 @@ class SetupActivity : ComponentActivity() {
                     }
                     ConfirmedButton(stringResource(R.string.setup_erase_reminders)) {
                         lifecycleScope.launch(Dispatchers.IO) {
-                            val store = ReminderStore.get(this@SetupActivity)
-                            val ids = store.all.value.map { it.id }
-                            store.clear()
-                            ids.forEach { ReminderAlarms.silence(applicationContext, it) }
-                            ReminderAlarms.schedule(applicationContext)
+                            ReminderAlarms.change(applicationContext) { it.clear() }
                             withContext(Dispatchers.Main) { erased = R.string.setup_erased_reminders }
                         }
                     }

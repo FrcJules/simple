@@ -88,8 +88,8 @@ fun HomeScreen(
             if (status != null) StatusBar(status, onSecretTap, brief = (tight && (missedCall != null || unreachable != null || reminder != null) && status.batteryLow && !status.charging))
             val greeting = if (seniorName.isBlank()) stringResource(R.string.greeting_anonymous) else stringResource(R.string.greeting, seniorName)
             // Somebody called, or cannot call: that takes the place of the greeting, so the tiles keep their size.
-            // One banner at a time. Without a network nobody can be called back: that comes first. Then what has its time, then the call; a muted phone waits behind.
-            if (reminder != null && unreachable != Unreachable.AIRPLANE) ReminderBanner(reminder, compact = tight, onDone = { onReminderDone(reminder) }, onUndo = onReminderUndo)
+            // One banner at a time. What has its time comes first: it rings, and only "C'est fait" stops it. Then the missing network (nobody can be called back), then the call; a muted phone waits behind.
+            if (reminder != null) ReminderBanner(reminder, compact = tight, onDone = { onReminderDone(reminder) }, onUndo = onReminderUndo)
             else if (unreachable != null && (missedCall == null || unreachable == Unreachable.AIRPLANE)) UnreachableBanner(unreachable, compact = tight, onRepair = { onRepair(unreachable) })
             else if (missedCall != null) MissedCallBanner(missedCall, nowMs, compact = tight, onCallBack = { onCallBack(missedCall) }, onSeen = { onMissedCallSeen(missedCall) }, onUndo = onMissedCallUndo)
             else Text(greeting, fontSize = 32.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 2, overflow = TextOverflow.Ellipsis)
