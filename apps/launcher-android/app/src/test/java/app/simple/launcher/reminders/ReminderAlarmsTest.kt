@@ -48,8 +48,12 @@ class ReminderAlarmsTest {
     fun oneAlarmForTheNextReminderAndNoneWithoutReminders() {
         store.add("Médicaments du matin", 8 * 60)
         store.add("Volets", 20 * 60)
-        ReminderAlarms.update(app, eight.minusHours(1))
+        ReminderAlarms.update(app, eight.minusMinutes(5))
         assertEquals(eight.toInstant().toEpochMilli(), alarms.scheduledAlarms.single().triggerAtTime)
+        // Too far away: Android is asked for an earlier moment first, and nothing rings then.
+        ReminderAlarms.update(app, eight.minusHours(1))
+        assertTrue(alarms.scheduledAlarms.single().triggerAtTime < eight.toInstant().toEpochMilli())
+        assertTrue(shown.isEmpty())
         store.all.value.forEach { store.remove(it.id) }
         ReminderAlarms.update(app, eight.minusHours(1))
         assertTrue(alarms.scheduledAlarms.isEmpty())

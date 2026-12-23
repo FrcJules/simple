@@ -7,6 +7,9 @@ data class Contact(val id: Long, val name: String, val number: String, val photo
 
     /** First letter, shown when the contact has no photo. */
     val initial: String get() = name.trim().take(1).uppercase()
+
+    /** The operator's own numbers copied from the SIM card (".Horoscope", ".Météo"): listed after the people, who would be pushed down. */
+    val isService: Boolean get() = name.trimStart().startsWith('.')
 }
 
 private fun dialable(number: String) =

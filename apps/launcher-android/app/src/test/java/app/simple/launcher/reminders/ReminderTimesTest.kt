@@ -3,7 +3,9 @@ package app.simple.launcher.reminders
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -100,5 +102,28 @@ class ReminderTimesTest {
     fun theHourThatDisappearsInSpringLosesNothing() {
         val night = Reminder("d", "Nuit", 2 * 60 + 30, sinceMs = 0)
         assertNotNull(ReminderTimes.due(night, ZonedDateTime.of(2027, 3, 28, 3, 45, 0, 0, paris)))
+    }
+
+    /** Android's rule for an alarm that is not exact: late by up to three quarters of the wait, one hour at most. */
+    private fun latest(from: ZonedDateTime, asked: ZonedDateTime): ZonedDateTime =
+        asked + minOf(Duration.between(from, asked).multipliedBy(3).dividedBy(4), Duration.ofHours(1))
+
+    @Test
+    fun howeverLateAndroidIsItRingsWithinAFewMinutes() {
+        val target = ZonedDateTime.of(2027, 1, 5, 8, 0, 0, 0, ZoneId.of("Europe/Paris"))
+        for (wait in listOf(1L, 8, 9, 14, 15, 60, 80, 140, 600, 1_440, 4_320)) for (late in listOf(false, true)) {
+            var now = target.minusMinutes(wait)
+            var wakes = 0
+            while (now.isBefore(target)) {
+                val asked = ReminderTimes.wake(target, now)
+                assertTrue(asked.isAfter(now) && !asked.isAfter(target))
+                val woken = if (late) latest(now, asked) else asked
+                if (asked != target) assertTrue("$wait min: woken after the time", woken.isBefore(target))
+                now = woken
+                wakes++
+            }
+            assertTrue("$wait min: ${Duration.between(target, now)}", Duration.between(target, now) <= Duration.ofMinutes(6))
+            assertTrue("$wait min: $wakes wake-ups", wakes <= 8)
+        }
     }
 }

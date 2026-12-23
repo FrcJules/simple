@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.media.AudioManager
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
+import app.simple.launcher.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -41,6 +42,41 @@ class ReachabilityTest {
         assertEquals(Unreachable.MUTED, Reachability.of(silent.copy(mayLeaveSilence = true), noon))
         Reachability.repair(app, Unreachable.SILENCED)
         assertEquals(Settings.ACTION_SOUND_SETTINGS, shadowOf(app).nextStartedActivity.action)
+    }
+
+    private val loudness get() = audio.getStreamVolume(AudioManager.STREAM_RING).toFloat() / audio.getStreamMaxVolume(AudioManager.STREAM_RING)
+
+    /** Seen on a Galaxy S21: back from "Muet", the ringtone is at 1 out of 15. */
+    @Test
+    fun hardlyHeardAfterTheSettingsItIsMadeLouder() {
+        audio.setStreamVolume(AudioManager.STREAM_RING, 1, 0)
+        Reachability.repair(app, Unreachable.SILENCED)
+        Reachability.finishRepair(app)
+        assertTrue(loudness > 0.5f)
+        // Asked for once: a volume lowered later is somebody's choice.
+        audio.setStreamVolume(AudioManager.STREAM_RING, 1, 0)
+        Reachability.finishRepair(app)
+        assertEquals(1, audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
+    @Test
+    fun aVolumeChosenInTheSettingsIsKept() {
+        val half = audio.getStreamMaxVolume(AudioManager.STREAM_RING) / 2
+        audio.setStreamVolume(AudioManager.STREAM_RING, half, 0)
+        Reachability.repair(app, Unreachable.SILENCED)
+        Reachability.finishRepair(app)
+        assertEquals(half, audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
+    @Test
+    fun theStepUsesTheWordsOfThePhone() {
+        val all = NotificationManager.INTERRUPTION_FILTER_ALL
+        assertEquals(R.string.airplane_step, Reachability.step(Unreachable.AIRPLANE, all, samsung = false))
+        assertEquals(R.string.airplane_step_samsung, Reachability.step(Unreachable.AIRPLANE, all, samsung = true))
+        assertEquals(R.string.silent_step, Reachability.step(Unreachable.SILENCED, all, samsung = false))
+        assertEquals(R.string.silent_step_samsung, Reachability.step(Unreachable.SILENCED, all, samsung = true))
+        // "Son" would not end a total "Ne pas déranger".
+        assertEquals(R.string.silent_step, Reachability.step(Unreachable.SILENCED, NotificationManager.INTERRUPTION_FILTER_NONE, samsung = true))
     }
 
     @Test

@@ -19,7 +19,7 @@ import java.time.Instant
 import java.time.ZonedDateTime
 import java.util.concurrent.Executors
 
-/** Rings for the reminders. Android is asked for "about this time" (no exact-alarm permission): a few minutes late is possible. */
+/** Rings for the reminders. Android is asked for "about this time" (no exact-alarm permission), see [ReminderTimes.wake]: a few minutes late is possible. */
 object ReminderAlarms {
     /**
      * Everything that reads or writes the reminders to ring goes through here, one at a time: a ring prepared before "C'est fait"
@@ -43,7 +43,7 @@ object ReminderAlarms {
         )
         // One wake-up for all of them; none when there is no reminder.
         val next = ReminderTimes.next(all, now)
-        if (next == null) alarms.cancel(wake) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.toInstant().toEpochMilli(), wake)
+        if (next == null) alarms.cancel(wake) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ReminderTimes.wake(next, now).toInstant().toEpochMilli(), wake)
     }
 
     private fun ring(context: Context, due: List<DueReminder>, now: ZonedDateTime) {

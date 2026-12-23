@@ -9,6 +9,7 @@ Des proches racontent la même panne : le téléphone se retrouve en mode avion 
 - Un bandeau à la place de la salutation, sans rien à fermer : il disparaît quand le téléphone peut de nouveau sonner.
   - « Le son est coupé » → **Remettre le son** : sonnerie normale à 80 %, avec un son bref comme preuve. Possible depuis le vibreur ou un volume à zéro. **Depuis le mode silencieux, le bouton devient « Réparer » et passe par la même page d'explication** : Android lie ce mode à « Ne pas déranger » et refuse à une application ordinaire d'en sortir.
   - « Personne ne peut vous appeler » (mode avion) → **Réparer**, puis une page qui dit quoi toucher, puis le réglage : Android n'autorise aucune application à l'éteindre.
+- La page dit quoi toucher avec les mots du téléphone : Samsung écrit « Mode Hors ligne » et « Son / Vibreur / Muet ». Au retour de ses réglages, la sonnerie peut être presque nulle (1 sur 15 sur un Galaxy S21) : juste après « Réparer », Simple la remonte ; un volume choisi à la main n'est pas touché.
 - Un seul bandeau à la fois : mode avion, puis appel manqué, puis son coupé.
 - Le vibreur compte comme un son coupé.
 - « Ne pas déranger » avec exceptions n'est jamais signalé : c'est souvent un choix de la famille. Le silence total ne l'est qu'entre 8 h et 21 h.

@@ -349,7 +349,7 @@ class MainActivity : ComponentActivity() {
                     }
                     Screen.REPAIR -> {
                         BackHandler { screen = Screen.HOME }
-                        RepairScreen(repairing, onOpen = { screen = Screen.HOME; Reachability.repair(this, repairing) }, onBack = { screen = Screen.HOME })
+                        RepairScreen(repairing, remember(repairing) { Reachability.step(repairing, Reachability.read(this).interruptions) }, onOpen = { screen = Screen.HOME; Reachability.repair(this, repairing) }, onBack = { screen = Screen.HOME })
                     }
                     Screen.FIRST_STEPS -> {
                         BackHandler { screen = Screen.HOME }
