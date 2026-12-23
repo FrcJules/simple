@@ -28,6 +28,9 @@ class ReminderStore internal constructor(private val prefs: SharedPreferences, p
     @Synchronized
     fun remove(id: String) = save(_all.value.filterNot { it.id == id })
 
+    @Synchronized
+    fun clear() = save(emptyList())
+
     /** "C'est fait" for that day. Only that the day was answered is kept, and only the last one: no history of what was done or not. */
     @Synchronized
     fun done(id: String, day: Long) = save(_all.value.map { if (it.id == id) it.copy(doneDay = maxOf(it.doneDay, day)) else it })

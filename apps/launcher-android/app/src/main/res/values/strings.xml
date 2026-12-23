@@ -129,7 +129,7 @@
     <string name="setup_sec_home">Accueil de Simple</string>
     <string name="setup_sec_home_sub">Prénom, tuiles, apparence, sons</string>
     <string name="setup_sec_erase">Effacer</string>
-    <string name="setup_sec_erase_sub">Vider les messages et appels manqués, ou les photos, gardés par Simple</string>
+    <string name="setup_sec_erase_sub">Vider les messages, les photos, les rappels ou les choix gardés par Simple</string>
     <string name="setup_menu_hint">Pour revenir ici : l\'icône «&#160;Réglages famille&#160;» du téléphone, ou 7 touches sur l\'heure en haut de l\'accueil.</string>
     <string name="setup_messages_how">Simple affiche les messages reçus à partir du moment où la lecture des notifications est activée (application Messages du téléphone et WhatsApp). Les appels manqués sont affichés sur l\'accueil. Les anciens messages ne sont pas repris.</string>
     <string name="setup_sms_app_ok">Application de messages du téléphone : %1$s (prise en charge)</string>
@@ -341,6 +341,10 @@ Vos messages ne sont pas effacés.</string>
     <string name="setup_yes">Oui</string>
     <string name="setup_no">Non</string>
     <string name="setup_erase_messages">Effacer les messages et appels manqués conservés</string>
+    <string name="setup_erase_reminders">Effacer les rappels</string>
+    <string name="setup_erased_reminders">Tous les rappels sont effacés.</string>
+    <string name="setup_erase_people">Oublier les proches choisis</string>
+    <string name="setup_erased_people">Les proches choisis pour « Appeler » et « À l\'aide » sont oubliés (les contacts du téléphone ne sont pas touchés).</string>
     <string name="setup_erase_photos">Effacer les photos des proches</string>
     <string name="diag_notif_ignored">Notification %1$s : ignorée (%2$s)</string>
     <string name="diag_notif_seen">Notification %1$s : déjà vue</string>

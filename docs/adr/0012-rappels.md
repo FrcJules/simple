@@ -10,7 +10,7 @@ Les rappels de médicaments sont courants dans les applications pour personnes �
 - À l'heure dite : une notification qui sonne, et sur l'accueil la phrase avec **« C'est fait »** (annulable 8 secondes). Elle sonne de nouveau tous les quarts d'heure pendant une heure.
 - **Au bout de trois heures le rappel disparaît** : afficher « Médicaments du matin » le soir serait dangereux.
 - « C'est fait » vaut pour la journée, sans historique : Simple ne sait pas si la chose a été faite, et ne prétend pas le savoir. Personne n'est prévenu d'un oubli ; les réglages le disent, et disent que ce n'est pas un dispositif médical.
-- Écran verrouillé : « Un rappel », jamais la phrase (elle peut parler de santé).
+- La notification dit « Un rappel » et l'heure, **jamais la phrase** : elle peut parler de santé, et un écran verrouillé, une montre ou une application qui lit les notifications la verraient. La phrase est sur l'accueil.
 - Heure approximative (`setAndAllowWhileIdle`) : quelques minutes de retard possibles. L'alarme exacte demande une autorisation que Google Play réserve aux réveils et agendas.
 - Nouvelle permission ordinaire : `RECEIVE_BOOT_COMPLETED`, car Android oublie les alarmes au redémarrage.
 

@@ -638,6 +638,21 @@ class SetupActivity : ComponentActivity() {
                         contactsVm.refresh()
                         erased = R.string.setup_erased_photos
                     }
+                    ConfirmedButton(stringResource(R.string.setup_erase_reminders)) {
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            val store = ReminderStore.get(this@SetupActivity)
+                            val ids = store.all.value.map { it.id }
+                            store.clear()
+                            ids.forEach { ReminderAlarms.silence(applicationContext, it) }
+                            ReminderAlarms.schedule(applicationContext)
+                            withContext(Dispatchers.Main) { erased = R.string.setup_erased_reminders }
+                        }
+                    }
+                    ConfirmedButton(stringResource(R.string.setup_erase_people)) {
+                        FavoritesStore(this@SetupActivity).clear()
+                        contactsVm.refresh()
+                        erased = R.string.setup_erased_people
+                    }
                             erased?.let { Text(stringResource(it), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
                         }
                     }

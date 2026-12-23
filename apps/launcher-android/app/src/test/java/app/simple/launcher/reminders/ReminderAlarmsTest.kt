@@ -54,12 +54,13 @@ class ReminderAlarmsTest {
     }
 
     @Test
-    fun itRingsUntilItIsDoneAndTheLockedScreenDoesNotSayWhat() {
+    fun itRingsUntilItIsDoneAndTheNotificationDoesNotSayWhat() {
         store.add("Médicaments du matin", 8 * 60)
         ReminderAlarms.ring(app, eight)
         val n = shown.single()
-        assertEquals("Médicaments du matin", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
-        assertEquals("Un rappel", n.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals("Un rappel", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertFalse(n.extras.keySet().any { "Médicaments" in n.extras.get(it).toString() })
+        assertTrue(n.flags and Notification.FLAG_LOCAL_ONLY != 0)
         store.done(store.all.value.single().id, eight.toLocalDate().toEpochDay())
         ReminderAlarms.ring(app, eight.plusMinutes(15))
         assertTrue(shown.isEmpty())

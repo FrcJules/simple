@@ -49,15 +49,13 @@ object ReminderAlarms {
             context, 1, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        // It may be about health: a locked screen only says that there is a reminder.
-        val public = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_simple).setContentTitle(context.getString(R.string.reminder_public)).build()
         return NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_simple)
-            .setContentTitle(r.label)
+            // The words may be about health: a locked screen, a watch or an app that reads notifications only learns that there is a reminder.
+            .setContentTitle(context.getString(R.string.reminder_public))
             .setContentText(context.getString(R.string.reminder_planned, r.time))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(public)
+            .setLocalOnly(true)
             .setContentIntent(open)
             .build()
     }

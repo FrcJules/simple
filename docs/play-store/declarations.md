@@ -9,7 +9,8 @@
 ## Public cible et contenu
 - **Public cible** : 18 ans et plus (l'application ne s'adresse pas aux enfants).
 - **Questionnaire de classification (IARC)** : catégorie « Communication ». Les utilisateurs échangent des messages (SMS/MMS, avec des contacts qu'ils connaissent) : répondre **Oui** à « les utilisateurs peuvent communiquer entre eux » ; pas de violence, de contenu sexuel, de jeu d'argent, ni de partage de position.
-- **Application d'actualités / santé / finance / gouvernement** : non.
+- **Application d'actualités / finance / gouvernement** : non.
+- **Santé** : depuis la version 0.4, la famille peut écrire des rappels quotidiens libres (par exemple « Médicaments du matin »), sans dose, conseil ni suivi de traitement ([ADR 0012](../adr/0012-rappels.md)). **À décider par le mainteneur** après lecture du formulaire « Applications de santé » de la Console, avant toute promotion au-delà du test interne ; répondre « non » sans l'avoir lu serait inexact.
 - **Accès à l'application** : aucune connexion requise ; donner les instructions de revue ci-dessous.
 
 ## Déclaration « SMS et journal d'appels » (obligatoire)
