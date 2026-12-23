@@ -157,7 +157,8 @@ fun rememberUnreachable(): Unreachable? {
                     }
                     while (true) {
                         update()
-                        delay(60_000) // the volume alone has no broadcast, and the night begins and ends
+                        val said = sayUntil - SystemClock.elapsedRealtime() // the screen may have been switched off meanwhile
+                        delay(if (said > 0) said + 1 else 60_000) // the volume alone has no broadcast, and the night begins and ends
                     }
                 }
             } finally {
