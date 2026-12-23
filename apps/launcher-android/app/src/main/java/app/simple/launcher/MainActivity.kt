@@ -85,7 +85,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
-    private enum class Screen { HOME, FIRST_STEPS, RATIONALE, DENIED, CALL, SMS_ROLE, MESSAGES, PICK_RECIPIENT, MESSAGE, REPLY, PHOTO_CHOICE, PHOTO_CONFIRM, WRITE_NOT_READY, SMS_DENIED, APP_MISSING }
+    private enum class Screen { HOME, FIRST_STEPS, RATIONALE, DENIED, CALL, SMS_ROLE, MESSAGES, PICK_RECIPIENT, MESSAGE, REPLY, PHOTO_CHOICE, PHOTO_CONFIRM, WRITE_NOT_READY, SMS_DENIED, APP_MISSING, HELP }
 
     private val contactsVm: ContactsViewModel by viewModels()
     private val messagesVm: MessagesViewModel by viewModels()
@@ -298,7 +298,7 @@ class MainActivity : ComponentActivity() {
                         onCancel = { cancelCall() },
                         onLaunch = {
                             calling = null
-                            screen = Screen.HOME
+                            if (screen != Screen.HELP) screen = Screen.HOME // for help: if nobody answers, the next person is already there
                             val direct = granted(Manifest.permission.CALL_PHONE)
                             if (direct) missedCallsVm.called(c) // otherwise the dialler opens with the number, and nobody may be called in the end
                             LauncherActions.call(this, c.number, direct = direct)
@@ -364,6 +364,13 @@ class MainActivity : ComponentActivity() {
                         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { contactsVm.clearAll() } } // and they are forgotten when the screen is left
                         val everybodyLoaded by contactsVm.allLoaded.collectAsStateWithLifecycle()
                         CallScreen(favorites = contacts, all = everybody, onBack = { screen = Screen.HOME }, allLoaded = everybodyLoaded, onCall = { calling = it })
+                    }
+                    Screen.HELP -> {
+                        BackHandler { screen = Screen.HOME }
+                        val helpers by contactsVm.helpers.collectAsStateWithLifecycle()
+                        val people = FavoritesStore.toCall(contacts, helpers)
+                        // Nobody to show (all removed meanwhile): "Appeler" says what is missing instead of an empty screen.
+                        if (people.isEmpty()) LaunchedEffect(Unit) { openCallScreen() } else HelpScreen(people, onCall = { calling = it }, onBack = { screen = Screen.HOME })
                     }
                     Screen.APP_MISSING -> {
                         BackHandler { screen = Screen.HOME }
@@ -604,6 +611,7 @@ class MainActivity : ComponentActivity() {
         TileAction.MESSAGES -> openMessages()
         TileAction.CAMERA -> LauncherActions.camera(this)
         TileAction.GALLERY -> LauncherActions.gallery(this)
+        TileAction.HELP -> if (contactsVm.contacts.value.isEmpty()) openCallScreen() else screen = Screen.HELP
         TileAction.APP -> openApp(tile.app)
     }
 

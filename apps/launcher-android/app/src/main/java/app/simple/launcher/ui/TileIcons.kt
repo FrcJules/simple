@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Sms
+import androidx.compose.material.icons.filled.Support
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -27,4 +28,5 @@ fun TileIcon.vector(): ImageVector = when (this) {
     TileIcon.TV -> Icons.Filled.Tv
     TileIcon.SUN -> Icons.Filled.WbSunny
     TileIcon.APPS -> Icons.Filled.Apps
+    TileIcon.HELP -> Icons.Filled.Support
 }

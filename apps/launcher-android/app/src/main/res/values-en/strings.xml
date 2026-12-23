@@ -37,6 +37,13 @@
     <string name="tile_app">App</string>
     <string name="tile_app_missing">This app is no longer on the phone.\n\nAsk a relative to put it back or to change this tile.</string>
     <string name="tile_photos">My photos</string>
+    <string name="tile_help">Help me</string>
+    <string name="help_title">Who to call?</string>
+    <string name="help_call">Call %1$s</string>
+    <string name="setup_help_how">“Help me” tile: it shows in large the relatives to call when something is wrong (%1$d at most). It does not call the emergency services and does not replace a telecare service.</string>
+    <string name="setup_help_person">Call with “Help me”</string>
+    <string name="setup_help_add">Add “Help me” to the home screen</string>
+    <string name="setup_help_on_home">“Help me” is on the home screen.</string>
     <string name="call_title">Who do you want to call?</string>
     <string name="call_confirm">Call %1$s?</string>
     <string name="call_yes">Yes, call</string>

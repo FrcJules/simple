@@ -14,6 +14,10 @@ import app.simple.launcher.R
 import app.simple.launcher.calls.MissedCall
 import app.simple.launcher.calls.MissedCallItem
 import app.simple.launcher.phone.Unreachable
+import app.simple.launcher.config.HomeConfig
+import app.simple.launcher.config.TileAction
+import app.simple.launcher.config.TileEditing
+import app.simple.launcher.config.UiConfig
 import app.simple.launcher.config.ParseResult
 import app.simple.launcher.config.ThemePreset
 import app.simple.launcher.config.UiConfigParser
@@ -114,6 +118,13 @@ class ScreenshotsTest {
 
     @Test fun conversationSpeaking() = shoot("29_conversation_speaking") {
         ConversationScreen(items[0], listOf(items[0].message), now, canDictate = true, notice = null, onListen = {}, onReply = {}, onBack = {}, speaking = true)
+    }
+
+    @Test fun help() = shoot("13_help") { HelpScreen(listOf(marie, jules, longName), onCall = {}, onBack = {}) }
+
+    @Test fun homeWithHelp() {
+        val tiles = TileEditing.addBuiltIn(HomeConfig.Default.tiles, TileAction.HELP)
+        shoot("14_home_help") { HomeScreen(seniorName = "Jean-Pierre", config = UiConfig.Default.copy(home = HomeConfig(2, tiles)), status = HomeStatus("09:00", "Vendredi 15 janvier", 80, false)) }
     }
 
     @Test fun conversationLong() {

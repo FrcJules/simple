@@ -33,6 +33,11 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
     /** Ids chosen by the family. */
     val chosen: StateFlow<Set<Long>> = _chosen.asStateFlow()
 
+    private val _helpers = MutableStateFlow<Set<Long>>(emptySet())
+
+    /** Ids of the people to call with "À l'aide". */
+    val helpers: StateFlow<Set<Long>> = _helpers.asStateFlow()
+
     private var seenVersion = -1
 
     /** [refresh], but only when a contact, a photo or the family's choice changed since the last time. */
@@ -51,6 +56,7 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
                     val photos = ContactPhotoStore(getApplication())
                     val repo = ContactsRepository(getApplication<Application>().contentResolver)
                     val ids = FavoritesStore(getApplication()).ids()
+                    _helpers.value = FavoritesStore(getApplication()).helpers()
                     val list = if (ids.isNotEmpty()) repo.byIds(ids) else repo.starred()
                     if (repo.unavailable) null else list.map { c -> c.copy(photoUri = photos.uriFor(c.id) ?: c.photoUri) } to ids
                 } catch (e: SecurityException) {
@@ -85,6 +91,13 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
     fun clearAll() {
         _all.value = emptyList()
         _allLoaded.value = false
+    }
+
+    fun toggleHelper(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            FavoritesStore(getApplication()).toggleHelper(id, _contacts.value.map { it.id }.toSet())
+            refresh()
+        }
     }
 
     /** The family shows or hides one person. */

@@ -31,10 +31,10 @@
             "required": ["id", "action"],
             "properties": {
               "id": { "type": "string", "minLength": 1, "maxLength": 32 },
-              "action": { "enum": ["call", "messages", "camera", "gallery", "app"] },
+              "action": { "enum": ["call", "messages", "camera", "gallery", "help", "app"] },
               "package": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$", "maxLength": 150, "description": "Required for action app, forbidden otherwise." },
               "label": { "type": "string", "minLength": 1, "maxLength": 24 },
-              "icon": { "enum": ["call", "sms", "camera", "photos", "favorite", "home", "person", "music", "tv", "sun", "apps"] }
+              "icon": { "enum": ["call", "sms", "camera", "photos", "favorite", "home", "person", "music", "tv", "sun", "apps", "help"] }
             }
           }
         }

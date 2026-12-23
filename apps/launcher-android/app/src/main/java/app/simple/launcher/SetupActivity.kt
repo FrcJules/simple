@@ -59,7 +59,9 @@ import androidx.lifecycle.lifecycleScope
 import app.simple.launcher.apps.AppInfo
 import app.simple.launcher.apps.InstalledApps
 import app.simple.launcher.config.HomeConfig
+import app.simple.launcher.config.TileAction
 import app.simple.launcher.config.TileConfig
+import app.simple.launcher.config.TileEditing
 import app.simple.launcher.config.UiConfigJson
 import app.simple.launcher.ui.HomeTilesEditor
 import app.simple.launcher.ui.ThemePresetPicker
@@ -477,12 +479,36 @@ class SetupActivity : ComponentActivity() {
 
                     Text(stringResource(R.string.setup_people), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
                     if (contacts.isEmpty()) Text(stringResource(R.string.setup_people_empty))
+                    val helpers by contactsVm.helpers.collectAsStateWithLifecycle()
+                    val helping = contacts.count { it.id in helpers }
+                    if (contacts.isNotEmpty()) {
+                        Text(stringResource(R.string.setup_help_how, FavoritesStore.MAX_HELPERS), fontSize = 18.sp)
+                        val tiles = remember(appearanceVersion) { uiStore.load().home.tiles }
+                        val onHome = tiles.any { it.action == TileAction.HELP }
+                        if (helping > 0 && !onHome && TileEditing.canAdd(tiles)) {
+                            Button(onClick = { saveTiles(TileEditing.addBuiltIn(tiles, TileAction.HELP)); appearanceVersion++ }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                Text(stringResource(R.string.setup_help_add), fontSize = 18.sp)
+                            }
+                        }
+                        if (onHome) Text(stringResource(R.string.setup_help_on_home), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
                     if (photoFailed) Text(stringResource(R.string.setup_photo_failed), fontSize = 16.sp)
                     contacts.forEach { c ->
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Avatar(c, Modifier.size(72.dp), initialSize = 36.sp)
                             Column(Modifier.weight(1f)) {
                                 Text(c.name, fontSize = 18.sp)
+                                val helps = c.id in helpers
+                                Row(
+                                    Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(
+                                        value = helps, enabled = helps || helping < FavoritesStore.MAX_HELPERS, role = Role.Switch,
+                                        onValueChange = { contactsVm.toggleHelper(c.id) },
+                                    ),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Switch(checked = helps, onCheckedChange = null, enabled = helps || helping < FavoritesStore.MAX_HELPERS)
+                                    Text(stringResource(R.string.setup_help_person), fontSize = 18.sp, modifier = Modifier.weight(1f))
+                                }
                                 OutlinedButton(onClick = {
                                     pickFor = c.id
                                     openingChild = true

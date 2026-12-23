@@ -23,8 +23,31 @@ class FavoritesStore(context: Context) {
         return chosen
     }
 
-    fun clear() {
-        prefs.edit().remove("ids").commit()
+    /** The people offered by "À l'aide", chosen by the family among those shown. */
+    fun helpers(): Set<Long> = prefs.getStringSet("helpers", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
+
+    /** Adds or removes a person to call for help. False (and nothing changes) when there are already [MAX_HELPERS]; [shown]: those no longer shown do not count. */
+    @Synchronized
+    fun toggleHelper(id: Long, shown: Set<Long>): Boolean {
+        val current = helpers() intersect (shown + id)
+        val next = if (id in current) current - id else current + id
+        if (next.size > MAX_HELPERS) return false
+        prefs.edit().putStringSet("helpers", next.map { it.toString() }.toSet()).commit()
         PeopleChanges.bump()
+        return true
+    }
+
+    fun clear() {
+        prefs.edit().remove("ids").remove("helpers").commit()
+        PeopleChanges.bump()
+    }
+
+    companion object {
+        /** Three faces fit one screen in large, and choosing among more takes too long when something is wrong. */
+        const val MAX_HELPERS = 3
+
+        /** Who "À l'aide" shows: the family's choice, otherwise the first people of "Appeler", so that the tile is never a dead end. */
+        fun toCall(people: List<Contact>, helpers: Set<Long>): List<Contact> =
+            people.filter { isDialable(it.number) }.let { all -> all.filter { it.id in helpers }.ifEmpty { all } }.take(MAX_HELPERS)
     }
 }
