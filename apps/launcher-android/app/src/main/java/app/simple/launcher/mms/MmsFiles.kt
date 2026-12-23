@@ -79,8 +79,9 @@ class MmsFiles(context: Context) {
     }
 
     /** Transfer files left behind (process killed, platform never answered) are removed once they are old. */
-    fun cleanOldTransfers(olderThanMs: Long) {
-        transferDir.listFiles()?.filter { it.lastModified() < olderThanMs }?.forEach { deleteQuietly(it) }
+    /** [keep]: names of the files still in use, whatever their age. */
+    fun cleanOldTransfers(olderThanMs: Long, keep: Set<String> = emptySet()) {
+        transferDir.listFiles()?.filter { it.lastModified() < olderThanMs && it.name !in keep }?.forEach { deleteQuietly(it) }
     }
 
     private fun extension(mime: String) = when (mime) {

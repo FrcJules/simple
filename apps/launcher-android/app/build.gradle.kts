@@ -43,6 +43,7 @@ android {
         release {
             buildConfigField("boolean", "SMS_DIRECT_MODE_OFFERED", "false")
             isMinifyEnabled = true
+            isShrinkResources = true
             // Play asks for native debug symbols so crash reports of the bundled native libraries are readable.
             ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

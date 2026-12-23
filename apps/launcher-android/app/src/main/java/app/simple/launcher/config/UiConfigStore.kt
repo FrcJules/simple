@@ -7,6 +7,9 @@ import java.io.File
 class UiConfigStore(private val context: Context) {
     private val overrideFile get() = File(context.filesDir, FILE_NAME)
 
+    /** Changes whenever the family's file does: lets the home screen skip reading and checking the same JSON at every return. */
+    fun stamp(): String = overrideFile.run { "${lastModified()}:${length()}" }
+
     fun load(): UiConfig {
         val override = readOverride()
         if (override is ParseResult.Ok) return override.config

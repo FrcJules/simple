@@ -64,7 +64,9 @@ import app.simple.launcher.config.UiConfigJson
 import app.simple.launcher.ui.HomeTilesEditor
 import app.simple.launcher.ui.ThemePresetPicker
 import app.simple.launcher.ui.SecondaryButton
+import app.simple.launcher.config.ThemeConfig
 import app.simple.launcher.config.ThemePreset
+import app.simple.launcher.ui.applyWindowTheme
 import app.simple.launcher.config.ParseResult
 import app.simple.launcher.config.UiConfigParser
 import app.simple.launcher.config.UiConfigStore
@@ -250,6 +252,7 @@ class SetupActivity : ComponentActivity() {
         // The settings show the names and photos of the family: keep them out of screenshots and the recent-apps view.
         window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
         super.onCreate(savedInstanceState)
+        applyWindowTheme(ThemeConfig.Default)
         // The family may open only the settings after an update (Simple not yet the home app): the old pairing is erased here too.
         if (savedInstanceState == null) Thread { LegacyHubCleanup(applicationContext).runOnce() }.start()
         onCreateContent()

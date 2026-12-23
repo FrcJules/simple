@@ -290,6 +290,7 @@
     <string name="diag_notif_ignored">Notification %1$s: ignored (%2$s)</string>
     <string name="diag_notif_seen">Notification %1$s: already seen</string>
     <string name="diag_notif_message">Notification %1$s: message kept</string>
+    <string name="diag_save_error">A message could not be saved (storage full?)</string>
     <string name="diag_notif_missed">Notification %1$s: missed call</string>
     <string name="diag_app_phone">Phone</string>
     <string name="diag_sms_no_permission">SMS copy: not possible, the permission to read SMS is not granted</string>

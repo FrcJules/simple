@@ -1,0 +1,4 @@
+# Code Android compiles at installation instead of on first use (the libraries bring their own rules): a launcher must be instant
+# after a restart. The whole app: it is small, and nearly all of it is on the way to the home screen or one touch away.
+HSPLapp/simple/launcher/**;->**(**)**
+Lapp/simple/launcher/**;

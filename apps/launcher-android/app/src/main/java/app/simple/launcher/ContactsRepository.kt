@@ -1,6 +1,7 @@
 package app.simple.launcher
 
 import android.content.ContentResolver
+import android.database.Cursor
 import android.net.Uri
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.PhoneLookup
@@ -8,6 +9,10 @@ import android.provider.ContactsContract.Contacts
 
 /** Reads starred contacts: the family stars the people Jean-Pierre should see, no setup screen needed. */
 class ContactsRepository(private val resolver: ContentResolver) {
+    /** The phone's contacts did not answer (just after a restart, for instance): "nobody" then means "ask again", not "nobody". */
+    var unavailable = false
+        private set
+
     /**
      * The contact whose display name is [name] (ignoring case), or null. Used to put a face on a sender.
      * A name is not an identity: when several contacts share it we show none, so a stranger calling themselves
@@ -22,7 +27,7 @@ class ContactsRepository(private val resolver: ContentResolver) {
             "${Phone.DISPLAY_NAME} = ? COLLATE NOCASE",
             arrayOf(name.trim()),
             null,
-        )?.use { c ->
+        ).answered()?.use { c ->
             while (c.moveToNext()) {
                 val id = c.getLong(0)
                 if (id !in found) {
@@ -38,13 +43,15 @@ class ContactsRepository(private val resolver: ContentResolver) {
         if (number.isBlank() || number.any { it.isLetter() }) return null
         val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
         return try {
-            resolver.query(uri, arrayOf(PhoneLookup.CONTACT_ID, PhoneLookup.DISPLAY_NAME, PhoneLookup.PHOTO_URI), null, null, null)?.use { c ->
+            resolver.query(uri, arrayOf(PhoneLookup.CONTACT_ID, PhoneLookup.DISPLAY_NAME, PhoneLookup.PHOTO_URI), null, null, null).answered()?.use { c ->
                 if (c.moveToFirst()) Contact(c.getLong(0), c.getString(1).orEmpty(), number, c.getString(2)?.takeIf { it.startsWith("content://") }) else null
             }
         } catch (e: SecurityException) {
             null // contacts permission not granted: the number will be shown instead of a name
         }
     }
+
+    private fun Cursor?.answered(): Cursor? = also { if (it == null) unavailable = true }
 
     fun starred(): List<Contact> = query("${Contacts.STARRED} = 1")
 
@@ -60,7 +67,7 @@ class ContactsRepository(private val resolver: ContentResolver) {
     private fun query(selection: String?): List<Contact> {
         val projection = arrayOf(Phone.CONTACT_ID, Phone.DISPLAY_NAME, Phone.NUMBER, Phone.PHOTO_URI)
         val seen = LinkedHashMap<Long, Contact>()
-        resolver.query(Phone.CONTENT_URI, projection, selection, null, "${Phone.DISPLAY_NAME} COLLATE LOCALIZED ASC")?.use { c ->
+        resolver.query(Phone.CONTENT_URI, projection, selection, null, "${Phone.DISPLAY_NAME} COLLATE LOCALIZED ASC").answered()?.use { c ->
             while (c.moveToNext()) {
                 val id = c.getLong(0)
                 if (id !in seen) {

@@ -44,13 +44,19 @@ jobs:
       # roborazzi.test.record: the JVM screenshot tests (ScreenshotsTest) also write their images, uploaded below for review.
       # lintRelease too: the Play build differs (no direct SMS mode, minified) and only the Release workflow builds it.
       - run: gradle :app:lintDebug :app:lintRelease :app:testDebugUnitTest :app:assembleDebug -Proborazzi.test.record=true
-      # The app has no Internet access (privacy policy, Play data safety): fail if any dependency brings the permission back.
-      - name: No INTERNET permission in the release manifest
+      # The minified build is what people install: R8 or resource shrinking must break here, not on the day of a release. Unsigned, never published.
+      # The app has no Internet access (privacy policy, Play data safety): fail if any dependency brings the permission back into that very APK.
+      - name: Minified release build with our startup profile and no INTERNET permission
         run: |
-          gradle :app:processReleaseMainManifest
-          manifest=$(find app/build/intermediates -path '*release*' -name AndroidManifest.xml | grep -i merged | head -1)
-          test -n "$manifest"
-          ! grep -q 'android.permission.INTERNET' "$manifest"
+          gradle :app:assembleRelease
+          apk=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
+          test -n "$apk"
+          unzip -l "$apk" | grep 'assets/dexopt/baseline.prof'
+          grep -rlF 'Lapp/simple/launcher/MainActivity;' app/build/intermediates --include='baseline-prof.txt'
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          permissions=$("$aapt2" dump permissions "$apk")
+          grep -q 'android.permission.READ_CONTACTS' <<< "$permissions" # the list was really read
+          if grep 'android.permission.INTERNET' <<< "$permissions"; then echo "::error::INTERNET permission in the release"; exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: launcher-debug-apk

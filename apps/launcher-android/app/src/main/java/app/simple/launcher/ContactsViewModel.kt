@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.simple.launcher.photos.ContactPhotoStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,21 +33,36 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
     /** Ids chosen by the family. */
     val chosen: StateFlow<Set<Long>> = _chosen.asStateFlow()
 
+    private var seenVersion = -1
+
+    /** [refresh], but only when a contact, a photo or the family's choice changed since the last time. */
+    fun refreshIfChanged() {
+        if (seenVersion != PeopleChanges.version) refresh()
+    }
+
+    private var refreshing: Job? = null
+
     fun refresh() {
-        viewModelScope.launch {
-            val (shown, ids) = withContext(Dispatchers.IO) {
+        seenVersion = PeopleChanges.version // before reading: a change that comes meanwhile is read next time
+        refreshing?.cancel() // two readings never finish in the wrong order
+        refreshing = viewModelScope.launch {
+            val read = withContext(Dispatchers.IO) {
                 try {
                     val photos = ContactPhotoStore(getApplication())
                     val repo = ContactsRepository(getApplication<Application>().contentResolver)
                     val ids = FavoritesStore(getApplication()).ids()
                     val list = if (ids.isNotEmpty()) repo.byIds(ids) else repo.starred()
-                    list.map { c -> c.copy(photoUri = photos.uriFor(c.id) ?: c.photoUri) } to ids
+                    if (repo.unavailable) null else list.map { c -> c.copy(photoUri = photos.uriFor(c.id) ?: c.photoUri) } to ids
                 } catch (e: SecurityException) {
                     emptyList<Contact>() to emptySet() // permission refused: show the empty state, never a technical error
                 }
             }
-            _contacts.value = shown
-            _chosen.value = ids
+            if (read == null) {
+                seenVersion = -1 // the contacts did not answer: keep the people already shown, and ask again next time
+                return@launch
+            }
+            _contacts.value = read.first
+            _chosen.value = read.second
         }
     }
 
