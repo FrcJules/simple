@@ -156,6 +156,15 @@ class ScreenshotsTest {
         HomeScreen(seniorName = "Jean-Pierre", unreadMessages = 2, status = HomeStatus("08:05", "Vendredi 15 janvier", 80, false), reminder = DueReminder(Reminder("a", "Médicaments du matin", 480, 0), 1))
     }
 
+    @Test fun homeReminderNoted() = shoot("0c_home_reminder_noted") {
+        HomeScreen(seniorName = "Jean-Pierre", status = HomeStatus("08:05", "Vendredi 15 janvier", 80, false), reminder = DueReminder(Reminder("a", "Médicaments du matin", 480, 0), 1, noted = true))
+    }
+
+    /** The longest words the family can write, on a muted phone. */
+    @Test fun homeReminderLong() = shoot("0c_home_reminder_long") {
+        HomeScreen(seniorName = "Jean-Pierre", status = HomeStatus("08:05", "Vendredi 15 janvier", 15, false), unreachable = Unreachable.MUTED, reminder = DueReminder(Reminder("a", "Arroser les plantes du balcon Sud", 480, 0), 1))
+    }
+
     @Test fun remindersSettings() = shoot("53_reminders_settings") {
         SimpleTheme { RemindersEditor(listOf(Reminder("a", "Médicaments du matin", 480, 0)), canNotify = false, onAllowNotifications = {}, onAdd = { _, _ -> }, removeButton = {}) }
     }

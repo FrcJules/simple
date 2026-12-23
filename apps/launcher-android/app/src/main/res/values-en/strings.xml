@@ -43,7 +43,7 @@
     <string name="reminder_public">A reminder</string>
     <string name="setup_sec_reminders">Reminders</string>
     <string name="setup_sec_reminders_sub">A sentence to show every day at the same time</string>
-    <string name="reminders_help">Every day at the chosen time the phone rings and the home screen shows your sentence with “Done”. It rings again every quarter of an hour for one hour, and the reminder goes away after three hours. It may ring a few minutes late.</string>
+    <string name="reminders_help">Every day at the chosen time the phone rings and the home screen shows your sentence with “Done”. It rings again every quarter of an hour for one hour, and the reminder goes away after three hours. It may ring a few minutes late. If the phone is muted, it is not heard.</string>
     <string name="reminders_warning">This helps the memory; it is not a medical device. Do not rely on it for a vital treatment: Simple cannot know whether it was really done, and does not tell you.</string>
     <string name="reminders_silent">Simple\'s notifications are off: the reminder will be shown without ringing.</string>
     <string name="reminders_allow">Allow it to ring</string>
@@ -52,6 +52,7 @@
     <string name="reminders_label">Sentence (e.g. Morning tablets)</string>
     <string name="reminders_time">Choose the time</string>
     <string name="reminders_time_chosen">Time: %1$s</string>
+    <string name="reminders_missing">Write a sentence and choose the time.</string>
     <string name="reminders_add">Add this reminder</string>
     <string name="reminders_remove">Remove</string>
     <string name="tile_help">Help me</string>

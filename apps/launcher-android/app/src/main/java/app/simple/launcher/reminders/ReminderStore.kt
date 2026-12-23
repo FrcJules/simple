@@ -56,7 +56,7 @@ class ReminderStore internal constructor(private val prefs: SharedPreferences, p
 
     companion object {
         const val MAX = 6
-        const val MAX_LABEL = 40
+        const val MAX_LABEL = 32 // read whole on the smallest screen
         private const val KEY = "reminders"
 
         @Volatile private var instance: ReminderStore? = null

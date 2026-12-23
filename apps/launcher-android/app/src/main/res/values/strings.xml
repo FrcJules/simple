@@ -42,8 +42,8 @@
     <string name="reminder_channel">Rappels</string>
     <string name="reminder_public">Un rappel</string>
     <string name="setup_sec_reminders">Rappels</string>
-    <string name="setup_sec_reminders_sub">Une phrase à dire chaque jour à la même heure</string>
-    <string name="reminders_help">Chaque jour à l\'heure choisie, le téléphone sonne et l\'accueil affiche votre phrase avec «&#160;C\'est fait&#160;». Il sonne encore tous les quarts d\'heure pendant une heure, puis le rappel disparaît au bout de trois heures. Il peut sonner avec quelques minutes de retard.</string>
+    <string name="setup_sec_reminders_sub">Une phrase à afficher chaque jour à la même heure</string>
+    <string name="reminders_help">Chaque jour à l\'heure choisie, le téléphone sonne et l\'accueil affiche votre phrase avec «&#160;C\'est fait&#160;». Il sonne encore tous les quarts d\'heure pendant une heure, puis le rappel disparaît au bout de trois heures. Il peut sonner avec quelques minutes de retard. Si le son du téléphone est coupé, il ne s\'entend pas.</string>
     <string name="reminders_warning">C\'est une aide à la mémoire, pas un dispositif médical. Ne comptez pas dessus pour un traitement vital : Simple ne sait pas si la chose a vraiment été faite, et ne vous prévient pas.</string>
     <string name="reminders_silent">Les notifications de Simple sont coupées : le rappel s\'affichera sans sonner.</string>
     <string name="reminders_allow">Autoriser la sonnerie</string>
@@ -52,6 +52,7 @@
     <string name="reminders_label">Phrase (ex. Médicaments du matin)</string>
     <string name="reminders_time">Choisir l\'heure</string>
     <string name="reminders_time_chosen">Heure : %1$s</string>
+    <string name="reminders_missing">Écrivez une phrase et choisissez l\'heure.</string>
     <string name="reminders_add">Ajouter ce rappel</string>
     <string name="reminders_remove">Retirer</string>
     <string name="tile_help">À l\'aide</string>

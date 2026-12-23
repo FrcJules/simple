@@ -66,10 +66,11 @@ class ReminderTimesTest {
     }
 
     @Test
-    fun theOneWaitingForLongestIsShownFirst() {
+    fun theRingingOneThenTheOneWaitingForLongestIsShownFirst() {
         val second = Reminder("c", "Arroser", 9 * 60, sinceMs = 0)
-        val due = ReminderTimes.due(listOf(second, morning), at(5, 9, 30))
-        assertEquals(listOf("a", "c"), due.map { it.reminder.id })
+        fun shown(now: ZonedDateTime) = ReminderTimes.due(listOf(second, morning), now).map { it.reminder.id }
+        assertEquals(listOf("a", "c"), shown(at(5, 9, 5)))
+        assertEquals(listOf("c", "a"), shown(at(5, 9, 30))) // the first one no longer rings: the ringing one must be there to stop it
     }
 
     private fun ring(now: ZonedDateTime, last: ZonedDateTime?) = ReminderTimes.ringNow(ReminderTimes.due(morning, now)!!, last, now)

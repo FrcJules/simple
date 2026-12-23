@@ -57,6 +57,7 @@ fun RemindersEditor(reminders: List<Reminder>, canNotify: Boolean, onAllowNotifi
             onClick = { TimePickerDialog(context, { _, h, m -> minute = h * 60 + m }, (chosen ?: 480) / 60, (chosen ?: 480) % 60, true).show() },
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         ) { Text(if (chosen == null) stringResource(R.string.reminders_time) else stringResource(R.string.reminders_time_chosen, "%02d:%02d".format(java.util.Locale.ROOT, chosen / 60, chosen % 60)), fontSize = 18.sp) }
+        if (label.isBlank() || chosen == null) Text(stringResource(R.string.reminders_missing), fontSize = 18.sp)
         Button(
             onClick = { if (chosen != null) { onAdd(label, chosen); label = ""; minute = null } },
             enabled = label.isNotBlank() && chosen != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),

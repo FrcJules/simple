@@ -48,6 +48,28 @@ class HomeReminderTest {
         rule.onNodeWithText("C'est fait", useUnmergedTree = true).assertIsDisplayed()
     }
 
+    /** Once it no longer rings, being out of reach matters more. */
+    @Test
+    fun aQuietReminderWaitsBehindAirplaneMode() {
+        rule.setContent { HomeScreen("Jean-Pierre", unreachable = Unreachable.AIRPLANE, reminder = due("a", "Médicaments du matin").copy(ringing = false)) }
+        rule.onNodeWithText("Personne ne peut vous appeler", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("C'est fait", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    /** A finger put on the words to read them must not say that the tablets were taken. */
+    @Test
+    @Config(qualifiers = "fr-rFR-w320dp-h568dp-xhdpi")
+    fun onASmallPhoneOnlyTheButtonAnswers() {
+        var done = 0
+        rule.setContent { HomeScreen("Jean-Pierre", unreachable = Unreachable.MUTED, reminder = due("a", "Médicaments du matin"), onReminderDone = { done++ }) }
+        settle()
+        rule.onNodeWithText("Le son est coupé", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("Médicaments du matin", useUnmergedTree = true).performClick()
+        assertEquals(0, done)
+        rule.onNodeWithText("C'est fait", useUnmergedTree = true).performClick()
+        assertEquals(1, done)
+    }
+
     @Test
     fun itCanBeTakenBack() {
         var undone = 0

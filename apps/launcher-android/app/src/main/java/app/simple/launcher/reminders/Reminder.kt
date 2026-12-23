@@ -15,8 +15,8 @@ data class Reminder(val id: String, val label: String, val minute: Int, val sinc
     override fun toString() = "Reminder(id=$id)"
 }
 
-/** One day's reminder, on the home screen now. */
-data class DueReminder(val reminder: Reminder, val day: Long, val noted: Boolean = false)
+/** One day's reminder, on the home screen now. [ringing]: in its first hour, when it comes before anything else. */
+data class DueReminder(val reminder: Reminder, val day: Long, val noted: Boolean = false, val ringing: Boolean = true)
 
 /** When a reminder is shown and when it rings (ADR 0012). Pure, so that midnight, late phones and clock changes are tested. */
 object ReminderTimes {
@@ -42,11 +42,11 @@ object ReminderTimes {
         val done = r.doneDay in day..now.toLocalDate().toEpochDay()
         val planned = at.toInstant().toEpochMilli() >= r.sinceMs || r.sinceMs > now.toInstant().toEpochMilli()
         val current = Duration.between(at, now) < SHOWN && planned && !done
-        return if (current) DueReminder(r, day) else null
+        return if (current) DueReminder(r, day, ringing = Duration.between(at, now) < RINGS.plusMinutes(EVERY_MINUTES)) else null
     }
 
-    /** Those to show now, the one waiting for longest first. */
-    fun due(all: List<Reminder>, now: ZonedDateTime): List<DueReminder> = all.mapNotNull { due(it, now) }.sortedBy { latest(it.reminder, now) }
+    /** Those to show now: the ringing ones first, then the one waiting for longest. */
+    fun due(all: List<Reminder>, now: ZonedDateTime): List<DueReminder> = all.mapNotNull { due(it, now) }.sortedWith(compareByDescending<DueReminder> { it.ringing }.thenBy { latest(it.reminder, now) })
 
     /** How long it stays shown: its notification goes away by itself at the same moment as on the home screen. */
     fun left(d: DueReminder, now: ZonedDateTime): Duration = SHOWN - Duration.between(latest(d.reminder, now), now)
