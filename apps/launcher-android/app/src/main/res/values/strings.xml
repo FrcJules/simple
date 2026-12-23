@@ -51,6 +51,7 @@
     <string name="reminders_full">%1$d rappels au plus.</string>
     <string name="reminders_label">Phrase (ex. Médicaments du matin)</string>
     <string name="reminders_time">Choisir l\'heure</string>
+    <string name="reminders_time_cancel">Annuler</string>
     <string name="reminders_time_chosen">Heure : %1$s</string>
     <string name="reminders_missing">Écrivez une phrase et choisissez l\'heure.</string>
     <string name="reminders_add">Ajouter ce rappel</string>
@@ -286,7 +287,10 @@ Vos messages ne sont pas effacés.</string>
     <string name="silent_step">Éteignez «&#160;Silencieux&#160;» ou «&#160;Ne pas déranger&#160;»</string>
     <string name="repair_then_home">Puis revenez à l\'accueil.</string>
     <string name="airplane_title">Personne ne peut vous appeler</string>
-    <string name="airplane_why">Le mode avion est allumé. Il faut l\'éteindre.</string>
+    <string name="airplane_why">Le téléphone est coupé du réseau.</string>
+    <!-- Samsung's own words, seen on a Galaxy S21 (One UI 7). -->
+    <string name="airplane_step_samsung">Touchez l\'interrupteur à côté de «&#160;Mode&#160;Hors&#160;ligne&#160;»</string>
+    <string name="silent_step_samsung">Touchez «&#160;Son&#160;»</string>
     <string name="airplane_repair">Ouvrir le réglage</string>
     <string name="message_reply">Répondre</string>
     <string name="reply_to">Répondre à %1$s</string>

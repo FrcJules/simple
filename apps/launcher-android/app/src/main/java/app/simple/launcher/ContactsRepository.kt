@@ -91,7 +91,7 @@ class ContactsRepository(private val resolver: ContentResolver) {
     fun starred(): List<Contact> = query("${Contacts.STARRED} = 1")
 
     /** Every contact with a phone number, once each (first number), sorted by name: the pool the family picks from. */
-    fun all(): List<Contact> = query(null)
+    fun all(): List<Contact> = query(null).sortedBy { it.isService } // stable: the phone's order otherwise
 
     /** The contacts with these ids, sorted by name. */
     fun byIds(ids: Set<Long>): List<Contact> {

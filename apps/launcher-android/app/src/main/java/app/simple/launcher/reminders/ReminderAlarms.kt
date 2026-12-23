@@ -19,7 +19,7 @@ import java.time.Instant
 import java.time.ZonedDateTime
 import java.util.concurrent.Executors
 
-/** Rings for the reminders. Android is asked for "about this time" (no exact-alarm permission): a few minutes late is possible. */
+/** Rings for the reminders. Android is asked for "about this time" (no exact-alarm permission), see [ReminderTimes.wake]: a few minutes late is possible. */
 object ReminderAlarms {
     /**
      * Everything that reads or writes the reminders to ring goes through here, one at a time: a ring prepared before "C'est fait"
@@ -36,14 +36,15 @@ object ReminderAlarms {
     /** Rings for what is due and did not ring yet, takes back what is over, and plans the next alarm. Safe to call at any time. */
     fun update(context: Context, now: ZonedDateTime = ZonedDateTime.now()): Unit = synchronized(lock) {
         val all = ReminderStore.get(context).all.value
-        ring(context, ReminderTimes.due(all, now), now)
+        val due = ReminderTimes.due(all, now)
+        ring(context, due, now)
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
         val wake = PendingIntent.getBroadcast(
             context, 0, Intent(context, ReminderReceiver::class.java).setAction(ACTION_RING), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         // One wake-up for all of them; none when there is no reminder.
         val next = ReminderTimes.next(all, now)
-        if (next == null) alarms.cancel(wake) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.toInstant().toEpochMilli(), wake)
+        if (next == null) alarms.cancel(wake) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ReminderTimes.wake(next, now, repeating = due.any { it.ringing }).toInstant().toEpochMilli(), wake)
     }
 
     private fun ring(context: Context, due: List<DueReminder>, now: ZonedDateTime) {
@@ -86,6 +87,7 @@ object ReminderAlarms {
             .setContentTitle(context.getString(R.string.reminder_public))
             .setContentText(context.getString(R.string.reminder_planned, r.time))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC) // it says nothing private: readable even where the messages are hidden
             .setLocalOnly(true)
             .setTimeoutAfter(leftMs) // never still there in the evening for the morning
             .setContentIntent(open)

@@ -16,6 +16,11 @@ class ContactPickerRowsTest {
         assertEquals(listOf(4L), ContactPickerRows.rows(all, emptySet(), "HELENE").map { it.id })
     }
 
+    /** They come first in the alphabet, and a family would have to scroll past them to find the people. */
+    @Test fun theOperatorsNumbersComeLast() {
+        assertEquals(listOf(6L, 3L, 2L, 4L, 1L, 5L), ContactPickerRows.rows(all + Contact(5, ".Horoscope", "3200", null) + c(6, ".Maman"), emptySet(), "").map { it.id })
+    }
+
     @Test fun limited() {
         val many = (1L..100L).map { c(it, "N$it") }
         assertEquals(30, ContactPickerRows.rows(many, emptySet(), "").size)

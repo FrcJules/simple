@@ -1,5 +1,6 @@
 package app.simple.launcher.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -85,9 +86,9 @@ internal fun UnreachableBanner(problem: Unreachable, compact: Boolean, onRepair:
     }
 }
 
-/** Before Android's own settings, which are dense and have no way back in plain sight: what to touch there, and that home is next. */
+/** Before Android's own settings, which are dense and have no way back in plain sight: what to touch there ([step]), and that home is next. */
 @Composable
-fun RepairScreen(problem: Unreachable, onOpen: () -> Unit, onBack: () -> Unit) {
+fun RepairScreen(problem: Unreachable, @StringRes step: Int, onOpen: () -> Unit, onBack: () -> Unit) {
     val airplane = problem == Unreachable.AIRPLANE
     SimpleTheme {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -96,11 +97,11 @@ fun RepairScreen(problem: Unreachable, onOpen: () -> Unit, onBack: () -> Unit) {
         val gap = if (tight) 8.dp else 16.dp
         Column(Modifier.fillMaxSize().padding(if (tight) 12.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(if (airplane) Icons.Filled.AirplanemodeActive else Icons.Filled.NotificationsOff, contentDescription = null, modifier = Modifier.size(if (tight) 48.dp else 80.dp))
                 Text(
-                    stringResource(if (airplane) R.string.airplane_step else R.string.silent_step), Modifier.semantics { heading() },
+                    stringResource(step), Modifier.semantics { heading() },
                     fontSize = if (tight) SimpleType.Button else SimpleType.Title, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 )
                 Text(stringResource(R.string.repair_then_home), fontSize = if (tight) SimpleType.Body else SimpleType.Button, textAlign = TextAlign.Center)

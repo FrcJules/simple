@@ -12,10 +12,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,12 +39,13 @@ import kotlinx.coroutines.delay
 internal fun HomeBanner(compact: Boolean, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, onClickLabel: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
     val touch = if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick).semantics(mergeDescendants = true) {} else Modifier
-    Card(
+    // A Surface, not a Card: it hands its minimum height down, so that a short answer stays in the middle of a held height.
+    Surface(
         modifier.fillMaxWidth().clip(CardDefaults.shape).then(touch),
-        colors = CardDefaults.cardColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer),
+        shape = CardDefaults.shape, color = colors.primaryContainer, contentColor = colors.onPrimaryContainer,
         border = BorderStroke(2.dp, colors.onSurface),
     ) {
-        Column(Modifier.padding(if (compact) 8.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        Column(Modifier.padding(if (compact) 8.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically), content = content)
     }
 }
 

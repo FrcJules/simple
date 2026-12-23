@@ -73,4 +73,23 @@ object ReminderTimes {
         }
         listOfNotNull(planned, again)
     }.minOrNull()
+
+    /**
+     * When to ask Android to wake us for [target]. Without the exact-alarm permission it may be late by three quarters of the wait, up to
+     * an hour: a reminder planned the day before could ring at 9 instead of 8. So we ask for an earlier moment whose latest answer still
+     * comes before [target], then ask again from there, until the wait is short enough for the delay not to matter.
+     */
+    fun wake(target: ZonedDateTime, now: ZonedDateTime, repeating: Boolean = false): ZonedDateTime {
+        val left = Duration.between(now, target)
+        // A sleeping phone only grants an app a few wake-ups an hour: they are kept for the rings themselves.
+        if (left <= CLOSE || (repeating && left <= Duration.ofMinutes(EVERY_MINUTES))) return target
+        // w + min(3/4 w, 1 h) <= left; a few seconds of margin, as the clock runs while we compute.
+        val early = maxOf(left.multipliedBy(4).dividedBy(7), left - MAX_LATE) - Duration.ofSeconds(5)
+        return now + early
+    }
+
+    private val MAX_LATE: Duration = Duration.ofHours(1)
+
+    /** At most six minutes late from here (nine on Android 11 and older, which space out the wake-ups of a sleeping phone). */
+    private val CLOSE: Duration = Duration.ofMinutes(8)
 }

@@ -137,9 +137,13 @@ class ScreenshotsTest {
         }
     }
 
-    @Test fun repairAirplane() = shoot("0b_repair_airplane") { RepairScreen(Unreachable.AIRPLANE, onOpen = {}, onBack = {}) }
+    @Test fun repairAirplane() = shoot("0b_repair_airplane") { RepairScreen(Unreachable.AIRPLANE, R.string.airplane_step, onOpen = {}, onBack = {}) }
 
-    @Test fun repairSilenced() = shoot("0b_repair_silenced") { RepairScreen(Unreachable.SILENCED, onOpen = {}, onBack = {}) }
+    @Test fun repairSilenced() = shoot("0b_repair_silenced") { RepairScreen(Unreachable.SILENCED, R.string.silent_step, onOpen = {}, onBack = {}) }
+
+    @Test fun repairAirplaneSamsung() = shoot("0b_repair_airplane_samsung") { RepairScreen(Unreachable.AIRPLANE, R.string.airplane_step_samsung, onOpen = {}, onBack = {}) }
+
+    @Test fun repairSilencedSamsung() = shoot("0b_repair_silenced_samsung") { RepairScreen(Unreachable.SILENCED, R.string.silent_step_samsung, onOpen = {}, onBack = {}) }
 
     @Test fun conversationSpeaking() = shoot("29_conversation_speaking") {
         ConversationScreen(items[0], listOf(items[0].message), now, canDictate = true, notice = null, onListen = {}, onReply = {}, onBack = {}, speaking = true)
@@ -168,6 +172,8 @@ class ScreenshotsTest {
     @Test fun remindersSettings() = shoot("53_reminders_settings") {
         SimpleTheme { RemindersEditor(listOf(Reminder("a", "Médicaments du matin", 480, 0)), canNotify = false, onAllowNotifications = {}, onAdd = { _, _ -> }, removeButton = {}) }
     }
+
+    @Test fun reminderTime() = shoot("53_reminder_time") { SimpleTheme { TimeCard(8 * 60 + 30, onChosen = {}, onCancel = {}) } }
 
     @Test fun conversationLong() {
         val thread = (1..12).map { message("m$it", "Message numéro $it : je passe demain après-midi avec les enfants.", 100L - it, outgoing = it % 3 == 0) }

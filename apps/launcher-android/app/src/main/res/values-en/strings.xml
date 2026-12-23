@@ -51,6 +51,7 @@
     <string name="reminders_full">%1$d reminders at most.</string>
     <string name="reminders_label">Sentence (e.g. Morning tablets)</string>
     <string name="reminders_time">Choose the time</string>
+    <string name="reminders_time_cancel">Cancel</string>
     <string name="reminders_time_chosen">Time: %1$s</string>
     <string name="reminders_missing">Write a sentence and choose the time.</string>
     <string name="reminders_add">Add this reminder</string>
@@ -282,7 +283,9 @@
     <string name="silent_step">Turn off “Silent” or “Do not disturb”</string>
     <string name="repair_then_home">Then come back to the home screen.</string>
     <string name="airplane_title">Nobody can call you</string>
-    <string name="airplane_why">Airplane mode is on. It must be turned off.</string>
+    <string name="airplane_why">The phone is cut off from the network.</string>
+    <string name="airplane_step_samsung">Touch the switch next to “Airplane mode”</string>
+    <string name="silent_step_samsung">Touch “Sound”</string>
     <string name="airplane_repair">Open the setting</string>
     <string name="message_reply">Reply</string>
     <string name="reply_to">Reply to %1$s</string>

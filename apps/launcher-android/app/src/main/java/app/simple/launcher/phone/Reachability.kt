@@ -10,8 +10,10 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.Ringtone
 import android.media.RingtoneManager
+import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,6 +25,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import app.simple.launcher.R
 import java.time.LocalTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,19 +78,53 @@ object Reachability {
     /** One touch puts the ringtone back where Android lets an app do it; otherwise its own settings open at the right place. */
     fun repair(c: Context, problem: Unreachable) {
         if (problem == Unreachable.AIRPLANE) return open(c, Settings.ACTION_AIRPLANE_MODE_SETTINGS) // no app may switch it off itself
-        if (problem == Unreachable.SILENCED) return open(c, Settings.ACTION_SOUND_SETTINGS)
+        if (problem == Unreachable.SILENCED) return openSound(c)
+        ringLoud(c) { it < LOUD }
+        repairs.value++
+        if (rings(read(c)) || read(c).fixedVolume) beep(c) else openSound(c)
+    }
+
+    private fun openSound(c: Context) {
+        askedAt = SystemClock.elapsedRealtime()
+        open(c, Settings.ACTION_SOUND_SETTINGS)
+    }
+
+    private fun ringLoud(c: Context, tooLow: (Float) -> Boolean) {
         try {
-            c.getSystemService(AudioManager::class.java)?.let { audio ->
-                if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
-                val loud = (audio.getStreamMaxVolume(AudioManager.STREAM_RING) * LOUD).toInt().coerceAtLeast(1)
-                if (audio.getStreamVolume(AudioManager.STREAM_RING) < loud) audio.setStreamVolume(AudioManager.STREAM_RING, loud, 0)
+            val audio = c.getSystemService(AudioManager::class.java) ?: return
+            if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
+            val max = audio.getStreamMaxVolume(AudioManager.STREAM_RING)
+            if (tooLow(audio.getStreamVolume(AudioManager.STREAM_RING).toFloat() / max)) {
+                audio.setStreamVolume(AudioManager.STREAM_RING, (max * LOUD).toInt().coerceAtLeast(1), 0)
             }
         } catch (e: SecurityException) {
-            // Silenced since the screen was drawn: the settings open below.
+            // Silenced since the screen was drawn: only Android's settings may undo it.
         }
-        repairs.value++
-        if (rings(read(c)) || read(c).fixedVolume) beep(c) else open(c, Settings.ACTION_SOUND_SETTINGS)
     }
+
+    /** When "Réparer" last opened Android's sound settings. */
+    private var askedAt: Long? = null
+
+    /**
+     * The sound came back through Android's settings. Some phones (Samsung) then ring at the lowest volume: "Le son est remis" would be
+     * said of a phone nobody hears. Only just after "Réparer", and only when it is almost nothing: any other volume may be the family's choice.
+     */
+    internal fun finishRepair(c: Context) {
+        val asked = askedAt ?: return
+        askedAt = null
+        if (SystemClock.elapsedRealtime() - asked < REPAIR_MS) ringLoud(c) { it < FAINT }
+    }
+
+    /** What to touch in Android's settings, in the words written there: Samsung has its own. */
+    @StringRes
+    fun step(problem: Unreachable, interruptions: Int, samsung: Boolean = SAMSUNG): Int = when {
+        problem == Unreachable.AIRPLANE -> if (samsung) R.string.airplane_step_samsung else R.string.airplane_step
+        // "Ne pas déranger" is off: the three choices "Son, Vibreur, Muet" are the only cause.
+        samsung && interruptions == NotificationManager.INTERRUPTION_FILTER_ALL -> R.string.silent_step_samsung
+        else -> R.string.silent_step
+    }
+
+    private val SAMSUNG = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
 
     /** Counts the repairs, so that the banner goes away at once: the volume alone has no broadcast. */
     internal val repairs = MutableStateFlow(0)
@@ -109,7 +146,8 @@ object Reachability {
     private fun open(c: Context, action: String) {
         for (a in listOf(action, Settings.ACTION_SETTINGS)) {
             try {
-                return c.startActivity(Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                // Cleared: Android would otherwise bring back the settings where they were left, on another page (seen on a Galaxy S21).
+                return c.startActivity(Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             } catch (e: ActivityNotFoundException) {
                 continue
             }
@@ -121,6 +159,10 @@ object Reachability {
 
     /** Loud enough for the next room, short of the maximum. */
     private const val LOUD = 0.8f
+
+    /** Hardly heard with the phone in the hand. */
+    private const val FAINT = 0.15f
+    private const val REPAIR_MS = 10 * 60_000L
 }
 
 /** Long enough to read "Le son est remis". */
@@ -140,8 +182,10 @@ fun rememberUnreachable(): Unreachable? {
                 val phone = Reachability.read(context)
                 val now = Reachability.of(phone, LocalTime.now())
                 // Repaired in Android's settings: said too (but not when the evening or "Ne pas déranger" alone made the silence normal).
-                if (now == null && (problem == Unreachable.MUTED || problem == Unreachable.SILENCED) && Reachability.rings(phone)) Reachability.repairs.value++
-                else problem = now ?: Unreachable.SOUND_BACK.takeIf { SystemClock.elapsedRealtime() < sayUntil }
+                if (now == null && (problem == Unreachable.MUTED || problem == Unreachable.SILENCED) && Reachability.rings(phone)) {
+                    Reachability.finishRepair(context)
+                    Reachability.repairs.value++
+                } else problem = now ?: Unreachable.SOUND_BACK.takeIf { SystemClock.elapsedRealtime() < sayUntil }
             }
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(c: Context, intent: Intent) = update()
