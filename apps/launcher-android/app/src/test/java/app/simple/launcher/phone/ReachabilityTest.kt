@@ -2,6 +2,7 @@ package app.simple.launcher.phone
 
 import android.app.Application
 import android.app.NotificationManager
+import android.content.Intent
 import android.media.AudioManager
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
@@ -41,7 +42,9 @@ class ReachabilityTest {
         assertEquals(Unreachable.SILENCED, Reachability.of(silent, noon))
         assertEquals(Unreachable.MUTED, Reachability.of(silent.copy(mayLeaveSilence = true), noon))
         Reachability.repair(app, Unreachable.SILENCED)
-        assertEquals(Settings.ACTION_SOUND_SETTINGS, shadowOf(app).nextStartedActivity.action)
+        val opened = shadowOf(app).nextStartedActivity
+        assertEquals(Settings.ACTION_SOUND_SETTINGS, opened.action)
+        assertTrue(opened.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK != 0) // not the page where the settings were left
     }
 
     private val loudness get() = audio.getStreamVolume(AudioManager.STREAM_RING).toFloat() / audio.getStreamMaxVolume(AudioManager.STREAM_RING)

@@ -146,7 +146,8 @@ object Reachability {
     private fun open(c: Context, action: String) {
         for (a in listOf(action, Settings.ACTION_SETTINGS)) {
             try {
-                return c.startActivity(Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                // Cleared: Android would otherwise bring back the settings where they were left, on another page (seen on a Galaxy S21).
+                return c.startActivity(Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             } catch (e: ActivityNotFoundException) {
                 continue
             }
