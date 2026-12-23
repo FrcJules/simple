@@ -152,7 +152,7 @@ class MissedCallsViewModelTest {
         vm.markSeen(vm.latest.value!!)
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(MissedCallsViewModel.UNDO_MS + 100))
         waitFor("the next caller") { vm.latest.value?.call?.from == "0123456789" }
-        assertEquals(listOf("0123456789"), store.unseen.value.map { it.from })
+        waitFor("the call written as seen") { store.unseen.value.map { it.from } == listOf("0123456789") }
     }
 
     @Test

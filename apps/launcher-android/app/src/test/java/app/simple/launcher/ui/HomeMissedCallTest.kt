@@ -27,6 +27,7 @@ class HomeMissedCallTest {
 
     /** The banner takes no touch just after it changed. */
     private fun settle() {
+        rule.waitForIdle() // the change must be on screen first: the delay starts from there
         rule.mainClock.advanceTimeBy(SETTLE_MS + 100)
         rule.waitForIdle()
     }
