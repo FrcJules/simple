@@ -55,6 +55,10 @@ object Reachability {
         else -> null
     }
 
+    /** Whether it really rings again. "Ne pas déranger" with exceptions also ends the warning, but gives no sound back: nothing to announce. */
+    fun rings(p: PhoneSound): Boolean = !p.airplane && p.ringerMode == AudioManager.RINGER_MODE_NORMAL && p.ringVolume > 0 &&
+        (p.interruptions == NotificationManager.INTERRUPTION_FILTER_ALL || p.interruptions == NotificationManager.INTERRUPTION_FILTER_UNKNOWN)
+
     fun read(c: Context): PhoneSound {
         val audio = c.getSystemService(AudioManager::class.java)
         val notifications = c.getSystemService(NotificationManager::class.java)
@@ -82,7 +86,7 @@ object Reachability {
             // Silenced since the screen was drawn: the settings open below.
         }
         repairs.value++
-        if (of(read(c), LocalTime.NOON) == null) beep(c) else open(c, Settings.ACTION_SOUND_SETTINGS)
+        if (rings(read(c)) || read(c).fixedVolume) beep(c) else open(c, Settings.ACTION_SOUND_SETTINGS)
     }
 
     /** Counts the repairs, so that the banner goes away at once: the volume alone has no broadcast. */
@@ -135,8 +139,8 @@ fun rememberUnreachable(): Unreachable? {
             fun update() {
                 val phone = Reachability.read(context)
                 val now = Reachability.of(phone, LocalTime.now())
-                // Repaired in Android's settings: said too (but not when the evening alone made the silence normal).
-                if (now == null && (problem == Unreachable.MUTED || problem == Unreachable.SILENCED) && Reachability.of(phone, LocalTime.NOON) == null) Reachability.repairs.value++
+                // Repaired in Android's settings: said too (but not when the evening or "Ne pas déranger" alone made the silence normal).
+                if (now == null && (problem == Unreachable.MUTED || problem == Unreachable.SILENCED) && Reachability.rings(phone)) Reachability.repairs.value++
                 else problem = now ?: Unreachable.SOUND_BACK.takeIf { SystemClock.elapsedRealtime() < sayUntil }
             }
             val receiver = object : BroadcastReceiver() {
