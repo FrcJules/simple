@@ -1,6 +1,6 @@
 # Politique de confidentialité — Simple
 
-*Dernière mise à jour : 23 décembre 2026. Changement : à partir de la version 0.3, si l'accès aux notifications est activé, Simple affiche aussi les appels manqués du téléphone et de WhatsApp.*
+*Dernière mise à jour : 23 décembre 2026. Changement : à partir de la version 0.3, si l'accès aux notifications est activé, Simple affiche aussi les appels manqués du téléphone et de WhatsApp ; à partir de la version 0.4, la famille peut écrire des rappels quotidiens, gardés sur le téléphone.*
 
 Simple est une application libre et gratuite. Elle n'a **ni compte, ni publicité, ni outil de mesure d'audience**, et **aucun accès à Internet**. Le développeur ne reçoit **aucune donnée** vous concernant.
 
@@ -14,6 +14,7 @@ Simple est une application libre et gratuite. Elle n'a **ni compte, ni publicit�
 | Notifications de SMS et de WhatsApp (expéditeur, heure, texte) — **facultatif**, si la famille active l'accès aux notifications | Afficher les messages WhatsApp (et les SMS si Simple n'est pas votre application de messages) dans Simple, et répondre à WhatsApp | Reste sur le téléphone |
 | Notifications d'appel manqué du téléphone et de WhatsApp (nom ou numéro, heure) — **facultatif**, même accès aux notifications, à partir de la version 0.3 | Afficher « Marie a appelé » sur l'accueil et proposer de rappeler un proche | Reste sur le téléphone, montré 6 jours au plus |
 | Photos choisies par la famille pour les proches (sélecteur de photos d'Android, sans autorisation supplémentaire) | Reconnaître la personne | Copiées dans l'application, restent sur le téléphone |
+| Rappels écrits par la famille (phrase, heure, dernier jour confirmé) — **facultatif** | Afficher et faire sonner le rappel | Restent sur le téléphone, jusqu'à ce que la famille les retire |
 | Prénom, code famille, réglages d'apparence | Réglages de la famille | Restent sur le téléphone, exclus des sauvegardes |
 
 L'application ne lit que les notifications des applications Messages, WhatsApp et Téléphone (celle-ci pour les appels manqués seulement), et ignore toutes les autres. Elle ne lit jamais le journal d'appels.

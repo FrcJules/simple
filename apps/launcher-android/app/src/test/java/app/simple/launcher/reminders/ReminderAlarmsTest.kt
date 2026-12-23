@@ -1,0 +1,88 @@
+package app.simple.launcher.reminders
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "fr-rFR")
+class ReminderAlarmsTest {
+    private val app: Application get() = ApplicationProvider.getApplicationContext()
+    private val prefs get() = app.getSharedPreferences("test_reminders", Context.MODE_PRIVATE)
+    private val eight = ZonedDateTime.of(2027, 1, 5, 8, 0, 0, 0, ZoneId.of("Europe/Paris"))
+    private val alarms get() = shadowOf(app.getSystemService(AlarmManager::class.java))
+    private val shown get() = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications
+    private lateinit var store: ReminderStore
+
+    @Before
+    fun fresh() {
+        prefs.edit().clear().commit()
+        store = ReminderStore(prefs) { eight.minusDays(2).toInstant().toEpochMilli() }
+        ReminderStore.replaceInstanceForTests(store)
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    @After
+    fun reset() = ReminderStore.replaceInstanceForTests(null)
+
+    @Test
+    fun oneAlarmForTheNextReminderAndNoneWithoutReminders() {
+        store.add("Médicaments du matin", 8 * 60)
+        store.add("Volets", 20 * 60)
+        ReminderAlarms.schedule(app, eight.minusHours(1))
+        assertEquals(eight.toInstant().toEpochMilli(), alarms.scheduledAlarms.single().triggerAtTime)
+        store.all.value.forEach { store.remove(it.id) }
+        ReminderAlarms.schedule(app, eight.minusHours(1))
+        assertTrue(alarms.scheduledAlarms.isEmpty())
+    }
+
+    @Test
+    fun itRingsUntilItIsDoneAndTheLockedScreenDoesNotSayWhat() {
+        store.add("Médicaments du matin", 8 * 60)
+        ReminderAlarms.ring(app, eight)
+        val n = shown.single()
+        assertEquals("Médicaments du matin", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals("Un rappel", n.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        store.done(store.all.value.single().id, eight.toLocalDate().toEpochDay())
+        ReminderAlarms.ring(app, eight.plusMinutes(15))
+        assertTrue(shown.isEmpty())
+    }
+
+    @Test
+    fun remindersSurviveARestartAndAreBounded() {
+        assertFalse(store.add("   ", 60))
+        repeat(ReminderStore.MAX) { assertTrue(store.add("Rappel $it", 60 * it)) }
+        assertFalse(store.add("De trop", 0))
+        assertEquals(store.all.value, ReminderStore(prefs).all.value)
+        prefs.edit().putString("reminders", "{broken").commit()
+        assertTrue(ReminderStore(prefs).all.value.isEmpty())
+    }
+
+    @Test
+    fun whatItSaysIsKeptOutOfLogs() = assertFalse(Reminder("a", "Insuline", 1, 0).toString().contains("Insuline"))
+
+    @Test
+    fun withoutPermissionNothingRings() {
+        shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        store.add("Médicaments du matin", 8 * 60)
+        ReminderAlarms.ring(app, eight)
+        assertNull(shown.firstOrNull())
+    }
+}

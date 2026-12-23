@@ -35,6 +35,8 @@ import app.simple.launcher.apps.AppInfo
 import app.simple.launcher.apps.InstalledApps
 import app.simple.launcher.calls.MissedCallsViewModel
 import app.simple.launcher.phone.Reachability
+import app.simple.launcher.reminders.ReminderTimes
+import app.simple.launcher.reminders.RemindersViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import app.simple.launcher.phone.rememberUnreachable
 import app.simple.launcher.config.TileAction
@@ -90,6 +92,7 @@ class MainActivity : ComponentActivity() {
     private val contactsVm: ContactsViewModel by viewModels()
     private val messagesVm: MessagesViewModel by viewModels()
     private val missedCallsVm: MissedCallsViewModel by viewModels()
+    private val remindersVm: RemindersViewModel by viewModels()
     private val profile by lazy { ProfileStore(this) }
     private val uiConfigStore by lazy { UiConfigStore(this) }
     private var uiConfig by mutableStateOf(UiConfig.Default)
@@ -309,11 +312,15 @@ class MainActivity : ComponentActivity() {
                 } else when (screen) {
                     Screen.HOME -> {
                         val missedCall by missedCallsVm.latest.collectAsStateWithLifecycle()
+                        val status = rememberHomeStatus()
+                        val reminders by remindersVm.reminders.collectAsStateWithLifecycle()
+                        val noted by remindersVm.noted.collectAsStateWithLifecycle()
+                        val due = noted ?: remember(reminders, status.time) { ReminderTimes.due(reminders, java.time.ZonedDateTime.now()).firstOrNull() }
                         HomeScreen(
                             seniorName = seniorName,
                             unreadMessages = unread,
                             config = uiConfig,
-                            status = rememberHomeStatus(),
+                            status = status,
                             onSecretTap = { startActivity(Intent(this, SetupActivity::class.java).putExtra(SetupActivity.EXTRA_FROM_HOME, true)) },
                             onTile = ::onTile,
                             appInfo = ::appInfo,
@@ -324,6 +331,9 @@ class MainActivity : ComponentActivity() {
                             onMissedCallSeen = { missedCallsVm.markSeen(it) },
                             onMissedCallUndo = { missedCallsVm.undoSeen() },
                             unreachable = rememberUnreachable(),
+                            reminder = due,
+                            onReminderDone = { remindersVm.done(it) },
+                            onReminderUndo = { remindersVm.undo() },
                             onRepair = { Reachability.repair(this, it) },
                         )
                         callBack?.let { who ->
@@ -533,6 +543,7 @@ class MainActivity : ComponentActivity() {
         loadUiConfig()
         refreshTileApps()
         missedCallsVm.refresh()
+        remindersVm.refresh()
         lifecycleScope.launch { isHomeApp = withContext(Dispatchers.IO) { HomeRole.isHeld(this@MainActivity) } }
         if (granted(Manifest.permission.READ_CONTACTS)) {
             PeopleChanges.watch(this)

@@ -1,0 +1,22 @@
+# 0012 — Rappels quotidiens écrits par la famille
+
+Statut : accepté (2026-12-23), à la demande du mainteneur.
+
+## Contexte
+Les rappels de médicaments sont courants dans les applications pour personnes âgées (BaldPhone). Un rappel faux, tardif ou répété peut pourtant faire prendre une dose en trop ou au mauvais moment.
+
+## Décision
+- Un rappel est **une phrase de la famille, chaque jour à la même heure** (« Médicaments du matin », « Arroser les plantes ») : ni dose, ni nom de médicament demandé, ni conseil. Six au plus.
+- À l'heure dite : une notification qui sonne, et sur l'accueil la phrase avec **« C'est fait »** (annulable 8 secondes). Elle sonne de nouveau tous les quarts d'heure pendant une heure.
+- **Au bout de trois heures le rappel disparaît** : afficher « Médicaments du matin » le soir serait dangereux.
+- « C'est fait » vaut pour la journée, sans historique : Simple ne sait pas si la chose a été faite, et ne prétend pas le savoir. Personne n'est prévenu d'un oubli ; les réglages le disent, et disent que ce n'est pas un dispositif médical.
+- Écran verrouillé : « Un rappel », jamais la phrase (elle peut parler de santé).
+- Heure approximative (`setAndAllowWhileIdle`) : quelques minutes de retard possibles. L'alarme exacte demande une autorisation que Google Play réserve aux réveils et agendas.
+- Nouvelle permission ordinaire : `RECEIVE_BOOT_COMPLETED`, car Android oublie les alarmes au redémarrage.
+
+## Conséquences
+- Play Console : répondre à la **déclaration « Applications de santé »** avant de promouvoir cette version, et ne pas présenter Simple comme une application de suivi de traitement.
+- Un constructeur qui bloque les applications en arrière-plan peut retarder la sonnerie : à essayer sur de vrais téléphones. Le bandeau de l'accueil ne dépend pas de l'alarme.
+
+## Alternatives écartées
+Prévenir la famille d'un oubli (envoi de SMS automatique, donnée de santé) ; doses, stocks, ordonnances (application médicale) ; jours de la semaine (à ajouter si une famille le demande).

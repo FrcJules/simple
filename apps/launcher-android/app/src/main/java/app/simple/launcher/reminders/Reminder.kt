@@ -1,0 +1,61 @@
+package app.simple.launcher.reminders
+
+import java.time.Duration
+import java.time.LocalDate
+import java.time.ZonedDateTime
+
+/**
+ * Something the family wants said every day at the same time ("Médicaments du matin", "Arroser les plantes"). [minute]: of the day.
+ * [doneDay]: the last day (epoch day) it was answered "C'est fait"; [sinceMs]: when it was written, so that it never starts late.
+ */
+data class Reminder(val id: String, val label: String, val minute: Int, val sinceMs: Long, val doneDay: Long = Long.MIN_VALUE) {
+    val time: String get() = "%02d:%02d".format(java.util.Locale.ROOT, minute / 60, minute % 60)
+
+    /** May say something about health: never in a log. */
+    override fun toString() = "Reminder(id=$id)"
+}
+
+/** One day's reminder, on the home screen now. */
+data class DueReminder(val reminder: Reminder, val day: Long, val noted: Boolean = false)
+
+/** When a reminder is shown and when it rings (ADR 0012). Pure, so that midnight, late phones and clock changes are tested. */
+object ReminderTimes {
+    /** Afterwards it is no longer shown: "Médicaments du matin" in the evening could make someone take them at the wrong time. */
+    val SHOWN: Duration = Duration.ofHours(3)
+
+    /** It rings again until it is answered, for one hour. */
+    private val RINGS: Duration = Duration.ofHours(1)
+    private const val EVERY_MINUTES = 15L
+
+    private fun on(r: Reminder, day: LocalDate, now: ZonedDateTime): ZonedDateTime = day.atTime(r.minute / 60, r.minute % 60).atZone(now.zone)
+
+    /** The latest time it was planned for, today or (just after midnight) yesterday. */
+    private fun latest(r: Reminder, now: ZonedDateTime): ZonedDateTime {
+        val today = on(r, now.toLocalDate(), now)
+        return if (today.isAfter(now)) on(r, now.toLocalDate().minusDays(1), now) else today
+    }
+
+    fun due(r: Reminder, now: ZonedDateTime): DueReminder? {
+        val at = latest(r, now)
+        val day = at.toLocalDate().toEpochDay()
+        val current = Duration.between(at, now) < SHOWN && at.toInstant().toEpochMilli() >= r.sinceMs && day > r.doneDay
+        return if (current) DueReminder(r, day) else null
+    }
+
+    /** Those to show now, the one waiting for longest first. */
+    fun due(all: List<Reminder>, now: ZonedDateTime): List<DueReminder> = all.mapNotNull { due(it, now) }.sortedBy { latest(it.reminder, now) }
+
+    /** Whether it still rings: for an hour, then it is only shown. */
+    fun rings(d: DueReminder, now: ZonedDateTime) = Duration.between(latest(d.reminder, now), now) <= RINGS
+
+    /** The next moment to wake up for: a repetition of what is due, or the next planned time. Fixed times, whatever happens meanwhile. */
+    fun next(all: List<Reminder>, now: ZonedDateTime): ZonedDateTime? = all.flatMap { r ->
+        val today = on(r, now.toLocalDate(), now)
+        val planned = if (today.isAfter(now)) today else on(r, now.toLocalDate().plusDays(1), now)
+        val again = due(r, now)?.let {
+            val at = latest(r, now)
+            generateSequence(at) { t -> t.plusMinutes(EVERY_MINUTES) }.takeWhile { t -> Duration.between(at, t) <= RINGS }.firstOrNull { t -> t.isAfter(now) }
+        }
+        listOfNotNull(planned, again)
+    }.minOrNull()
+}

@@ -3,6 +3,7 @@ package app.simple.launcher
 import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.People
@@ -63,7 +64,10 @@ import app.simple.launcher.config.TileAction
 import app.simple.launcher.config.TileConfig
 import app.simple.launcher.config.TileEditing
 import app.simple.launcher.config.UiConfigJson
+import app.simple.launcher.reminders.ReminderAlarms
+import app.simple.launcher.reminders.ReminderStore
 import app.simple.launcher.ui.HomeTilesEditor
+import app.simple.launcher.ui.RemindersEditor
 import app.simple.launcher.ui.ThemePresetPicker
 import app.simple.launcher.ui.SecondaryButton
 import app.simple.launcher.calls.MissedCallStore
@@ -193,6 +197,24 @@ class SetupActivity : ComponentActivity() {
         if (smsHeld) ProfileStore(this).setSmsRoleDeclined(false)
     }
 
+    private var notificationsOn by mutableStateOf(true)
+
+    /** Android's own question; once it was refused for good, only its settings can change the answer. */
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        notificationsOn = ok && NotificationManagerCompat.from(this).areNotificationsEnabled()
+        if (!ok) openNotificationSettings()
+    }
+
+    private fun allowNotifications() {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else openNotificationSettings()
+    }
+
+    private fun openNotificationSettings() {
+        openingChild = true
+        startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+    }
+
     private var homeHeld by mutableStateOf(false)
     private var accessOn by mutableStateOf(false)
     private var contactsOn by mutableStateOf(false)
@@ -285,6 +307,7 @@ class SetupActivity : ComponentActivity() {
         super.onResume()
         smsHeld = SmsRole.isHeld(this)
         homeHeld = HomeRole.isHeld(this)
+        notificationsOn = NotificationManagerCompat.from(this).areNotificationsEnabled()
         accessOn = hasNotificationAccess()
         contactsOn = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
         directSms = SmsAccess.direct(this)
@@ -376,6 +399,7 @@ class SetupActivity : ComponentActivity() {
                             SettingsMenuItem(Icons.Filled.Sms, stringResource(R.string.setup_sec_messages), stringResource(if (accessOn) R.string.setup_sec_messages_on else R.string.setup_sec_messages_off)) { section = Section.MESSAGES }
                             SettingsMenuItem(Icons.Filled.People, stringResource(R.string.setup_sec_people), stringResource(R.string.setup_sec_people_sub)) { section = Section.PEOPLE }
                             SettingsMenuItem(Icons.Filled.Palette, stringResource(R.string.setup_sec_home), stringResource(R.string.setup_sec_home_sub)) { section = Section.HOME }
+                            SettingsMenuItem(Icons.Filled.Alarm, stringResource(R.string.setup_sec_reminders), stringResource(R.string.setup_sec_reminders_sub)) { section = Section.REMINDERS }
                             SettingsMenuItem(Icons.Filled.Delete, stringResource(R.string.setup_sec_erase), stringResource(R.string.setup_sec_erase_sub)) { section = Section.ERASE }
                             Text(stringResource(R.string.setup_menu_hint), fontSize = 15.sp)
                         }
@@ -585,6 +609,22 @@ class SetupActivity : ComponentActivity() {
                     }
 
                         }
+                        Section.REMINDERS -> {
+                            val store = remember { ReminderStore.get(this@SetupActivity) }
+                            val reminders by store.all.collectAsStateWithLifecycle()
+                            fun change(work: () -> Unit) {
+                                lifecycleScope.launch(Dispatchers.IO) {
+                                    work()
+                                    ReminderAlarms.schedule(applicationContext)
+                                }
+                            }
+                            RemindersEditor(
+                                reminders, canNotify = notificationsOn,
+                                onAllowNotifications = { allowNotifications() },
+                                onAdd = { label, minute -> change { store.add(label, minute) } },
+                                removeButton = { r -> ConfirmedButton(stringResource(R.string.reminders_remove)) { change { store.remove(r.id); ReminderAlarms.silence(applicationContext, r.id) } } },
+                            )
+                        }
                         Section.ERASE -> {
                     ConfirmedButton(stringResource(R.string.setup_erase_messages)) {
                         MissedCallStore.get(this@SetupActivity).clear() // first: a message store that fails must not keep the calls
@@ -608,7 +648,7 @@ class SetupActivity : ComponentActivity() {
 
     private enum class Section(val title: Int) {
         MENU(R.string.setup_title), MESSAGES(R.string.setup_sec_messages), PEOPLE(R.string.setup_sec_people),
-        HOME(R.string.setup_sec_home), ERASE(R.string.setup_sec_erase),
+        HOME(R.string.setup_sec_home), REMINDERS(R.string.setup_sec_reminders), ERASE(R.string.setup_sec_erase),
     }
 
     /** Which messaging app the phone uses and whether Simple can see its notifications: the usual reason for "no messages". */
