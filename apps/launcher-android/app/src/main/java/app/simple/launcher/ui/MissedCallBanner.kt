@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,14 +67,15 @@ internal fun MissedCallBanner(item: MissedCallItem, nowMs: Long, compact: Boolea
                 // Outlined: the card has the colour of an avatar without a photo.
                 Avatar(item.displayContact, Modifier.size(if (compact) 56.dp else 64.dp).border(2.dp, colors.onSurface, RoundedCornerShape(16.dp)), initialSize = if (compact) 24.sp else 32.sp)
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.missed_call, item.name), fontSize = if (compact) SimpleType.Body else SimpleType.Button, fontWeight = FontWeight.Bold,
-                        maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(missedCallTime(item.call.atMs, nowMs), fontSize = SimpleType.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val time = missedCallTime(item.call.atMs, nowMs)
+                    if (compact) { // the name on its own line: a long one never hides what happened
+                        Text(item.name, fontSize = SimpleType.Body, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.missed_call_short, time), fontSize = SimpleType.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    } else {
+                        Text(stringResource(R.string.missed_call, item.name), fontSize = SimpleType.Button, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(time, fontSize = SimpleType.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
-                // Says "there is more behind", like the rows of a list.
-                if (compact) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(40.dp))
             }
             if (!compact) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val padding = PaddingValues(8.dp)

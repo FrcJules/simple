@@ -282,6 +282,7 @@
     <string name="dictate_empty">I did not hear anything. Tap “Reply” to try again.</string>
     <string name="tile_new_count">%1$d new</string>
     <string name="missed_call">%1$s called</string>
+    <string name="missed_call_short">called %1$s</string>
     <string name="missed_call_today">at %1$s</string>
     <string name="missed_call_yesterday">yesterday at %1$s</string>
     <string name="missed_call_day">%1$s at %2$s</string>

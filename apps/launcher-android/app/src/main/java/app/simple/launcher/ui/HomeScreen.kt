@@ -127,8 +127,8 @@ private fun RowScope.Tile(tile: TileConfig, badge: Int, app: AppInfo?, pictureSi
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
             // The words come first: the picture shrinks before the name is cut, and "2 nouveaux" (already on the picture) goes before that.
             val line = with(LocalDensity.current) { 32.sp.toDp() }
-            val newLine = badge > 0 && maxHeight >= line * 2 + MIN_PICTURE + BADGE_ROOM
-            val room = maxHeight - line * (if (newLine) 2 else 1) - (if (badge > 0) BADGE_ROOM else 0.dp)
+            val newLine = badge > 0 && maxHeight >= line * 3 + MIN_PICTURE + BADGE_ROOM // "2 nouveaux" may take two lines
+            val room = maxHeight - line * (if (newLine) 3 else 1) - (if (badge > 0) BADGE_ROOM else 0.dp)
             val shown = room.coerceIn(MIN_PICTURE, pictureSize)
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = if (badge > 0) BADGE_ROOM else 0.dp)) {
                 BadgedBox(badge = {

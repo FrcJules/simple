@@ -270,7 +270,7 @@ private fun RowScope.HistoryButtons(list: LazyListState, compact: Boolean) {
 private fun RowScope.HistoryButton(visible: Boolean, compact: Boolean, icon: ImageVector, label: String, onClick: () -> Unit) {
     val place = if (compact) Modifier.size(64.dp) else Modifier.weight(1f).heightIn(min = 64.dp)
     when {
-        !visible -> Spacer(place)
+        !visible -> if (!compact) Spacer(place) // beside the name, the room goes to the name
         compact -> SecondaryButton(onClick, place.semantics { contentDescription = label }, contentPadding = PaddingValues(0.dp)) { Icon(icon, contentDescription = null, modifier = Modifier.size(36.dp)) }
         else -> SecondaryButton(onClick, place, contentPadding = PAIR_BUTTON_PADDING) { IconLabel(icon, label) }
     }

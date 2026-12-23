@@ -286,6 +286,7 @@ Vos messages ne sont pas effacés.</string>
     <string name="dictate_empty">Je n\'ai rien entendu. Touchez «&#160;Répondre&#160;» pour réessayer.</string>
     <string name="tile_new_count">%1$d nouveaux</string>
     <string name="missed_call">%1$s a appelé</string>
+    <string name="missed_call_short">a appelé %1$s</string>
     <string name="missed_call_today">à %1$s</string>
     <string name="missed_call_yesterday">hier à %1$s</string>
     <string name="missed_call_day">%1$s à %2$s</string>

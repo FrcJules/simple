@@ -49,7 +49,7 @@ class HomeMissedCallTest {
         rule.setContent { HomeScreen("Jean-Pierre", missedCall = MissedCallItem(MissedCall("Marie", now), marie), nowMs = now, onCallBack = { asked++ }) }
         rule.onNodeWithText("Mes photos").assertIsDisplayed()
         rule.onNodeWithText("Rappeler", useUnmergedTree = true).assertDoesNotExist()
-        rule.onNodeWithText("Marie a appelé").performClick()
+        rule.onNodeWithText("Marie", useUnmergedTree = true).performClick()
         rule.onNodeWithText("Rappeler", useUnmergedTree = true).performClick()
         assertEquals(1, asked)
     }
