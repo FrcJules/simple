@@ -247,6 +247,18 @@
         <item quantity="other">%1$d new messages</item>
     </plurals>
     <string name="message_listen">Listen</string>
+    <string name="message_listen_stop">Stop</string>
+    <string name="muted_title">The sound is off</string>
+    <string name="muted_why">You will not hear the phone ring.</string>
+    <string name="muted_repair">Turn the sound on</string>
+    <string name="muted_repaired">The sound is back</string>
+    <string name="settings_repair">Repair</string>
+    <string name="airplane_step">Touch the switch next to “Airplane mode”</string>
+    <string name="silent_step">Turn off “Silent” or “Do not disturb”</string>
+    <string name="repair_then_home">Then come back to the home screen.</string>
+    <string name="airplane_title">Nobody can call you</string>
+    <string name="airplane_why">Airplane mode is on. It must be turned off.</string>
+    <string name="airplane_repair">Open the setting</string>
     <string name="message_reply">Reply</string>
     <string name="reply_to">Reply to %1$s</string>
     <string name="reply_send">Open Messages</string>

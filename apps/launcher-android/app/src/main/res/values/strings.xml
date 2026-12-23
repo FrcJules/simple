@@ -251,6 +251,18 @@ Vos messages ne sont pas effacés.</string>
         <item quantity="other">%1$d nouveaux messages</item>
     </plurals>
     <string name="message_listen">Écouter</string>
+    <string name="message_listen_stop">Arrêter</string>
+    <string name="muted_title">Le son est coupé</string>
+    <string name="muted_why">Vous n\'entendrez pas le téléphone sonner.</string>
+    <string name="muted_repair">Remettre le son</string>
+    <string name="muted_repaired">Le son est remis</string>
+    <string name="settings_repair">Réparer</string>
+    <string name="airplane_step">Touchez l\'interrupteur à côté de «&#160;Mode avion&#160;»</string>
+    <string name="silent_step">Éteignez «&#160;Silencieux&#160;» ou «&#160;Ne pas déranger&#160;»</string>
+    <string name="repair_then_home">Puis revenez à l\'accueil.</string>
+    <string name="airplane_title">Personne ne peut vous appeler</string>
+    <string name="airplane_why">Le mode avion est allumé. Il faut l\'éteindre.</string>
+    <string name="airplane_repair">Ouvrir le réglage</string>
     <string name="message_reply">Répondre</string>
     <string name="reply_to">Répondre à %1$s</string>
     <string name="reply_send">Ouvrir Messages</string>

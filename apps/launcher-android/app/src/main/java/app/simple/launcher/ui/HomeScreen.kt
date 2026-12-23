@@ -47,6 +47,7 @@ import app.simple.launcher.calls.MissedCallItem
 import app.simple.launcher.config.TileAction
 import app.simple.launcher.config.TileConfig
 import app.simple.launcher.config.UiConfig
+import app.simple.launcher.phone.Unreachable
 
 @Composable
 fun HomeScreen(
@@ -65,6 +66,9 @@ fun HomeScreen(
     onCallBack: (MissedCallItem) -> Unit = {},
     onMissedCallSeen: (MissedCallItem) -> Unit = {},
     onMissedCallUndo: () -> Unit = {},
+    /** The family cannot reach this phone (muted, airplane mode): said until it is repaired. */
+    unreachable: Unreachable? = null,
+    onRepair: (Unreachable) -> Unit = {},
 ) {
     SimpleTheme {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -77,10 +81,12 @@ fun HomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // A battery warning and a missed call on a small screen: no date and fewer words, so that the tiles keep their names.
-            if (status != null) StatusBar(status, onSecretTap, brief = (tight && missedCall != null && status.batteryLow && !status.charging))
+            if (status != null) StatusBar(status, onSecretTap, brief = (tight && (missedCall != null || unreachable != null) && status.batteryLow && !status.charging))
             val greeting = if (seniorName.isBlank()) stringResource(R.string.greeting_anonymous) else stringResource(R.string.greeting, seniorName)
-            // Somebody called: that takes the place of the greeting, so the tiles keep their size.
-            if (missedCall != null) MissedCallBanner(missedCall, nowMs, compact = tight, onCallBack = { onCallBack(missedCall) }, onSeen = { onMissedCallSeen(missedCall) }, onUndo = onMissedCallUndo)
+            // Somebody called, or cannot call: that takes the place of the greeting, so the tiles keep their size.
+            // One banner at a time. Without a network nobody can be called back: that comes first. A muted phone waits behind the call.
+            if (unreachable != null && (missedCall == null || unreachable == Unreachable.AIRPLANE)) UnreachableBanner(unreachable, compact = tight, onRepair = { onRepair(unreachable) })
+            else if (missedCall != null) MissedCallBanner(missedCall, nowMs, compact = tight, onCallBack = { onCallBack(missedCall) }, onSeen = { onMissedCallSeen(missedCall) }, onUndo = onMissedCallUndo)
             else Text(greeting, fontSize = 32.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 2, overflow = TextOverflow.Ellipsis)
             config.home.tiles.chunked(config.home.columns).forEach { rowTiles ->
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -104,8 +110,8 @@ fun HomeScreen(
 
 private val MIN_PICTURE = 28.dp
 
-/** The count sticks out above the picture. */
-private val BADGE_ROOM = 12.dp
+/** The count sticks out above the picture, more so in a large font. */
+private val BADGE_ROOM = 12.sp
 
 /** Below this height left to the home screen, everything is closer together. */
 private val TIGHT_HEIGHT = 700.dp
@@ -129,10 +135,11 @@ private fun RowScope.Tile(tile: TileConfig, badge: Int, app: AppInfo?, pictureSi
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
             // The words come first: the picture shrinks before the name is cut, and "2 nouveaux" (already on the picture) goes before that.
             val line = with(LocalDensity.current) { 32.sp.toDp() }
-            val newLine = badge > 0 && maxHeight >= line * 3 + MIN_PICTURE + BADGE_ROOM // "2 nouveaux" may take two lines
-            val room = maxHeight - line * (if (newLine) 3 else 1) - (if (badge > 0) BADGE_ROOM else 0.dp)
+            val badgeRoom = with(LocalDensity.current) { BADGE_ROOM.toDp() }
+            val newLine = badge > 0 && maxHeight >= line * 3 + MIN_PICTURE + badgeRoom // "2 nouveaux" may take two lines
+            val room = maxHeight - line * (if (newLine) 3 else 1) - (if (badge > 0) badgeRoom else 0.dp)
             val shown = room.coerceIn(MIN_PICTURE, pictureSize)
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = if (badge > 0) BADGE_ROOM else 0.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = if (badge > 0) badgeRoom else 0.dp)) {
                 BadgedBox(badge = {
                     if (badge > 0) Badge(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Text("$badge", fontSize = SimpleType.Body, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp)) }
                 }) {

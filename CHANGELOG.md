@@ -2,6 +2,11 @@
 Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
+### Ajouté
+- L'accueil prévient quand le téléphone ne peut pas sonner (« Le son est coupé », mode avion) et propose de le réparer ([ADR 0010](docs/adr/0010-telephone-joignable.md)). Aucune nouvelle permission.
+- « Écouter » devient « Arrêter » pendant la lecture, et s'entend même si le volume était à zéro.
+### Corrigé
+- Une lecture à voix haute arrêtée avant le démarrage de la voix ne repart plus toute seule.
 
 ## [0.3.0] - 2026-12-23
 ### Ajouté

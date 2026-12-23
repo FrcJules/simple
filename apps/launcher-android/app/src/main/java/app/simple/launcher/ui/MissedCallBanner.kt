@@ -1,15 +1,11 @@
 package app.simple.launcher.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -19,7 +15,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.layout.Arrangement
@@ -44,8 +38,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,7 +64,6 @@ import java.time.format.DateTimeFormatter
  */
 @Composable
 internal fun MissedCallBanner(item: MissedCallItem, nowMs: Long, compact: Boolean, onCallBack: () -> Unit, onSeen: () -> Unit, onUndo: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
     var open by remember(item.call) { mutableStateOf(false) }
     // The next call takes the same place: a second tap meant for this one (a double tap, a trembling finger) must not reach it, nor the buttons of the opened card.
     var ready by remember(item.call, item.noted, open) { mutableStateOf(false) }
@@ -82,31 +73,24 @@ internal fun MissedCallBanner(item: MissedCallItem, nowMs: Long, compact: Boolea
     }
     fun once(action: () -> Unit): () -> Unit = { if (ready) action() }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { open = false } // never found open on the next return
-    val touch = if (compact && !item.noted) Modifier.clickable(role = Role.Button, onClick = once { open = true }).semantics(mergeDescendants = true) {} else Modifier
-    Card(
-        Modifier.fillMaxWidth().clip(CardDefaults.shape).then(touch),
-        colors = CardDefaults.cardColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer),
-        border = BorderStroke(2.dp, colors.onSurface),
-    ) {
-        Column(Modifier.padding(if (compact) 8.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            when {
-                item.noted -> Noted(once(onUndo))
-                compact -> CompactCall(item, nowMs)
-                else -> {
-                    Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        CallerPicture(item, Modifier.size(64.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(callerTitle(item), fontSize = SimpleType.Button, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            CallDetails(item, nowMs)
-                        }
+    HomeBanner(compact, heldHeight(item.noted), onClick = if (compact && !item.noted) once { open = true } else null) {
+        when {
+            item.noted -> Noted(once(onUndo))
+            compact -> CompactCall(item, nowMs)
+            else -> {
+                Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CallerPicture(item, Modifier.size(64.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(callerTitle(item), fontSize = SimpleType.Button, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        CallDetails(item, nowMs)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        val padding = PaddingValues(8.dp)
-                        if (item.contact != null) {
-                            Button(once(onCallBack), Modifier.weight(1f).heightIn(min = 64.dp), contentPadding = padding) { IconLabel(Icons.Filled.Call, stringResource(R.string.missed_call_back)) }
-                        }
-                        SecondaryButton(once(onSeen), Modifier.weight(1f).heightIn(min = 64.dp), contentPadding = padding) { IconLabel(Icons.Filled.Check, stringResource(R.string.missed_call_seen)) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val padding = PaddingValues(8.dp)
+                    if (item.contact != null) {
+                        Button(once(onCallBack), Modifier.weight(1f).heightIn(min = 64.dp), contentPadding = padding) { IconLabel(Icons.Filled.Call, stringResource(R.string.missed_call_back)) }
                     }
+                    SecondaryButton(once(onSeen), Modifier.weight(1f).heightIn(min = 64.dp), contentPadding = padding) { IconLabel(Icons.Filled.Check, stringResource(R.string.missed_call_seen)) }
                 }
             }
         }
@@ -122,7 +106,6 @@ internal fun MissedCallBanner(item: MissedCallItem, nowMs: Long, compact: Boolea
 /** One line with the picture; the round sign at the end says that the card can be touched. */
 @Composable
 private fun CompactCall(item: MissedCallItem, nowMs: Long) {
-    val colors = MaterialTheme.colorScheme
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         CallerPicture(item, Modifier.size(56.dp), initialSize = 24.sp)
         Column(Modifier.weight(1f)) {
@@ -130,9 +113,7 @@ private fun CompactCall(item: MissedCallItem, nowMs: Long) {
             Text(if (item.unknown) stringResource(R.string.missed_call_unknown_short) else callerTitle(item), fontSize = SimpleType.Body, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(stringResource(R.string.missed_call_short, missedCallTime(item.call.atMs, nowMs)), fontSize = SimpleType.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Box(Modifier.size(48.dp).clip(CircleShape).background(colors.primary), contentAlignment = Alignment.Center) {
-            Icon(if (item.contact != null) Icons.Filled.Call else Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(32.dp))
-        }
+        RoundSign(if (item.contact != null) Icons.Filled.Call else Icons.AutoMirrored.Filled.KeyboardArrowRight)
     }
 }
 
@@ -194,9 +175,6 @@ private fun CallDetails(item: MissedCallItem, nowMs: Long, align: TextAlign? = n
     Text(stringResource(R.string.missed_call_short, missedCallTime(item.call.atMs, nowMs)), fontSize = SimpleType.Body, textAlign = align)
     if (item.others > 0) Text(pluralStringResource(R.plurals.missed_call_others, item.others, item.others), fontSize = SimpleType.Body, textAlign = align)
 }
-
-/** Longer than a double tap, shorter than reading a name. */
-internal const val SETTLE_MS = 700L
 
 /** "à 11:20" today, "hier à 18:05", then the day's name (a call is forgotten before the same day comes round again). */
 @Composable

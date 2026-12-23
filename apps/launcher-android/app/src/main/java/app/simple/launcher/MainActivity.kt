@@ -34,6 +34,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.simple.launcher.apps.AppInfo
 import app.simple.launcher.apps.InstalledApps
 import app.simple.launcher.calls.MissedCallsViewModel
+import app.simple.launcher.phone.Reachability
+import app.simple.launcher.phone.Unreachable
+import app.simple.launcher.ui.RepairScreen
+import kotlinx.coroutines.flow.MutableStateFlow
+import app.simple.launcher.phone.rememberUnreachable
 import app.simple.launcher.config.TileAction
 import app.simple.launcher.config.TileConfig
 import app.simple.launcher.config.UiConfig
@@ -82,11 +87,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
-    private enum class Screen { HOME, FIRST_STEPS, RATIONALE, DENIED, CALL, SMS_ROLE, MESSAGES, PICK_RECIPIENT, MESSAGE, REPLY, PHOTO_CHOICE, PHOTO_CONFIRM, WRITE_NOT_READY, SMS_DENIED, APP_MISSING }
+    private enum class Screen { HOME, FIRST_STEPS, RATIONALE, DENIED, CALL, SMS_ROLE, MESSAGES, PICK_RECIPIENT, MESSAGE, REPLY, PHOTO_CHOICE, PHOTO_CONFIRM, WRITE_NOT_READY, SMS_DENIED, APP_MISSING, REPAIR }
 
     private val contactsVm: ContactsViewModel by viewModels()
     private val messagesVm: MessagesViewModel by viewModels()
     private val missedCallsVm: MissedCallsViewModel by viewModels()
+    private var repairing by mutableStateOf(Unreachable.AIRPLANE)
     private val profile by lazy { ProfileStore(this) }
     private val uiConfigStore by lazy { UiConfigStore(this) }
     private var uiConfig by mutableStateOf(UiConfig.Default)
@@ -96,7 +102,8 @@ class MainActivity : ComponentActivity() {
     private var isHomeApp by mutableStateOf(false)
     private val feedback by lazy { Feedback(this) { profile.feedbackEnabled() } }
     private var speakerInstance: Speaker? = null
-    private fun speaker() = speakerInstance ?: Speaker(this).also { speakerInstance = it }
+    private val speaking = MutableStateFlow(false)
+    private fun speaker() = speakerInstance ?: Speaker(applicationContext, speaking).also { speakerInstance = it }
     private var screen by mutableStateOf(Screen.HOME)
 
     /** No family code yet: the home screen shows a plain way in to the settings for whoever installs the app. */
@@ -319,10 +326,16 @@ class MainActivity : ComponentActivity() {
                             onCallBack = { callBack = it.contact },
                             onMissedCallSeen = { missedCallsVm.markSeen(it) },
                             onMissedCallUndo = { missedCallsVm.undoSeen() },
+                            unreachable = rememberUnreachable(),
+                            onRepair = { if (it == Unreachable.MUTED) Reachability.repair(this, it) else { repairing = it; screen = Screen.REPAIR } },
                         )
                         callBack?.let { who ->
                             CallConfirmDialog(who, onYes = { callBack = null; calling = who }, onNo = { callBack = null })
                         }
+                    }
+                    Screen.REPAIR -> {
+                        BackHandler { screen = Screen.HOME }
+                        RepairScreen(repairing, onOpen = { screen = Screen.HOME; Reachability.repair(this, repairing) }, onBack = { screen = Screen.HOME })
                     }
                     Screen.FIRST_STEPS -> {
                         BackHandler { screen = Screen.HOME }
@@ -404,7 +417,8 @@ class MainActivity : ComponentActivity() {
                                 nowMs = System.currentTimeMillis(),
                                 canDictate = canDictate(),
                                 notice = notice?.let { stringResource(it) },
-                                onListen = { listen(thread) },
+                                onListen = { if (speaking.value) speakerInstance?.stop() else listen(thread) },
+                                speaking = speaking.collectAsStateWithLifecycle().value,
                                 onReply = { dictate() },
                                 onBack = { closeConversation() },
                                 onRetry = { failed -> if (failed.mms) retryMms(failed) else sendReply(open, failed.text) },
@@ -448,7 +462,8 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     Screen.REPLY -> {
-                        BackHandler { screen = Screen.MESSAGE }
+                        val cancel = { speakerInstance?.stop(); screen = Screen.MESSAGE }
+                        BackHandler { cancel() }
                         if (open == null) {
                             LaunchedEffect(Unit) { closeConversation() }
                         } else {
@@ -460,10 +475,11 @@ class MainActivity : ComponentActivity() {
                                 onOpenWhatsApp = if (open.message.channel == Channel.WHATSAPP && notice == R.string.whatsapp_reply_failed) ({ openWhatsApp() }) else null,
                                 isNew = thread.isEmpty(),
                                 notice = notice?.let { stringResource(it) } ?: if (open.contact == null) stringResource(R.string.reply_unknown_number) else null,
-                                onListen = { speakText(replyText) },
+                                onListen = { if (speaking.value) speakerInstance?.stop() else speakText(replyText) },
+                                speaking = speaking.collectAsStateWithLifecycle().value,
                                 onSend = { sendReply(open, replyText) },
                                 onRedo = { dictate() },
-                                onCancel = { screen = Screen.MESSAGE },
+                                onCancel = cancel,
                             )
                         }
                     }
@@ -750,6 +766,7 @@ class MainActivity : ComponentActivity() {
 
     /** Leaves the open conversation, reading what was received in it. */
     private fun leaveConversation() {
+        speakerInstance?.stop() // the voice does not outlive the conversation it reads
         openThreadKey?.let { messagesVm.markThreadRead(it) }
         replyText = "" // a draft does not outlive its conversation (nor the state Android keeps for us)
         openThreadKey = null
@@ -880,6 +897,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun speakText(text: String) {
+        speaker().ensureAudible()
         speaker().speak(text) { Toast.makeText(this, R.string.listen_unavailable, Toast.LENGTH_LONG).show() }
     }
 
