@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -22,42 +21,44 @@ class RemindersViewModel(private val app: Application) : AndroidViewModel(app) {
     private val store by lazy { ReminderStore.get(app) }
     private val _noted = MutableStateFlow<DueReminder?>(null)
 
-    /** Just answered, not written yet. */
+    /** Just answered: "Annuler" is offered for a few seconds. */
     val noted: StateFlow<DueReminder?> = _noted.asStateFlow()
-
-    /** Answered and being written: hidden at once. */
-    private val answered = MutableStateFlow<DueReminder?>(null)
     private var noting: Job? = null
 
+    /** One at a time, in order: "C'est fait" and its undo must not cross. */
+    private val writes = Dispatchers.IO.limitedParallelism(1)
+
     /** What could still be shown today; the screen asks [ReminderTimes.due] every minute. */
-    val reminders: StateFlow<List<Reminder>> = combine(flow { emitAll(store.all) }.flowOn(Dispatchers.IO), answered) { all, a ->
-        if (a == null) all else all.map { if (it.id == a.reminder.id) it.copy(doneDay = maxOf(it.doneDay, a.day)) else it }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val reminders: StateFlow<List<Reminder>> = flow { emitAll(store.all) }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Android forgets the alarms of an app that was force-stopped: planned again at every return. */
     fun refresh() {
-        viewModelScope.launch(Dispatchers.IO) { ReminderAlarms.schedule(app) }
+        viewModelScope.launch(writes) { ReminderAlarms.schedule(app) }
     }
 
+    /** Written at once: a phone switched off a second later must not ask again for something already taken. */
     fun done(due: DueReminder) {
         if (_noted.value != null) return
         _noted.value = due.copy(noted = true)
+        viewModelScope.launch(writes) {
+            store.done(due.reminder.id, due.day)
+            ReminderAlarms.silence(app, due.reminder.id)
+            ReminderAlarms.schedule(app)
+        }
         noting = viewModelScope.launch {
             delay(UNDO_MS)
-            answered.value = due // together with the next line, on the main thread: "Annuler" can never be touched too late
             _noted.value = null
-            launch(Dispatchers.IO) {
-                store.done(due.reminder.id, due.day)
-                ReminderAlarms.silence(app, due.reminder.id)
-                ReminderAlarms.schedule(app)
-            }
         }
     }
 
     fun undo() {
-        if (_noted.value == null) return
+        val due = _noted.value ?: return
         noting?.cancel()
         _noted.value = null
+        viewModelScope.launch(writes) {
+            store.undo(due.reminder.id, due.day)
+            ReminderAlarms.schedule(app)
+        }
     }
 
     internal companion object {

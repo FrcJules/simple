@@ -32,6 +32,10 @@ class ReminderStore internal constructor(private val prefs: SharedPreferences, p
     @Synchronized
     fun done(id: String, day: Long) = save(_all.value.map { if (it.id == id) it.copy(doneDay = maxOf(it.doneDay, day)) else it })
 
+    /** "Annuler", just after "C'est fait". */
+    @Synchronized
+    fun undo(id: String, day: Long) = save(_all.value.map { if (it.id == id && it.doneDay == day) it.copy(doneDay = day - 1) else it })
+
     private fun save(list: List<Reminder>) {
         val sorted = list.sortedBy { it.minute }
         val json = JSONArray()

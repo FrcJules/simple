@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.NotificationManagerCompat
@@ -37,6 +38,8 @@ import app.simple.launcher.calls.MissedCallsViewModel
 import app.simple.launcher.phone.Reachability
 import app.simple.launcher.reminders.ReminderTimes
 import app.simple.launcher.reminders.RemindersViewModel
+import app.simple.launcher.phone.Unreachable
+import app.simple.launcher.ui.RepairScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 import app.simple.launcher.phone.rememberUnreachable
 import app.simple.launcher.config.TileAction
@@ -68,6 +71,7 @@ import app.simple.launcher.ui.CallScreen
 import app.simple.launcher.ui.CallingScreen
 import app.simple.launcher.ui.ConversationScreen
 import app.simple.launcher.ui.FirstStepsScreen
+import app.simple.launcher.ui.HelpScreen
 import app.simple.launcher.ui.HomeScreen
 import app.simple.launcher.ui.applyWindowTheme
 import app.simple.launcher.ui.rememberHomeStatus
@@ -87,12 +91,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
-    private enum class Screen { HOME, FIRST_STEPS, RATIONALE, DENIED, CALL, SMS_ROLE, MESSAGES, PICK_RECIPIENT, MESSAGE, REPLY, PHOTO_CHOICE, PHOTO_CONFIRM, WRITE_NOT_READY, SMS_DENIED, APP_MISSING, HELP }
+    private enum class Screen { HOME, FIRST_STEPS, RATIONALE, DENIED, CALL, SMS_ROLE, MESSAGES, PICK_RECIPIENT, MESSAGE, REPLY, PHOTO_CHOICE, PHOTO_CONFIRM, WRITE_NOT_READY, SMS_DENIED, APP_MISSING, REPAIR, HELP }
 
     private val contactsVm: ContactsViewModel by viewModels()
     private val messagesVm: MessagesViewModel by viewModels()
     private val missedCallsVm: MissedCallsViewModel by viewModels()
     private val remindersVm: RemindersViewModel by viewModels()
+    private var repairing by mutableStateOf(Unreachable.AIRPLANE)
     private val profile by lazy { ProfileStore(this) }
     private val uiConfigStore by lazy { UiConfigStore(this) }
     private var uiConfig by mutableStateOf(UiConfig.Default)
@@ -334,11 +339,15 @@ class MainActivity : ComponentActivity() {
                             reminder = due,
                             onReminderDone = { remindersVm.done(it) },
                             onReminderUndo = { remindersVm.undo() },
-                            onRepair = { Reachability.repair(this, it) },
+                            onRepair = { if (it == Unreachable.MUTED) Reachability.repair(this, it) else { repairing = it; screen = Screen.REPAIR } },
                         )
                         callBack?.let { who ->
                             CallConfirmDialog(who, onYes = { callBack = null; calling = who }, onNo = { callBack = null })
                         }
+                    }
+                    Screen.REPAIR -> {
+                        BackHandler { screen = Screen.HOME }
+                        RepairScreen(repairing, onOpen = { screen = Screen.HOME; Reachability.repair(this, repairing) }, onBack = { screen = Screen.HOME })
                     }
                     Screen.FIRST_STEPS -> {
                         BackHandler { screen = Screen.HOME }
@@ -472,7 +481,8 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     Screen.REPLY -> {
-                        BackHandler { screen = Screen.MESSAGE }
+                        val cancel = { speakerInstance?.stop(); screen = Screen.MESSAGE }
+                        BackHandler { cancel() }
                         if (open == null) {
                             LaunchedEffect(Unit) { closeConversation() }
                         } else {
@@ -488,7 +498,7 @@ class MainActivity : ComponentActivity() {
                                 speaking = speaking.collectAsStateWithLifecycle().value,
                                 onSend = { sendReply(open, replyText) },
                                 onRedo = { dictate() },
-                                onCancel = { screen = Screen.MESSAGE },
+                                onCancel = cancel,
                             )
                         }
                     }

@@ -279,6 +279,11 @@ Vos messages ne sont pas effacés.</string>
     <string name="muted_title">Le son est coupé</string>
     <string name="muted_why">Vous n\'entendrez pas le téléphone sonner.</string>
     <string name="muted_repair">Remettre le son</string>
+    <string name="muted_repaired">Le son est remis</string>
+    <string name="settings_repair">Réparer</string>
+    <string name="airplane_step">Touchez l\'interrupteur à côté de «&#160;Mode avion&#160;»</string>
+    <string name="silent_step">Cherchez «&#160;Silencieux&#160;» ou «&#160;Ne pas déranger&#160;», et éteignez-le</string>
+    <string name="repair_then_home">Puis revenez à l\'accueil.</string>
     <string name="airplane_title">Personne ne peut vous appeler</string>
     <string name="airplane_why">Le mode avion est allumé. Il faut l\'éteindre.</string>
     <string name="airplane_repair">Ouvrir le réglage</string>

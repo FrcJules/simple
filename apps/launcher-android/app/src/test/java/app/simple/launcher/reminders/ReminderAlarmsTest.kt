@@ -66,6 +66,16 @@ class ReminderAlarmsTest {
     }
 
     @Test
+    fun takenBackItIsAskedAgain() {
+        store.add("Médicaments du matin", 8 * 60)
+        val due = ReminderTimes.due(store.all.value, eight).single()
+        store.done(due.reminder.id, due.day)
+        assertTrue(ReminderTimes.due(store.all.value, eight).isEmpty())
+        store.undo(due.reminder.id, due.day)
+        assertEquals(due.day, ReminderTimes.due(store.all.value, eight).single().day)
+    }
+
+    @Test
     fun remindersSurviveARestartAndAreBounded() {
         assertFalse(store.add("   ", 60))
         repeat(ReminderStore.MAX) { assertTrue(store.add("Rappel $it", 60 * it)) }

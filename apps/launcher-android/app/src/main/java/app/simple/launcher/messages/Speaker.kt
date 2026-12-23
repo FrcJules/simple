@@ -2,6 +2,8 @@ package app.simple.launcher.messages
 
 import android.content.Context
 import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,57 +17,63 @@ import java.util.Locale
 class Speaker(private val context: Context, private val speaking: MutableStateFlow<Boolean> = MutableStateFlow(false)) : TextToSpeech.OnInitListener {
     private enum class State { STARTING, READY, FAILED }
 
-    private val tts = TextToSpeech(context.applicationContext, this)
+    private val main = Handler(Looper.getMainLooper())
     private var state = State.STARTING
     private var pending: String? = null
-    private var onUnavailable: (() -> Unit)? = null
+    private var onUnavailable: (() -> Unit)? = null // of the request in progress: also told when the engine fails half-way
 
     /** The request being read. The end of an earlier one, told late by the engine, must not look like the end of this one. */
-    @Volatile private var current = 0
+    private var current = 0
+
+    /** Last of the fields: without any engine, Android calls [onInit] from inside this constructor. */
+    private val tts = TextToSpeech(context.applicationContext, this)
 
     init {
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) = Unit
             override fun onDone(id: String?) = ended(id)
             override fun onStop(id: String?, interrupted: Boolean) = ended(id)
-            @Deprecated("Deprecated in Java") override fun onError(id: String?) = ended(id)
-            override fun onError(id: String?, errorCode: Int) = ended(id)
+            @Deprecated("Deprecated in Java") override fun onError(id: String?) = ended(id, failed = true)
+            override fun onError(id: String?, errorCode: Int) = ended(id, failed = true)
         })
     }
 
-    private fun ended(id: String?) {
-        if (id == current.toString()) speaking.value = false
+    /** The engine answers from its own thread. */
+    private fun ended(id: String?, failed: Boolean = false) {
+        main.post { if (id == current.toString()) finish(failed) }
+    }
+
+    private fun finish(failed: Boolean) {
+        val failure = onUnavailable
+        onUnavailable = null
+        speaking.value = false
+        if (failed) failure?.invoke()
     }
 
     override fun onInit(status: Int) {
         val result = if (status == TextToSpeech.SUCCESS) tts.setLanguage(Locale.getDefault()) else TextToSpeech.ERROR
         state = if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED || result == TextToSpeech.ERROR) State.FAILED else State.READY
         val text = pending
-        val failure = onUnavailable
         pending = null
-        onUnavailable = null
-        if (text != null) if (state == State.READY) say(text) else {
-            speaking.value = false
-            failure?.invoke()
-        }
+        if (text != null) if (state == State.READY) say(text) else finish(failed = true)
     }
 
     fun speak(text: String, onUnavailable: () -> Unit) {
+        this.onUnavailable = onUnavailable
         when (state) {
             State.READY -> say(text)
             State.STARTING -> {
                 pending = text
                 speaking.value = true
-                this.onUnavailable = onUnavailable
             }
-            State.FAILED -> onUnavailable()
+            State.FAILED -> finish(failed = true)
         }
     }
 
     private fun say(text: String) {
         current++
         speaking.value = true // before: a very short text may end before speak() returns
-        if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, current.toString()) != TextToSpeech.SUCCESS) speaking.value = false
+        if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, current.toString()) != TextToSpeech.SUCCESS) finish(failed = true)
     }
 
     /** Somebody asked to listen: with the sound of voices and music at zero, nothing at all would happen. Left alone otherwise. */
