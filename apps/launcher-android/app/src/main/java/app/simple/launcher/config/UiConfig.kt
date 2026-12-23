@@ -72,8 +72,8 @@ data class HomeConfig(val columns: Int, val tiles: List<TileConfig>) {
     companion object {
         val Default = HomeConfig(
             columns = 2,
-            // The four built-in rubriques; app tiles are added by the family.
-            tiles = TileAction.entries.filter { it != TileAction.APP }.map { TileConfig(it.wire, it, label = null, icon = it.defaultIcon) },
+            // The four built-in rubriques; "À l'aide" and app tiles are added by the family.
+            tiles = TileAction.entries.filter { it != TileAction.APP && it != TileAction.HELP }.map { TileConfig(it.wire, it, label = null, icon = it.defaultIcon) },
         )
     }
 }
