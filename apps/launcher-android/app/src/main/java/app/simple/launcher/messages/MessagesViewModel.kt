@@ -37,7 +37,7 @@ class MessagesViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Bumped to look the faces up again. */
     private val refreshTick = MutableStateFlow(0)
-    private var seenVersion = -1
+    @Volatile private var seenVersion = -1
 
     private val _items = MutableStateFlow<List<MessageItem>>(emptyList())
     val items: StateFlow<List<MessageItem>> = _items.asStateFlow()
@@ -96,14 +96,17 @@ class MessagesViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** The face of whoever wrote [m]: by number when the SMS carries one (an identity), by name otherwise (not an identity). */
-    private fun face(m: StoredMessage): Contact? =
-        faces.getOrPut(m.address ?: "name:${m.from}") {
-            try {
-                val repo = ContactsRepository(getApplication<Application>().contentResolver)
-                val c = if (m.address != null) repo.byNumber(m.address) else repo.byName(m.from)
-                c?.let { it.copy(photoUri = photos.uriFor(it.id) ?: it.photoUri) }
-            } catch (e: SecurityException) {
-                null // contacts permission not granted: show the initial instead
-            }
+    private fun face(m: StoredMessage): Contact? {
+        val key = m.address ?: "name:${m.from}"
+        if (key in faces) return faces[key]
+        val repo = ContactsRepository(getApplication<Application>().contentResolver)
+        val found = try {
+            val c = if (m.address != null) repo.byNumber(m.address) else repo.byName(m.from)
+            c?.let { it.copy(photoUri = photos.uriFor(it.id) ?: it.photoUri) }
+        } catch (e: SecurityException) {
+            null // contacts permission not granted: show the initial instead
         }
+        if (repo.unavailable) seenVersion = -1 else faces[key] = found // no answer is not "unknown": asked again next time
+        return found
+    }
 }

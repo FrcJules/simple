@@ -13,7 +13,7 @@ import java.util.Locale
 data class AppEntry(val packageName: String, val label: String)
 
 /** What a tile shows for an app: its own name and its own icon (a familiar picture beats any word). */
-data class AppInfo(val label: String, val icon: ImageBitmap?) {
+data class AppInfo(val label: String, val icon: ImageBitmap?, val updatedAt: Long = 0) {
     companion object {
         /** Not looked up yet: an ordinary tile without a name for an instant, never "application absente". */
         val Loading = AppInfo("", null)
@@ -39,11 +39,13 @@ object InstalledApps {
             .sortedBy { it.label.lowercase(Locale.getDefault()) }
     }
 
-    /** Name and icon of an installed app, or null if it is not (or no longer) installed. */
-    fun info(pm: PackageManager, packageName: String): AppInfo? =
+    /** Name and icon of an installed app, or null if it is not (or no longer) installed. [known] is kept as it is while the app was not updated. */
+    fun info(pm: PackageManager, packageName: String, known: AppInfo? = null): AppInfo? =
         try {
+            val updatedAt = pm.getPackageInfo(packageName, 0).lastUpdateTime
+            if (known != null && known.updatedAt == updatedAt && known.icon != null) return known
             val label = pm.getApplicationInfo(packageName, 0).loadLabel(pm).toString()
-            AppInfo(label, icon(pm, packageName))
+            AppInfo(label, icon(pm, packageName), updatedAt)
         } catch (e: PackageManager.NameNotFoundException) {
             null
         }

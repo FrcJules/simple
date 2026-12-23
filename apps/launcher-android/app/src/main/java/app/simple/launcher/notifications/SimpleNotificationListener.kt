@@ -43,8 +43,10 @@ class SimpleNotificationListener : NotificationListenerService() {
             MessageDiagnostics.record(applicationContext, getString(R.string.diag_notif_seen, source))
             return
         }
-        MessageDiagnostics.record(applicationContext, getString(if (incoming is Incoming.Message) R.string.diag_notif_message else R.string.diag_notif_missed, source))
-        if (incoming !is Incoming.Message) return // a missed call is only noted in the trail above: nothing is kept
+        if (incoming !is Incoming.Message) { // a missed call is only noted in the trail: nothing is kept
+            MessageDiagnostics.record(applicationContext, getString(R.string.diag_notif_missed, source))
+            return
+        }
         // Direct mode: the SMS themselves are copied from the system database (a copy made from this notification would double them).
         if (incoming.channel == Channel.SMS && SmsAccess.canRead(applicationContext)) {
             worker.execute { runCatching { SmsComponents.syncNew(applicationContext) } } // never on the main thread: the first copy reads the whole history
@@ -52,7 +54,10 @@ class SimpleNotificationListener : NotificationListenerService() {
         }
         // Kept on the phone so the launcher can show it; nothing leaves the phone.
         val message = StoredMessage(UUID.randomUUID().toString(), incoming.from, incoming.channel, incoming.text, sbn.postTime)
-        save { MessageStore.get(applicationContext).add(message) }
+        save {
+            MessageStore.get(applicationContext).add(message)
+            MessageDiagnostics.record(applicationContext, getString(R.string.diag_notif_message, source)) // said once it is true
+        }
     }
 
     /**

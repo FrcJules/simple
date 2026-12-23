@@ -114,7 +114,7 @@ private fun RowScope.Tile(tile: TileConfig, badge: Int, app: AppInfo?, pictureSi
                     else Icon(tile.icon.vector(), contentDescription = null, modifier = Modifier.size(pictureSize))
                 }
                 FitText(
-                    if (gone) stringResource(R.string.tile_app_gone) else (if (tile.action == TileAction.APP) app?.label else tile.label) ?: stringResource(tile.action.defaultLabel),
+                    if (gone) stringResource(R.string.tile_app_gone) else (if (tile.action == TileAction.APP) app?.label?.ifEmpty { null } else tile.label) ?: stringResource(tile.action.defaultLabel),
                     fontSize = 24.sp,
                 )
                 if (badge > 0) {
