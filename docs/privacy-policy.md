@@ -12,16 +12,18 @@ Simple est une application libre et gratuite. Elle n'a **ni compte, ni publicit�
 | Autorisation d'appeler | Lancer l'appel après votre confirmation | Reste sur le téléphone |
 | SMS et MMS (si Simple est votre application de messages) | Recevoir, afficher, lire à voix haute et envoyer vos messages | Reste sur le téléphone |
 | Notifications de SMS et de WhatsApp (expéditeur, heure, texte) — **facultatif**, si la famille active l'accès aux notifications | Afficher les messages WhatsApp (et les SMS si Simple n'est pas votre application de messages) dans Simple, et répondre à WhatsApp | Reste sur le téléphone |
+| Notifications d'appel manqué du téléphone et de WhatsApp (nom ou numéro, heure) — **facultatif**, même accès aux notifications, à partir de la version 0.3 | Afficher « Marie a appelé » sur l'accueil et proposer de rappeler un proche | Reste sur le téléphone, 6 jours au plus |
 | Photos choisies par la famille pour les proches (sélecteur de photos d'Android, sans autorisation supplémentaire) | Reconnaître la personne | Copiées dans l'application, restent sur le téléphone |
 | Prénom, code famille, réglages d'apparence | Réglages de la famille | Restent sur le téléphone, exclus des sauvegardes |
 
-L'application ne lit que les notifications des applications Messages et WhatsApp, et ignore toutes les autres (y compris celles de l'application Téléphone).
+L'application ne lit que les notifications des applications Messages, WhatsApp et Téléphone (celle-ci pour les appels manqués seulement), et ignore toutes les autres. Elle ne lit jamais le journal d'appels.
 
 ## Simple comme application de messages (SMS)
 Simple peut devenir votre application de messages par défaut ; c'est vous (ou votre famille) qui l'acceptez dans la question posée par Android, et vous pouvez revenir à une autre application à tout moment dans les réglages d'Android. Simple reçoit alors vos SMS et MMS : ils sont enregistrés dans la boîte de réception d'Android (comme avec toute application de messages) et dans l'historique de Simple, **sur votre téléphone uniquement**. Les messages existants sont copiés à l'activation. Les photos reçues par MMS sont téléchargées par Android auprès de votre opérateur, puis gardées dans le stockage privé de Simple, jamais dans votre galerie. Les messages que vous envoyez partent par votre opérateur, au destinataire que vous avez choisi, comme avec toute application de messages. Les codes de sécurité et alertes bancaires sont conservés mais masqués, et jamais lus à voix haute.
 
 ## Conservation
 - **Historique des messages** (SMS, MMS, WhatsApp) : conservé sans limite de durée tant que vous ne l'effacez pas, pour pouvoir le relire et l'écouter ; stockage privé de l'application, exclu des sauvegardes, supprimé à la désinstallation. Les SMS enregistrés dans la boîte de réception d'Android, eux, **restent** dans Android, comme avec toute application de messages, même après la désinstallation de Simple.
+- **Appels manqués** : 6 jours au plus, 20 personnes au plus ; effacés avec les messages dans « Réglages famille ».
 - Photos choisies pour les proches : stockage privé de l'application, jamais dans vos contacts, supprimées à la désinstallation.
 
 ## Dictée et lecture à voix haute
@@ -34,7 +36,7 @@ Si vous répondez à un message WhatsApp avec Simple, votre texte est remis à W
 Aucune donnée n'est vendue, partagée ou transmise au développeur ni à un tiers.
 
 ## Vos droits
-Vous pouvez effacer les messages conservés et les photos des proches dans « Réglages famille ». Vous pouvez à tout moment retirer l'accès aux contacts, aux notifications ou le rôle d'application de messages dans les réglages d'Android, ou désinstaller l'application, ce qui supprime toutes les données que Simple a stockées (sauf la boîte SMS d'Android, voir plus haut).
+Vous pouvez effacer les messages et appels manqués conservés et les photos des proches dans « Réglages famille ». Vous pouvez à tout moment retirer l'accès aux contacts, aux notifications ou le rôle d'application de messages dans les réglages d'Android, ou désinstaller l'application, ce qui supprime toutes les données que Simple a stockées (sauf la boîte SMS d'Android, voir plus haut).
 
 ## Enfants
 Simple ne s'adresse pas aux enfants.

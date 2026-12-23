@@ -107,7 +107,7 @@
     <string name="setup_sec_erase">Erase</string>
     <string name="setup_sec_erase_sub">Empty the messages or photos kept by Simple</string>
     <string name="setup_menu_hint">To come back here: the “Family settings” icon of the phone, or 7 taps on the time at the top of the home screen.</string>
-    <string name="setup_messages_how">Simple shows the messages received after notification access is turned on (the phone\'s Messages app and WhatsApp). Older messages are not imported.</string>
+    <string name="setup_messages_how">Simple shows the messages received after notification access is turned on (the phone\'s Messages app and WhatsApp). Missed calls are shown on the home screen. Older messages are not imported.</string>
     <string name="setup_sms_app_ok">The phone\'s messaging app: %1$s (supported)</string>
     <string name="setup_sms_app_unknown">The phone\'s messaging app: %1$s. Simple does not recognise it yet: its messages will not appear.</string>
     <string name="setup_sms_app_none">No messaging app was found on this phone.</string>
@@ -234,7 +234,7 @@
     <string name="setup_save">Save</string>
     <string name="setup_saved">Saved.</string>
     <string name="setup_access_on">Notification access: on</string>
-    <string name="setup_access_off">Notification access: off. It is only used for SMS and WhatsApp messages, and nothing leaves the phone.</string>
+    <string name="setup_access_off">Notification access: off. It is only used for SMS and WhatsApp messages and missed calls, and nothing leaves the phone.</string>
     <string name="setup_open_access">Open notification access</string>
     <string name="setup_refresh">Check again</string>
     <string name="messages_title">My messages</string>

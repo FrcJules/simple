@@ -20,11 +20,12 @@ Simple est **une seule application Android** (`apps/launcher-android`, Kotlin + 
 
 ## Modules (`app/src/main/java/app/simple/launcher/`)
 - **Accueil et appels** (`MainActivity`, `Contacts*`, `FavoritesStore`, `HomeRole`) : launcher HOME, proches en photos, appel après confirmation.
+- **Appels manqués** (`calls/`) : un bandeau sur l'accueil, lu dans les notifications, gardé 6 jours au plus ([ADR 0009](adr/0009-appels-manques.md)).
 - **Apparence** (`config/`) : thème et cases décrits par un JSON validé ([customization.md](customization.md)), cases d'applications du téléphone (`apps/`).
 - **Messages** (`messages/`) : historique illimité en SQLite ([ADR 0005](adr/0005-sms-par-defaut-et-historique-illimite.md)), conversations par personne, textes sensibles masqués, lecture à voix haute, journal de diagnostic sans contenu.
 - **SMS** (`sms/`) : rôle d'application SMS par défaut (réception, envoi, import de l'historique, statut d'envoi). Le « mode direct » ([ADR 0007](adr/0007-sms-mode-direct.md)) n'existe que dans les versions de test (`BuildConfig.SMS_DIRECT_MODE_OFFERED`, récepteur `SMS_RECEIVED` déclaré dans `src/debug/AndroidManifest.xml`).
 - **MMS** (`mms/`) : réception (décodeur borné, images vérifiées, fichiers privés) et envoi d'une photo (réduite, sans métadonnées).
-- **Notifications** (`notifications/`) : `NotificationListenerService` limité à une liste blanche (applications Messages et WhatsApp ; les notifications de l'application Téléphone ne sont plus lues) ; réponse WhatsApp par l'action « Répondre » de la notification ([ADR 0002](adr/0002-notifications-plutot-que-journal-d-appels.md)).
+- **Notifications** (`notifications/`) : `NotificationListenerService` limité à une liste blanche (applications Messages et WhatsApp, et Téléphone pour les appels manqués) ; réponse WhatsApp par l'action « Répondre » de la notification ([ADR 0002](adr/0002-notifications-plutot-que-journal-d-appels.md)).
 - **Sécurité** (`security/`) : code famille (PBKDF2, empreinte scellée par le Keystore) ; `LegacyHubCleanup` efface au premier démarrage les données d'appairage laissées par une version antérieure à la v0.2.0.
 
 ## Versions de l'application

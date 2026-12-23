@@ -71,7 +71,8 @@
         <activity
             android:name=".SetupActivity"
             android:exported="true"
-            android:label="@string/setup_label">
+            android:label="@string/setup_label"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

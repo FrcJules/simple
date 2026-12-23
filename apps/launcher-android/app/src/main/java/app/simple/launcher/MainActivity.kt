@@ -28,7 +28,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import app.simple.launcher.apps.AppInfo
 import app.simple.launcher.apps.InstalledApps
 import app.simple.launcher.calls.MissedCallsViewModel
@@ -76,6 +78,7 @@ import app.simple.launcher.ui.PickContactScreen
 import app.simple.launcher.ui.ReplyConfirmScreen
 import app.simple.launcher.ui.SmsRoleScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -241,7 +244,18 @@ class MainActivity : ComponentActivity() {
             val files = MmsFiles(this)
             files.transferFile(name)?.let { cameraTarget = files.uriFor(it) }
         }
-        lifecycleScope.launch(Dispatchers.IO) { MmsFiles(this@MainActivity).cleanOldTransfers(System.currentTimeMillis() - STALE_TRANSFER_MS) }
+        // A contact change is often told late, once we are already in front: names, faces and above all numbers follow it.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                PeopleChanges.changes.collect {
+                    if (granted(Manifest.permission.READ_CONTACTS)) {
+                        contactsVm.refreshIfChanged()
+                        messagesVm.refreshIfChanged()
+                    }
+                    delay(PEOPLE_CHANGES_PAUSE_MS) // a contacts synchronisation tells its changes in bursts
+                }
+            }
+        }
         // The home display was removed: its old pairing (address, fingerprint, token, Keystore key) is erased once, off the main thread.
         if (savedInstanceState == null) lifecycleScope.launch(Dispatchers.IO) { LegacyHubCleanup(this@MainActivity).runOnce() }
         if (savedInstanceState == null) {
@@ -268,6 +282,7 @@ class MainActivity : ComponentActivity() {
             }
             val c = calling
             val image = viewingImage
+            BackHandler(enabled = isHomeApp) {} // first, so that every screen's own Back comes before it
             CompositionLocalProvider(LocalThemeConfig provides uiConfig.theme) {
                 if (image != null) {
                     BackHandler { viewingImage = null }
@@ -289,7 +304,6 @@ class MainActivity : ComponentActivity() {
                 } else when (screen) {
                     Screen.HOME -> {
                         val missedCall by missedCallsVm.latest.collectAsStateWithLifecycle()
-                        BackHandler(enabled = isHomeApp) {}
                         HomeScreen(
                             seniorName = seniorName,
                             unreadMessages = unread,
@@ -508,8 +522,11 @@ class MainActivity : ComponentActivity() {
             contactsVm.refreshIfChanged()
             messagesVm.refreshIfChanged() // a photo may have been chosen in "Réglages famille"
         }
+        val inUse = setOfNotNull(cameraTarget?.lastPathSegment, photoToSend?.lastPathSegment)
         // A picture message whose download never finished becomes "not received", with a retry, instead of waiting forever.
         lifecycleScope.launch(Dispatchers.IO) {
+            // Here and not only at the start: the home screen may live for weeks, and a camera original must not.
+            MmsFiles(this@MainActivity).cleanOldTransfers(System.currentTimeMillis() - STALE_TRANSFER_MS, keep = inUse)
             MessageStore.get(this@MainActivity).apply {
                 expireStaleDownloads(System.currentTimeMillis() - STALE_DOWNLOAD_MS)
                 expireStaleSends(System.currentTimeMillis() - STALE_DOWNLOAD_MS)
@@ -609,7 +626,8 @@ class MainActivity : ComponentActivity() {
     private fun refreshTileApps() {
         val packages = uiConfig.home.tiles.mapNotNull { it.app }.distinct()
         if (packages.isEmpty()) return
-        lifecycleScope.launch { appInfos = withContext(Dispatchers.IO) { packages.associateWith { InstalledApps.info(packageManager, it) } } }
+        val known = appInfos
+        lifecycleScope.launch { appInfos = withContext(Dispatchers.IO) { packages.associateWith { InstalledApps.info(packageManager, it, known[it]) } } }
     }
 
     /** Null only when the app is known to be gone. */
@@ -975,6 +993,7 @@ class MainActivity : ComponentActivity() {
         const val STATE_REPLY_TEXT = "reply_text"
         private val NEEDS_CONVERSATIONS = setOf(Screen.MESSAGE, Screen.REPLY, Screen.PHOTO_CHOICE, Screen.PHOTO_CONFIRM)
         const val STALE_TRANSFER_MS = 20 * 60 * 1000L
+        const val PEOPLE_CHANGES_PAUSE_MS = 500L
         const val STALE_DOWNLOAD_MS = 10 * 60 * 1000L
         val SMS_SCHEMES = setOf("sms", "smsto") // mms:/mmsto: once MMS are handled
     }

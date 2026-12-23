@@ -29,6 +29,7 @@ Légende :
 | Messages : codes à usage unique masqués jusqu'au toucher | **Testé (émulateur)** |
 | Messages : lecture à voix haute | Codé ; son jamais entendu (émulateur) |
 | Messages : répondre par la dictée | Chemins d'erreur **testés (émulateur)** ; **dictée réussie jamais essayée** (pas de reconnaissance vocale sur l'émulateur) |
+| Appels manqués : bandeau sur l'accueil, rappeler ([ADR 0009](adr/0009-appels-manques.md)) | Testé ; notifications réelles à essayer |
 | Appareil photo et galerie | Ouvrent les applications du système (ADR 0005) |
 | Notifications SMS (quand Simple n'est pas l'application SMS) | Testé (décodeur) |
 | Notifications WhatsApp | Testé (décodeur) ; pas de WhatsApp sur l'émulateur |

@@ -1,9 +1,9 @@
 # État du projet (pour reprendre le travail)
 
-*Mis à jour le 10 décembre 2026. À tenir à jour à la fin de chaque session de travail (humaine ou Claude).*
+*Mis à jour le 23 décembre 2026. À tenir à jour à la fin de chaque session de travail (humaine ou Claude).*
 
 ## Où en est l'application
-- **v0.2.1** publiée sur la piste **test interne** de Google Play (v0.2.0 y est restée en brouillon). Simple est proposé comme **application SMS par défaut** ; l'application n'a **aucun accès à Internet** (vérifié en CI).
+- **v0.2.2** publiée sur la piste **test interne** de Google Play (v0.2.0 y est restée en brouillon). Simple est proposé comme **application SMS par défaut** ; l'application n'a **aucun accès à Internet** (vérifié en CI).
 - L'écran maison Raspberry Pi est **abandonné** (2026-11-28) : code retiré du dépôt, documents et ADR marqués caducs.
 - **Jamais essayé sur un vrai téléphone** : SMS, **MMS avec un vrai opérateur**, dictée, réponse WhatsApp ([real-phone-test.md](real-phone-test.md)). C'est la priorité avant toute promotion au-delà du test interne.
 
@@ -14,11 +14,10 @@
 
 ## Prochains chantiers techniques
 - **Avant le 2027-03-01** : vérifier si CodeQL analyse Kotlin ≥ 2.4.30 ; si oui, retirer la règle `ignore` de `.github/dependabot.yml` (plugin Kotlin Compose bloqué en 2.4.x en attendant) et faire la mise à jour.
-- Conversation (fait le 2026-12-01, #155) : nom de l'expéditeur sur la ligne de l'heure, en-tête compact, boutons 72 dp quand la place manque ; reste à signaler qu'il y a des messages plus haut (flèche ou fondu) quand la liste défile.
+- Conversation (fait le 2026-12-01, #155) : nom de l'expéditeur sur la ligne de l'heure, en-tête compact, boutons 72 dp quand la place manque.
 - Identité visuelle (2026-12-10, [ADR 0008](adr/0008-identite-visuelle.md)) : logo « quatre cases », palette Châtaigne (brun chaud) par défaut + 4 palettes au choix dans les réglages famille, police Atkinson Hyperlegible, contrastes vérifiés aussi en vue daltonienne. Fait (#166). Captures du Store, icône 512 px, bannière et titre à jour dans `fastlane/` ; notes de version Play prêtes. Reste au mainteneur : recopier titre, icône, bannière et captures dans la Play Console (la publication n'envoie que l'AAB et les notes de version). Pendant l'essai réel, observer la réaction au zéro barré d'Atkinson (« 3Ø »).
 - Revue UI (fait le 2026-12-10) : bouton secondaire commun `SecondaryButton` (bordure épaisse couleur du texte du thème), échelle `SimpleType`, bouton Retour / Annuler toujours en bas, pastille aux couleurs du thème. Reste : passer les tailles écrites en dur restantes sur `SimpleType` au fil des modifications.
-- Écran « Répondre à … » (`ReplyConfirmScreen`) sur petit écran : le texte d'explication est coupé, « Écouter ma réponse » et « Dire autre chose » sont cachés dans la zone qui défile ; trois boutons à contour forment un bloc lourd (passer les deux du milieu en boutons texte avec icône). Boutons sur 2 lignes : centrer texte et icône comme les boutons sur une ligne (un `PrimaryButton(icon, label)` commun).
-- Code famille : 4 chiffres minimum aujourd'hui, prévoir 6 et refuser les années de naissance ; calcul PBKDF2 hors du fil principal.
+- v0.3 (2026-12-23, [conception](superpowers/specs/2026-12-23-v0.3-design.md)) : accueil plus rapide (rien sur le disque depuis le fil principal), appels manqués sur l'accueil ([ADR 0009](adr/0009-appels-manques.md)), écran « Répondre à … » refait, boutons « Plus anciens / Plus récents », code famille de 6 chiffres. Reste : essai réel des notifications d'appel manqué selon les fabricants et WhatsApp, mesure du démarrage sur un vrai téléphone.
 - `MmsFileProvider` non exporté depuis v0.2.0 : à confirmer pendant l'essai MMS réel.
 
 ## Comment on travaille ici (leçons apprises)

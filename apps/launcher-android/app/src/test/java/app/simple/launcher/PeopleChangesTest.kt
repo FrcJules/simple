@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.simple.launcher.photos.ContactPhotoStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,6 +24,19 @@ class PeopleChangesTest {
     }
 
     @Test fun choosingAPersonIsSeen() = moves { FavoritesStore(context).toggle(7) }
+
+    @Test fun forgettingEveryPersonIsSeen() = moves { FavoritesStore(context).clear() }
+
+    @Test fun aNewPhotoIsSeen() {
+        val source = java.io.File(context.cacheDir, "new.png")
+        source.outputStream().use { android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        moves { assertTrue(ContactPhotoStore(context).save(7, context.contentResolver, android.net.Uri.fromFile(source))) }
+    }
+
+    @Test fun aChangeInThePhonesContactsIsSeen() {
+        PeopleChanges.watch(context)
+        moves { context.contentResolver.notifyChange(android.provider.ContactsContract.Contacts.CONTENT_URI, null) }
+    }
 
     @Test fun removingAPhotoIsSeen() = moves { ContactPhotoStore(context).remove(7) }
 

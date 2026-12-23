@@ -44,10 +44,12 @@ class SimpleNotificationListener : NotificationListenerService() {
             MessageDiagnostics.record(applicationContext, getString(R.string.diag_notif_seen, source))
             return
         }
-        MessageDiagnostics.record(applicationContext, getString(if (incoming is Incoming.Message) R.string.diag_notif_message else R.string.diag_notif_missed, source))
         if (incoming is Incoming.MissedCall) {
             val at = sbn.notification.`when`.takeIf { it > 0 } ?: sbn.postTime // the time of the call: the same when the notification is posted again
-            save { MissedCallStore.get(applicationContext).add(incoming.from, at) }
+            save {
+                MissedCallStore.get(applicationContext).add(incoming.from, at)
+                MessageDiagnostics.record(applicationContext, getString(R.string.diag_notif_missed, source))
+            }
             return
         }
         if (incoming !is Incoming.Message) return
@@ -58,7 +60,10 @@ class SimpleNotificationListener : NotificationListenerService() {
         }
         // Kept on the phone so the launcher can show it; nothing leaves the phone.
         val message = StoredMessage(UUID.randomUUID().toString(), incoming.from, incoming.channel, incoming.text, sbn.postTime)
-        save { MessageStore.get(applicationContext).add(message) }
+        save {
+            MessageStore.get(applicationContext).add(message)
+            MessageDiagnostics.record(applicationContext, getString(R.string.diag_notif_message, source)) // said once it is true
+        }
     }
 
     /**
