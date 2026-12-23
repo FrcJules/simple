@@ -1,0 +1,7 @@
+# Code Android compiles at installation instead of on first use (the libraries bring their own rules): a launcher must be instant after a restart.
+HSPLapp/simple/launcher/MainActivity;->**(**)**
+HSPLapp/simple/launcher/*ViewModel;->**(**)**
+HSPLapp/simple/launcher/config/**;->**(**)**
+HSPLapp/simple/launcher/messages/**;->**(**)**
+HSPLapp/simple/launcher/ui/**;->**(**)**
+Lapp/simple/launcher/**;

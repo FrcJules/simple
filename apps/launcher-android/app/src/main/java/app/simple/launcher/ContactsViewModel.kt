@@ -32,7 +32,15 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
     /** Ids chosen by the family. */
     val chosen: StateFlow<Set<Long>> = _chosen.asStateFlow()
 
+    private var seenVersion = -1
+
+    /** [refresh], but only when a contact, a photo or the family's choice changed since the last time. */
+    fun refreshIfChanged() {
+        if (seenVersion != PeopleChanges.version) refresh()
+    }
+
     fun refresh() {
+        seenVersion = PeopleChanges.version // before reading: a change that comes meanwhile is read next time
         viewModelScope.launch {
             val (shown, ids) = withContext(Dispatchers.IO) {
                 try {

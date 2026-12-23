@@ -51,9 +51,16 @@ class SimpleNotificationListener : NotificationListenerService() {
             return
         }
         // Kept on the phone so the launcher can show it; nothing leaves the phone.
-        MessageStore.get(applicationContext).add(
-            StoredMessage(UUID.randomUUID().toString(), incoming.from, incoming.channel, incoming.text, sbn.postTime),
-        )
+        val message = StoredMessage(UUID.randomUUID().toString(), incoming.from, incoming.channel, incoming.text, sbn.postTime)
+        save { MessageStore.get(applicationContext).add(message) }
+    }
+
+    /**
+     * Off the main thread (this process also draws the home screen), one at a time and in order. A full storage loses one line,
+     * said in the family's trail; it must never take the home screen down.
+     */
+    private fun save(write: () -> Unit) = worker.execute {
+        runCatching(write).onFailure { MessageDiagnostics.record(applicationContext, getString(R.string.diag_save_error)) }
     }
 
     private fun shortName(packageName: String) = when (packageName) {

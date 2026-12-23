@@ -19,10 +19,12 @@ class FavoritesStore(context: Context) {
         val next = ids().toMutableSet()
         val chosen = if (id in next) { next.remove(id); false } else { next.add(id); true }
         prefs.edit().putStringSet("ids", next.map { it.toString() }.toSet()).commit()
+        PeopleChanges.bump()
         return chosen
     }
 
     fun clear() {
         prefs.edit().remove("ids").commit()
+        PeopleChanges.bump()
     }
 }

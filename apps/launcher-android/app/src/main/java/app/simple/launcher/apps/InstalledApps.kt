@@ -13,7 +13,12 @@ import java.util.Locale
 data class AppEntry(val packageName: String, val label: String)
 
 /** What a tile shows for an app: its own name and its own icon (a familiar picture beats any word). */
-data class AppInfo(val label: String, val icon: ImageBitmap?)
+data class AppInfo(val label: String, val icon: ImageBitmap?) {
+    companion object {
+        /** Not looked up yet: an ordinary tile without a name for an instant, never "application absente". */
+        val Loading = AppInfo("", null)
+    }
+}
 
 /** The apps installed on the phone, as the launcher sees them. Only launchable apps (those with a launcher icon) are ever listed. */
 object InstalledApps {

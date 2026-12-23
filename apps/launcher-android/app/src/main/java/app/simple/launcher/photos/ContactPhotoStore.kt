@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import app.simple.launcher.PeopleChanges
 import java.io.File
 import java.io.IOException
 
@@ -22,10 +23,12 @@ class ContactPhotoStore(context: Context) {
     /** Deletes every photo chosen through the app ("Effacer les photos" in Réglages famille). */
     fun clearAll() {
         dir.listFiles()?.forEach { it.delete() }
+        PeopleChanges.bump()
     }
 
     fun remove(contactId: Long) {
         File(dir, "$contactId.jpg").delete()
+        PeopleChanges.bump()
     }
 
     /** Scales the picked image down to [MAX_SIDE] px, fixes its rotation and stores it as JPEG. */
@@ -48,7 +51,7 @@ class ContactPhotoStore(context: Context) {
                 dir.mkdirs()
                 val tmp = File(dir, "$contactId.tmp")
                 tmp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
-                tmp.renameTo(File(dir, "$contactId.jpg"))
+                tmp.renameTo(File(dir, "$contactId.jpg")).also { PeopleChanges.bump() }
             }
         } catch (e: IOException) {
             false

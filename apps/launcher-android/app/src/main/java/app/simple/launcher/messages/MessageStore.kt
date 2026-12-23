@@ -219,28 +219,28 @@ class MessageStore(
     /** Downloads that never finished (the process died, no network): they become "not received" so the person can retry. */
     @Synchronized
     fun expireStaleDownloads(olderThanMs: Long) {
-        helper.writableDatabase.execSQL(
-            "UPDATE messages SET status = ? WHERE mms = 1 AND outgoing = 0 AND status = ? AND id IN (SELECT message_id FROM mms_pending WHERE since < ?)",
-            arrayOf<Any>(MessageStatus.FAILED.code, MessageStatus.SENDING.code, olderThanMs),
+        val changed = helper.writableDatabase.update(
+            "messages", failedStatus(), "mms = 1 AND outgoing = 0 AND status = ${MessageStatus.SENDING.code} AND id IN (SELECT message_id FROM mms_pending WHERE since < $olderThanMs)", null,
         )
-        publish()
+        if (changed > 0) publish() // asked at every return to the home screen: nothing is read again when nothing changed
     }
 
     /** A picture message that never got an answer from the operator becomes "not sent", with a retry. */
     @Synchronized
     fun expireStaleSends(olderThanMs: Long) {
-        helper.writableDatabase.execSQL(
-            "UPDATE messages SET status = ? WHERE mms = 1 AND outgoing = 1 AND status = ? AND at < ?",
-            arrayOf<Any>(MessageStatus.FAILED.code, MessageStatus.SENDING.code, olderThanMs),
+        val changed = helper.writableDatabase.update(
+            "messages", failedStatus(), "mms = 1 AND outgoing = 1 AND status = ${MessageStatus.SENDING.code} AND at < $olderThanMs", null,
         )
-        publish()
+        if (changed > 0) publish()
     }
+
+    private fun failedStatus() = ContentValues().apply { put("status", MessageStatus.FAILED.code) }
 
     /** Opening a conversation reads everything received in it. */
     @Synchronized
     fun markThreadRead(key: String) {
-        helper.writableDatabase.update("messages", ContentValues().apply { put("read", 1) }, "thread = ? AND outgoing = 0", arrayOf(key))
-        publish()
+        val changed = helper.writableDatabase.update("messages", ContentValues().apply { put("read", 1) }, "thread = ? AND outgoing = 0 AND read = 0", arrayOf(key))
+        if (changed > 0) publish()
     }
 
     @Synchronized
