@@ -6,7 +6,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.AudioAttributes
 import android.media.AudioManager
+import android.media.Ringtone
+import android.media.RingtoneManager
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,12 +25,17 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import java.time.LocalTime
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 
-/** Why the family's calls would not reach the person holding the phone, although nothing looks wrong (ADR 0010). */
-enum class Unreachable { AIRPLANE, MUTED }
+/**
+ * Why the family's calls would not reach the person holding the phone, although nothing looks wrong (ADR 0010).
+ * [SILENCED]: muted too, but in a way only Android's own settings may undo. [SOUND_BACK]: just repaired, said for a few seconds.
+ */
+enum class Unreachable { AIRPLANE, MUTED, SILENCED, SOUND_BACK }
 
 /** What the phone says about itself; read with public system settings, no permission. */
-data class PhoneSound(val airplane: Boolean, val ringerMode: Int, val ringVolume: Int, val interruptions: Int, val fixedVolume: Boolean = false)
+data class PhoneSound(val airplane: Boolean, val ringerMode: Int, val ringVolume: Int, val interruptions: Int, val fixedVolume: Boolean = false, val mayLeaveSilence: Boolean = false)
 
 object Reachability {
     /**
@@ -38,7 +47,9 @@ object Reachability {
         p.fixedVolume -> null // a device without a volume of its own
         p.interruptions == NotificationManager.INTERRUPTION_FILTER_PRIORITY -> null
         p.interruptions == NotificationManager.INTERRUPTION_FILTER_NONE || p.interruptions == NotificationManager.INTERRUPTION_FILTER_ALARMS ->
-            if (time in MORNING..EVENING) Unreachable.MUTED else null
+            if (time in MORNING..EVENING) Unreachable.SILENCED else null
+        // Android ties the silent mode to "Ne pas déranger": an app without access to it may only leave the vibrating mode.
+        p.ringerMode == AudioManager.RINGER_MODE_SILENT && !p.mayLeaveSilence -> Unreachable.SILENCED
         // Vibrating counts as muted: a phone on a table or in another room is not heard.
         p.ringerMode != AudioManager.RINGER_MODE_NORMAL || p.ringVolume == 0 -> Unreachable.MUTED
         else -> null
@@ -53,23 +64,42 @@ object Reachability {
             ringVolume = audio?.getStreamVolume(AudioManager.STREAM_RING) ?: 1,
             interruptions = notifications?.currentInterruptionFilter ?: NotificationManager.INTERRUPTION_FILTER_UNKNOWN,
             fixedVolume = audio?.isVolumeFixed ?: true,
+            mayLeaveSilence = notifications?.isNotificationPolicyAccessGranted ?: false,
         )
     }
 
     /** One touch puts the ringtone back where Android lets an app do it; otherwise its own settings open at the right place. */
     fun repair(c: Context, problem: Unreachable) {
         if (problem == Unreachable.AIRPLANE) return open(c, Settings.ACTION_AIRPLANE_MODE_SETTINGS) // no app may switch it off itself
+        if (problem == Unreachable.SILENCED) return open(c, Settings.ACTION_SOUND_SETTINGS)
         try {
             c.getSystemService(AudioManager::class.java)?.let { audio ->
                 if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
                 val loud = (audio.getStreamMaxVolume(AudioManager.STREAM_RING) * LOUD).toInt().coerceAtLeast(1)
-                // FLAG_PLAY_SOUND: the ringtone's volume is heard at once, the proof that it worked.
-                if (audio.getStreamVolume(AudioManager.STREAM_RING) < loud) audio.setStreamVolume(AudioManager.STREAM_RING, loud, AudioManager.FLAG_PLAY_SOUND)
+                if (audio.getStreamVolume(AudioManager.STREAM_RING) < loud) audio.setStreamVolume(AudioManager.STREAM_RING, loud, 0)
             }
         } catch (e: SecurityException) {
-            // Leaving full silence touches "Ne pas déranger", which Android keeps for itself.
+            // Silenced since the screen was drawn: the settings open below.
         }
-        if (of(read(c), LocalTime.NOON) == Unreachable.MUTED) open(c, Settings.ACTION_SOUND_SETTINGS)
+        repairs.value++
+        if (of(read(c), LocalTime.NOON) == null) beep(c) else open(c, Settings.ACTION_SOUND_SETTINGS)
+    }
+
+    /** Counts the repairs, so that the banner goes away at once: the volume alone has no broadcast. */
+    internal val repairs = MutableStateFlow(0)
+
+    /** Kept: Android stops a sound nobody holds any more. */
+    private var proof: Ringtone? = null
+
+    /** One short sound at the ringtone's volume: the proof that it worked. */
+    private fun beep(c: Context) {
+        runCatching {
+            proof?.stop()
+            proof = RingtoneManager.getRingtone(c.applicationContext, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))?.apply {
+                audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).build()
+                play()
+            }
+        }
     }
 
     private fun open(c: Context, action: String) {
@@ -89,6 +119,9 @@ object Reachability {
     private const val LOUD = 0.8f
 }
 
+/** Long enough to read "Le son est remis". */
+private const val SAID_MS = 4_000L
+
 /** Follows the phone's sound and network switches while the home screen is in view, and never otherwise (see rememberHomeStatus). */
 @Composable
 fun rememberUnreachable(): Unreachable? {
@@ -96,9 +129,11 @@ fun rememberUnreachable(): Unreachable? {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var problem by remember { mutableStateOf(Reachability.of(Reachability.read(context), LocalTime.now())) }
     LaunchedEffect(lifecycle) {
+        var seen = Reachability.repairs.value
+        var sayUntil = 0L
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             fun update() {
-                problem = Reachability.of(Reachability.read(context), LocalTime.now())
+                problem = Reachability.of(Reachability.read(context), LocalTime.now()) ?: Unreachable.SOUND_BACK.takeIf { SystemClock.elapsedRealtime() < sayUntil }
             }
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(c: Context, intent: Intent) = update()
@@ -113,9 +148,17 @@ fun rememberUnreachable(): Unreachable? {
                 ContextCompat.RECEIVER_NOT_EXPORTED,
             )
             try {
-                while (true) {
-                    update()
-                    delay(60_000) // the volume alone has no broadcast, and the night begins and ends
+                Reachability.repairs.collectLatest { count ->
+                    if (count != seen) {
+                        seen = count
+                        sayUntil = SystemClock.elapsedRealtime() + SAID_MS
+                        update()
+                        delay(SAID_MS)
+                    }
+                    while (true) {
+                        update()
+                        delay(60_000) // the volume alone has no broadcast, and the night begins and ends
+                    }
                 }
             } finally {
                 context.unregisterReceiver(receiver)

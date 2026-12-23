@@ -45,7 +45,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sms
-import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -238,7 +238,7 @@ fun ConversationScreen(
                 }
                 if (canListen || canWrite) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                        if (canListen) ListenButton({ heard = true; onListen() }, speaking = speaking, main = listenIsMain, height = actionHeight, modifier = Modifier.weight(1f))
+                        if (canListen) ListenButton(settled(speaking) { heard = true; onListen() }, speaking = speaking, main = listenIsMain, height = actionHeight, modifier = Modifier.weight(1f))
                         if (canWrite) ReplyButton(onReply, main = !listenIsMain, isNew = messages.isEmpty(), height = actionHeight, modifier = Modifier.weight(1f))
                     }
                 }
@@ -397,7 +397,7 @@ private val PAIR_BUTTON_PADDING = PaddingValues(horizontal = 8.dp, vertical = 8.
 /** The same place reads and stops: whoever is surprised by the voice finds the button under the finger. */
 @Composable
 private fun ListenLabel(speaking: Boolean) =
-    StackedLabel(if (speaking) Icons.Filled.Stop else Icons.Filled.VolumeUp, stringResource(if (speaking) R.string.message_listen_stop else R.string.message_listen))
+    StackedLabel(if (speaking) Icons.Filled.StopCircle else Icons.Filled.VolumeUp, stringResource(if (speaking) R.string.message_listen_stop else R.string.message_listen))
 
 @Composable
 private fun ListenButton(onClick: () -> Unit, speaking: Boolean, main: Boolean, height: Dp, modifier: Modifier = Modifier) {
@@ -470,7 +470,7 @@ fun ReplyConfirmScreen(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                SecondaryButton(onListen, Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { ListenLabel(speaking) }
+                SecondaryButton(settled(speaking, onListen), Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { ListenLabel(speaking) }
                 SecondaryButton(onRedo, Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { StackedLabel(Icons.Filled.Mic, stringResource(R.string.reply_redo)) }
             }
             if (!short) hint()
