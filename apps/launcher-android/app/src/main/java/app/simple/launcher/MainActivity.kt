@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.NotificationManagerCompat
@@ -35,6 +36,8 @@ import app.simple.launcher.apps.AppInfo
 import app.simple.launcher.apps.InstalledApps
 import app.simple.launcher.calls.MissedCallsViewModel
 import app.simple.launcher.phone.Reachability
+import app.simple.launcher.reminders.ReminderTimes
+import app.simple.launcher.reminders.RemindersViewModel
 import app.simple.launcher.phone.Unreachable
 import app.simple.launcher.ui.RepairScreen
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -94,6 +97,7 @@ class MainActivity : ComponentActivity() {
     private val contactsVm: ContactsViewModel by viewModels()
     private val messagesVm: MessagesViewModel by viewModels()
     private val missedCallsVm: MissedCallsViewModel by viewModels()
+    private val remindersVm: RemindersViewModel by viewModels()
     private var repairing by mutableStateOf(Unreachable.AIRPLANE)
     private val profile by lazy { ProfileStore(this) }
     private val uiConfigStore by lazy { UiConfigStore(this) }
@@ -315,11 +319,15 @@ class MainActivity : ComponentActivity() {
                 } else when (screen) {
                     Screen.HOME -> {
                         val missedCall by missedCallsVm.latest.collectAsStateWithLifecycle()
+                        val status = rememberHomeStatus()
+                        val reminders by remindersVm.reminders.collectAsStateWithLifecycle()
+                        val noted by remindersVm.noted.collectAsStateWithLifecycle()
+                        val due = noted ?: remember(reminders, status.time) { ReminderTimes.due(reminders, java.time.ZonedDateTime.now()).firstOrNull() }
                         HomeScreen(
                             seniorName = seniorName,
                             unreadMessages = unread,
                             config = uiConfig,
-                            status = rememberHomeStatus(),
+                            status = status,
                             onSecretTap = { startActivity(Intent(this, SetupActivity::class.java).putExtra(SetupActivity.EXTRA_FROM_HOME, true)) },
                             onTile = ::onTile,
                             appInfo = ::appInfo,
@@ -330,6 +338,9 @@ class MainActivity : ComponentActivity() {
                             onMissedCallSeen = { missedCallsVm.markSeen(it) },
                             onMissedCallUndo = { missedCallsVm.undoSeen() },
                             unreachable = rememberUnreachable(),
+                            reminder = due,
+                            onReminderDone = { remindersVm.done(it) },
+                            onReminderUndo = { remindersVm.undo() },
                             onRepair = { if (it == Unreachable.MUTED) Reachability.repair(this, it) else { repairing = it; screen = Screen.REPAIR } },
                         )
                         callBack?.let { who ->
@@ -546,6 +557,7 @@ class MainActivity : ComponentActivity() {
         loadUiConfig()
         refreshTileApps()
         missedCallsVm.refresh()
+        remindersVm.refresh()
         lifecycleScope.launch { isHomeApp = withContext(Dispatchers.IO) { HomeRole.isHeld(this@MainActivity) } }
         if (granted(Manifest.permission.READ_CONTACTS)) {
             PeopleChanges.watch(this)

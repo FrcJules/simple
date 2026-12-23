@@ -14,6 +14,8 @@ import app.simple.launcher.R
 import app.simple.launcher.calls.MissedCall
 import app.simple.launcher.calls.MissedCallItem
 import app.simple.launcher.phone.Unreachable
+import app.simple.launcher.reminders.DueReminder
+import app.simple.launcher.reminders.Reminder
 import app.simple.launcher.config.HomeConfig
 import app.simple.launcher.config.TileAction
 import app.simple.launcher.config.TileEditing
@@ -148,6 +150,23 @@ class ScreenshotsTest {
     @Test fun homeWithHelp() {
         val tiles = TileEditing.addBuiltIn(HomeConfig.Default.tiles, TileAction.HELP)
         shoot("14_home_help") { HomeScreen(seniorName = "Jean-Pierre", config = UiConfig.Default.copy(home = HomeConfig(2, tiles)), status = HomeStatus("09:00", "Vendredi 15 janvier", 80, false)) }
+    }
+
+    @Test fun homeReminder() = shoot("0c_home_reminder") {
+        HomeScreen(seniorName = "Jean-Pierre", unreadMessages = 2, status = HomeStatus("08:05", "Vendredi 15 janvier", 80, false), reminder = DueReminder(Reminder("a", "Médicaments du matin", 480, 0), 1))
+    }
+
+    @Test fun homeReminderNoted() = shoot("0c_home_reminder_noted") {
+        HomeScreen(seniorName = "Jean-Pierre", status = HomeStatus("08:05", "Vendredi 15 janvier", 80, false), reminder = DueReminder(Reminder("a", "Médicaments du matin", 480, 0), 1, noted = true))
+    }
+
+    /** The longest words the family can write, on a muted phone. */
+    @Test fun homeReminderLong() = shoot("0c_home_reminder_long") {
+        HomeScreen(seniorName = "Jean-Pierre", status = HomeStatus("08:05", "Vendredi 15 janvier", 15, false), unreachable = Unreachable.MUTED, reminder = DueReminder(Reminder("a", "Arroser les plantes du balcon Sud", 480, 0), 1))
+    }
+
+    @Test fun remindersSettings() = shoot("53_reminders_settings") {
+        SimpleTheme { RemindersEditor(listOf(Reminder("a", "Médicaments du matin", 480, 0)), canNotify = false, onAllowNotifications = {}, onAdd = { _, _ -> }, removeButton = {}) }
     }
 
     @Test fun conversationLong() {

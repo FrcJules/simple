@@ -119,7 +119,7 @@ private fun CompactCall(item: MissedCallItem, nowMs: Long) {
 
 /** "C'est noté", with a way back for a few seconds. */
 @Composable
-private fun Noted(onUndo: () -> Unit) {
+internal fun Noted(onUndo: () -> Unit) {
     val text: @Composable (Modifier) -> Unit = { modifier ->
         Row(modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(32.dp))
