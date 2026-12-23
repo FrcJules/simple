@@ -3,7 +3,7 @@
 *Mis à jour le 23 décembre 2026. À tenir à jour à la fin de chaque session de travail (humaine ou Claude).*
 
 ## Où en est l'application
-- **v0.2.2** publiée sur la piste **test interne** de Google Play (v0.2.0 y est restée en brouillon). Simple est proposé comme **application SMS par défaut** ; l'application n'a **aucun accès à Internet** (vérifié en CI).
+- **v0.3.0** (23 décembre 2026) publiée sur la piste **test interne** de Google Play : c'est la version à installer pour l'essai réel. Simple est proposé comme **application SMS par défaut** ; l'application n'a **aucun accès à Internet** (vérifié en CI).
 - L'écran maison Raspberry Pi est **abandonné** (2026-11-28) : code retiré du dépôt, documents et ADR marqués caducs.
 - **Jamais essayé sur un vrai téléphone** : SMS, **MMS avec un vrai opérateur**, dictée, réponse WhatsApp ([real-phone-test.md](real-phone-test.md)). C'est la priorité avant toute promotion au-delà du test interne.
 
