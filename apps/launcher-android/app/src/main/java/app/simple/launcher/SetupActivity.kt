@@ -641,7 +641,7 @@ class SetupActivity : ComponentActivity() {
     /** Which messaging app the phone uses and whether Simple can see its notifications: the usual reason for "no messages". */
     @androidx.compose.runtime.Composable
     private fun SmsAppLine() {
-        val pkg = android.provider.Telephony.Sms.getDefaultSmsPackage(this)
+        val pkg = SmsRole.currentApp(this)
         val text = when {
             pkg == null -> stringResource(R.string.setup_sms_app_none)
             else -> {

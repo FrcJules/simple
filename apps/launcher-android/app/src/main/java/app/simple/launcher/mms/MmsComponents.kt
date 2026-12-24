@@ -1,5 +1,6 @@
 package app.simple.launcher.mms
 
+import app.simple.launcher.sms.SmsRole
 import android.content.Context
 import app.simple.launcher.ContactsRepository
 import app.simple.launcher.R
@@ -16,7 +17,7 @@ object MmsComponents {
             files = MmsFiles(app),
             transport = SmsManagerMmsTransport(app),
             compress = { uri -> PhotoCompressor.compress(app, uri) },
-            isDefaultApp = { app.packageName == android.provider.Telephony.Sms.getDefaultSmsPackage(app) },
+            isDefaultApp = { SmsRole.isHeld(app) },
         )
     }
 

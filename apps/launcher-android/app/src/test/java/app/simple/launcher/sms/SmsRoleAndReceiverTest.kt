@@ -1,5 +1,7 @@
 package app.simple.launcher.sms
 
+import org.robolectric.Shadows.shadowOf
+import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
@@ -26,6 +28,16 @@ class SmsRoleAndReceiverTest {
 
     @Test
     fun weAreNotTheDefaultSmsAppByDefault() = assertFalse(SmsRole.isHeld(context))
+
+    /** Android gave the role, whatever its older question about "the default SMS package" answers (Galaxy S21). */
+    @Test
+    fun theRoleAloneMakesUsTheSmsApp() {
+        val roles = shadowOf(context.getSystemService(RoleManager::class.java))
+        roles.addAvailableRole(RoleManager.ROLE_SMS)
+        roles.addHeldRole(RoleManager.ROLE_SMS)
+        assertTrue(SmsRole.isHeld(context))
+        assertEquals(context.packageName, SmsRole.currentApp(context))
+    }
 
     @Test
     fun aRealGsmPduIsDecodedAndStored() {
