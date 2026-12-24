@@ -22,12 +22,14 @@ enum class SetupStep(@StringRes val label: Int, @StringRes val help: Int) {
     fun isDone(context: Context): Boolean = when (this) {
         HOME -> HomeRole.isHeld(context)
         SMS -> SmsRole.isHeld(context)
-        PEOPLE -> PEOPLE_PERMISSIONS.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+        PEOPLE -> peoplePermissions.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
         ACCESS -> NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
     }
 
     companion object {
-        val PEOPLE_PERMISSIONS = arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE)
+        /** See the family, call them, and announce their messages (which Android asks for since version 13). */
+        val peoplePermissions: List<String> = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE) +
+            if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
 
         /** Every step this phone can do (a tablet without SMS has no SMS app to choose), and whether it is done. */
         fun states(context: Context): Map<SetupStep, Boolean> =

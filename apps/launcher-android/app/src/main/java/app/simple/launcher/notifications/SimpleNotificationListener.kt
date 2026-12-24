@@ -62,16 +62,25 @@ class SimpleNotificationListener : NotificationListenerService() {
         }
     }
 
-    /** A WhatsApp message: how to answer it, and every line its notification shows. Each is kept once, however often it is posted. */
-    private fun keepChat(sbn: StatusBarNotification, incoming: Incoming.Message, source: String) {
+    /** A WhatsApp message: how to answer it, and every line its notification shows. Each is kept once, however often it is posted. [found]: it was already in the notification bar. */
+    private fun keepChat(sbn: StatusBarNotification, incoming: Incoming.Message, source: String, found: Boolean = false) {
         val group = isGroupConversation(sbn.notification.extras)
+        val thread = ThreadKey.of(Channel.WHATSAPP, null, incoming.from)
         // WhatsApp often re-posts a notification with a fresh PendingIntent: always the latest one.
-        if (!group) ReplyRegistry.findReplyAction(sbn.notification)?.let { (action, inputs) ->
-            ReplyRegistry.put(sbn.key, ThreadKey.of(Channel.WHATSAPP, null, incoming.from), sbn.packageName, sbn.notification.shortcutId, action, inputs)
+        val listenReply = {
+            if (!group) ReplyRegistry.findReplyAction(sbn.notification)?.let { (action, inputs) ->
+                ReplyRegistry.put(sbn.key, thread, sbn.packageName, sbn.notification.shortcutId, action, inputs)
+            }
         }
+        if (!found) listenReply()
+        // Without any time of its own, a notification posted again looks new: only its words tell.
+        if (sbn.notification.`when` <= 0 && duplicates.isDuplicate(sbn.key, incoming.text, System.currentTimeMillis())) return
         val messages = ShownChat.messages(sbn.notification, incoming, group, sbn.postTime, System.currentTimeMillis())
         save {
-            val added = MessageStore.get(applicationContext).addShown(messages)
+            val store = MessageStore.get(applicationContext)
+            val added = store.addShown(messages)
+            // Found, not just arrived: if somebody else of the same name wrote since, the answer would go to the wrong person.
+            if (found && store.lastReceived(thread)?.text == messages.lastOrNull()?.text) listenReply()
             MessageDiagnostics.record(applicationContext, getString(if (added > 0) R.string.diag_notif_message else R.string.diag_notif_seen, source))
         }
     }
@@ -102,7 +111,7 @@ class SimpleNotificationListener : NotificationListenerService() {
                     val at = callTime(sbn, raw)
                     save { MissedCallStore.get(applicationContext).add(incoming.from, at) }
                 }
-                is Incoming.Message -> if (incoming.channel == Channel.WHATSAPP) keepChat(sbn, incoming, shortName(sbn.packageName))
+                is Incoming.Message -> if (incoming.channel == Channel.WHATSAPP) keepChat(sbn, incoming, shortName(sbn.packageName), found = true)
                 null -> Unit
             }
         }

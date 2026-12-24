@@ -93,19 +93,23 @@ private fun StepRow(label: String, done: Boolean, onAsk: () -> Unit) {
 
 /**
  * What Android must be asked once on a new phone, and one button that asks for the next missing thing (ADR 0013). Shared by the first-start
- * guide and the top of the settings. [restricted]: Android greys some of it out for an app installed from a file.
+ * guide and the top of the settings. [next]: what that button asks for, explained above it. [onContinue]: null when the screen has that button elsewhere. [restricted]: Android greys some of it out for an app installed from a file.
  */
 @Composable
-fun SetupChecklist(states: Map<SetupStep, Boolean>, restricted: Boolean, onAsk: (SetupStep) -> Unit, onContinue: () -> Unit, onAppSettings: () -> Unit) {
+fun SetupChecklist(states: Map<SetupStep, Boolean>, next: SetupStep?, restricted: Boolean, onAsk: (SetupStep) -> Unit, onContinue: (() -> Unit)?, onAppSettings: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         states.forEach { (step, done) -> StepRow(stringResource(step.label), done) { onAsk(step) } }
-        val next = SetupStep.next(states) ?: return@Column
-        Text(stringResource(next.help), fontSize = 16.sp)
-        Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.step_continue), fontSize = 20.sp) }
+        if (next == null) return@Column
+        Text(stringResource(next.help), fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
+        if (onContinue != null) ContinueButton(onContinue)
         val blocked = restricted && (states[SetupStep.SMS] == false || states[SetupStep.ACCESS] == false)
-        Text(stringResource(if (blocked) R.string.setup_restricted_hint else R.string.step_refused_help), fontSize = 16.sp)
+        Text(stringResource(if (blocked) R.string.setup_restricted_hint else R.string.step_refused_help), fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
         SecondaryButton(onClick = onAppSettings, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.step_open_app_settings), fontSize = 16.sp, textAlign = TextAlign.Center)
         }
     }
 }
+
+@Composable
+internal fun ContinueButton(onClick: () -> Unit) =
+    Button(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.step_continue), fontSize = 20.sp) }

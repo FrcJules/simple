@@ -122,7 +122,7 @@ fun MessagesScreen(
             SecondaryButton(onClick = onWrite, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                 Icon(Icons.Filled.Sms, contentDescription = null)
                 Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.messages_write), fontSize = 24.sp)
+                Text(stringResource(R.string.messages_write), fontSize = SimpleType.Button, textAlign = TextAlign.Center)
             }
             BackButton(onBack)
         }
@@ -171,8 +171,10 @@ private fun MessageRow(item: MessageItem, nowMs: Long, onOpen: (MessageItem) -> 
             }
             Column(Modifier.weight(1f)) {
                 Text(item.message.from, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (unread) Text(pluralStringResource(R.plurals.message_new_count, item.unread, item.unread), fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                Text(preview(item), fontSize = 24.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                // In large letters one message filled the whole list: the badge already says how many.
+                val large = LocalDensity.current.fontScale >= 1.3f
+                if (unread) Text(if (large) stringResource(R.string.message_new) else pluralStringResource(R.plurals.message_new_count, item.unread, item.unread), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Text(preview(item), fontSize = 24.sp, maxLines = if (large) 2 else 3, overflow = TextOverflow.Ellipsis)
                 Text(agoText(item.message.receivedAtMs, nowMs), fontSize = 24.sp)
             }
         }

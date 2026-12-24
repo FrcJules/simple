@@ -50,7 +50,7 @@ object ReplyRegistry {
     /**
      * Remembers the reply action of the latest notification of a conversation. The conversation is known only by the name in the
      * notification's title, which is not an identity: if a second, different conversation (another WhatsApp app, another chat
-     * shortcut) shows up under the same name, this name is no longer answerable until access is re-granted.
+     * shortcut) shows up under the same name, this name is no longer answerable for as long as Simple runs.
      */
     @Synchronized
     fun put(notificationKey: String, threadKey: String, packageName: String, shortcutId: String?, action: PendingIntent, inputs: Array<RemoteInput>) {
@@ -78,11 +78,17 @@ object ReplyRegistry {
         if (entries.values.removeIf { it.notificationKey == notificationKey }) publish()
     }
 
+    /** Simple no longer sees the notifications. A name shared by two people stays unanswerable: one of the two may simply be gone from the bar. */
     @Synchronized
     fun clear() {
         entries.clear()
-        conflicted.clear()
         publish()
+    }
+
+    @Synchronized
+    internal fun forgetForTests() {
+        conflicted.clear()
+        clear()
     }
 
     @Synchronized

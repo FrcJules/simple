@@ -1,5 +1,8 @@
 package app.simple.launcher.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import app.simple.launcher.calls.PastCallItem
 import app.simple.launcher.calls.PastCall
 import app.simple.launcher.setup.SetupStep
@@ -251,9 +254,9 @@ class ScreenshotsTest {
 
     private val steps = mapOf(SetupStep.HOME to true, SetupStep.SMS to false, SetupStep.PEOPLE to true, SetupStep.ACCESS to false)
 
-    @Test fun firstSteps() = shoot("50_first_steps") { FirstStepsScreen(steps, restricted = false, onAsk = {}, onContinue = {}, onAppSettings = {}, onFinish = {}) }
+    @Test fun firstSteps() = shoot("50_first_steps") { FirstStepsScreen(steps, SetupStep.SMS, restricted = false, onAsk = {}, onContinue = {}, onAppSettings = {}, onFinish = {}) }
 
-    @Test fun firstStepsRestricted() = shoot("50_first_steps_restricted") { FirstStepsScreen(steps, restricted = true, onAsk = {}, onContinue = {}, onAppSettings = {}, onFinish = {}) }
+    @Test fun firstStepsRestricted() = shoot("50_first_steps_restricted") { FirstStepsScreen(steps, SetupStep.SMS, restricted = true, onAsk = {}, onContinue = {}, onAppSettings = {}, onFinish = {}) }
 
     @Test fun callHistory() = shoot("15_call_history") {
         CallHistoryScreen(
@@ -277,9 +280,9 @@ class ScreenshotsTest {
 
     @Test fun settingsMenu() = shoot("51_settings_menu") {
         SimpleTheme {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SettingsTopBar("Réglages famille", onBack = null)
-                SettingsCard { SetupChecklist(steps, restricted = false, onAsk = {}, onContinue = {}, onAppSettings = {}) }
+                SettingsCard { SetupChecklist(steps, SetupStep.SMS, restricted = false, onAsk = {}, onContinue = {}, onAppSettings = {}) }
                 SettingsMenuItem(Icons.Filled.Sms, "Messages", "À activer") {}
                 SettingsMenuItem(Icons.Filled.People, "Proches et photos", "Qui apparaît pour appeler, et leurs photos") {}
             }

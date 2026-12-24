@@ -368,7 +368,7 @@ class SetupActivity : ComponentActivity() {
                             SettingsCard {
                                 Text(stringResource(R.string.step_title), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
                                 if (states.values.all { it }) Text(stringResource(R.string.step_all_done), fontSize = 16.sp)
-                                else SetupChecklist(states, restricted, onAsk = { setup.ask(it) }, onContinue = { setup.askNext() }, onAppSettings = { openAppInfo() })
+                                else SetupChecklist(states, setup.next(states), restricted, onAsk = { setup.ask(it) }, onContinue = { setup.askNext() }, onAppSettings = { openAppInfo() })
                                 if (homeRoleAnswer == false && !homeHeld) Text(stringResource(R.string.setup_home_refused), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             }
                             SettingsMenuItem(Icons.Filled.Sms, stringResource(R.string.setup_sec_messages), stringResource(if (accessOn && smsHeld) R.string.setup_sec_messages_on else R.string.setup_sec_messages_off)) { section = Section.MESSAGES }

@@ -180,4 +180,14 @@ class MissedCallStoreTest {
         prefs.edit().remove("history").commit()
         assertEquals(listOf("Marie"), store().history.value.map { it.from })
     }
+
+    /** At the start, the notification bar may tell the latest call first. */
+    @Test
+    fun anOlderCallToldLaterIsStillInTheHistory() {
+        val s = store()
+        s.add("Marie", now - minute)
+        s.add("Marie", now - 60 * minute)
+        assertEquals(1, s.names().size)
+        assertEquals(2, s.history.value.size)
+    }
 }

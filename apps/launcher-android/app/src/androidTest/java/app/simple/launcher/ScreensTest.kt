@@ -57,7 +57,7 @@ class ScreensTest {
     fun firstStepsShowWhatIsDoneAndWhatIsLeft() {
         var homeAsked = false
         rule.setContent {
-            FirstStepsScreen(mapOf(SetupStep.HOME to false, SetupStep.PEOPLE to true, SetupStep.ACCESS to false), restricted = false, onAsk = {}, onContinue = { homeAsked = true }, onAppSettings = {}, onFinish = {})
+            FirstStepsScreen(mapOf(SetupStep.HOME to false, SetupStep.PEOPLE to true, SetupStep.ACCESS to false), SetupStep.ACCESS, restricted = false, onAsk = {}, onContinue = { homeAsked = true }, onAppSettings = {}, onFinish = {})
         }
         rule.onNodeWithText("Bienvenue dans Simple").assertIsDisplayed()
         rule.onNodeWithText("Écran d'accueil").assertIsDisplayed()
@@ -74,7 +74,7 @@ class ScreensTest {
             SimpleTheme {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     SettingsTopBar("Réglages famille", onBack = null)
-                    SettingsCard { SetupChecklist(mapOf(SetupStep.HOME to true, SetupStep.ACCESS to false), restricted = false, onAsk = {}, onContinue = {}, onAppSettings = {}) }
+                    SettingsCard { SetupChecklist(mapOf(SetupStep.HOME to true, SetupStep.ACCESS to false), SetupStep.ACCESS, restricted = false, onAsk = {}, onContinue = {}, onAppSettings = {}) }
                     SettingsMenuItem(Icons.Filled.Sms, "Messages", "À activer") {}
                     SettingsMenuItem(Icons.Filled.People, "Proches et photos", "Qui apparaît pour appeler, et leurs photos") {}
                 }

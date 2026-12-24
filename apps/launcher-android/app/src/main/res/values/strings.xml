@@ -86,7 +86,7 @@
     <string name="call_search_none">Personne ne correspond.</string>
     <string name="call_search_typed">Vous avez écrit : %1$s</string>
     <string name="call_search_letter">lettre %1$s</string>
-    <string name="write_not_ready">Pour écrire un message, Simple doit être l\'application de messages du téléphone.\n\nDemandez à un proche de faire ce réglage.</string>
+    <string name="write_not_ready">On ne peut pas encore écrire ici.\n\nDemandez à un proche de finir l\'installation de Simple.</string>
     <plurals name="call_search_more">
         <item quantity="one">Et %1$d autre personne. Écrivez encore une lettre.</item>
         <item quantity="other">Et %1$d autres personnes. Écrivez encore une lettre.</item>
@@ -103,7 +103,7 @@
     <string name="steps_settings_hint">Pour rouvrir les réglages : touchez 7 fois l\'heure, en haut de l\'accueil. Vous pouvez y ajouter un code, si vous le souhaitez.</string>
     <string name="steps_finish">Terminer</string>
     <string name="step_home">Écran d\'accueil</string>
-    <string name="step_contacts">Contacts et appels</string>
+    <string name="step_contacts">Contacts, appels et alertes</string>
     <string name="step_messages">WhatsApp et appels manqués</string>
     <string name="step_done">Fait</string>
     <string name="step_title">Premiers pas</string>
@@ -113,7 +113,7 @@
     <string name="step_open_app_settings">Ouvrir les réglages de l\'application</string>
     <string name="steps_later">Plus tard</string>
     <string name="setup_erase_again">Toucher encore pour confirmer</string>
-    <string name="setup_erased_messages">Les messages et les appels manqués gardés par Simple sont effacés.</string>
+    <string name="setup_erased_messages">Les messages et les appels gardés par Simple sont effacés.</string>
     <string name="setup_erased_photos">Les photos des proches sont effacées de Simple (la galerie du téléphone n\'est pas touchée).</string>
     <string name="step_todo">À faire</string>
     <string name="setup_back">Retour</string>
@@ -331,7 +331,7 @@
     <string name="setup_feedback">Sons, vibrations et voix « J\'appelle… » (envoi, erreur, appel)</string>
     <string name="setup_yes">Oui</string>
     <string name="setup_no">Non</string>
-    <string name="setup_erase_messages">Effacer les messages et appels manqués conservés</string>
+    <string name="setup_erase_messages">Effacer les messages et appels conservés</string>
     <string name="setup_erase_reminders">Effacer les rappels</string>
     <string name="setup_erased_reminders">Tous les rappels sont effacés.</string>
     <string name="setup_erase_people">Oublier les proches choisis</string>
@@ -354,7 +354,7 @@
     <string name="step_sms">Application SMS</string>
     <string name="step_home_help">Choisissez «&#160;Simple&#160;», puis validez.</string>
     <string name="step_sms_help">Pour lire et écrire les SMS : choisissez «&#160;Simple&#160;», puis validez. Rien n\'est effacé.</string>
-    <string name="step_contacts_help">Pour voir les proches et les appeler : touchez «&#160;Autoriser&#160;» à chaque question.</string>
+    <string name="step_contacts_help">Pour voir les proches, les appeler et annoncer leurs messages : touchez «&#160;Autoriser&#160;» à chaque question.</string>
     <string name="step_continue">Continuer</string>
     <string name="setup_sec_code_on">Demandé pour ouvrir les réglages</string>
     <string name="setup_sec_code_off">Facultatif : aucun code</string>
@@ -363,10 +363,12 @@
     <string name="setup_whatsapp_how">WhatsApp : Simple affiche les messages que WhatsApp annonce par une notification. Gardez donc les notifications de WhatsApp activées. Les anciens messages restent dans WhatsApp.</string>
     <string name="setup_whatsapp_missing">WhatsApp n\'est pas installé sur ce téléphone.</string>
     <string name="call_history">Derniers appels</string>
-    <string name="call_history_empty">Pas encore d\'appels.</string>
+    <string name="call_history_empty">Aucun appel manqué.\n\nAucun appel fait d\'ici.</string>
     <string name="call_history_all">Tous les appels</string>
     <string name="call_history_missed">Appel manqué</string>
     <string name="call_history_placed">Vous avez appelé</string>
     <string name="date_day_month">d MMMM</string>
     <string name="battery_percent">%1$d&#160;%%</string>
+    <string name="call_history_leaving">La liste d\'appels du téléphone va s\'ouvrir.\n\nPour revenir ici, touchez la maison.</string>
+    <string name="call_history_open">Ouvrir la liste</string>
 </resources>

@@ -113,8 +113,10 @@ fun PersonPicker(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                     val padding = PaddingValues(8.dp)
-                    SecondaryButton(onClick = { searching = true }, modifier = Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = padding) { if (onHistory == null) IconLabel(Icons.Filled.Search, stringResource(R.string.call_search), SimpleType.Button) else StackedLabel(Icons.Filled.Search, stringResource(R.string.call_search)) }
-                    if (onHistory != null) SecondaryButton(onClick = onHistory, modifier = Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = padding) { StackedLabel(Icons.Filled.History, stringResource(R.string.call_history)) }
+                    // The same height for both, with room for "Derniers appels" on two lines.
+                    val height = if (onHistory == null) 72.dp else iconSizeFor(SimpleType.Body) + with(LocalDensity.current) { (SimpleType.Body * 2.6f).toDp() } + 16.dp
+                    SecondaryButton(onClick = { searching = true }, modifier = Modifier.weight(1f).heightIn(min = height), contentPadding = padding) { if (onHistory == null) IconLabel(Icons.Filled.Search, stringResource(R.string.call_search), SimpleType.Button) else StackedLabel(Icons.Filled.Search, stringResource(R.string.call_search)) }
+                    if (onHistory != null) SecondaryButton(onClick = onHistory, modifier = Modifier.weight(1f).heightIn(min = height), contentPadding = padding) { StackedLabel(Icons.Filled.History, stringResource(R.string.call_history)) }
                 }
                 if (shown.isEmpty()) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -363,7 +365,7 @@ fun BackButton(onBack: () -> Unit) {
 
 @Composable
 internal fun ContactCard(contact: Contact, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}) {
+    Card(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}, border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface)) {
         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Avatar(contact, Modifier.fillMaxWidth().aspectRatio(1f))
             FitText(contact.name, fontSize = 28.sp, modifier = Modifier.padding(top = 8.dp))

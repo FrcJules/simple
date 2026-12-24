@@ -345,6 +345,7 @@ class MainActivity : ComponentActivity() {
                         val states = remember(stepsTick) { SetupStep.states(this) } // looked up again after each answer
                         FirstStepsScreen(
                             states = states,
+                            next = setup.next(states),
                             restricted = remember { SetupStep.restricted(this) },
                             onAsk = { setup.ask(it) },
                             onContinue = { setup.askNext() },
@@ -590,6 +591,8 @@ class MainActivity : ComponentActivity() {
         if (calling != null && isWriteRequest(intent)) return
         calling = null
         callBack = null
+        // Android opens its new home app by itself, and the Home key is how one leaves its settings: the family's guide goes on from there.
+        if (screen == Screen.FIRST_STEPS && setup.waiting && !isWriteRequest(intent)) return
         if (!handleIntent(intent)) {
             leaveConversation()
             screen = Screen.HOME

@@ -1,5 +1,8 @@
 package app.simple.launcher.setup
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
@@ -24,7 +27,13 @@ class SetupAsk(private val activity: ComponentActivity, private val leaving: () 
     private var asked: SetupStep? = null
     private var askedAt = 0L
     private var chain = false
-    private val refused = mutableSetOf<SetupStep>()
+    private var refused by mutableStateOf(emptySet<SetupStep>())
+
+    /** A question or a page of Android is open, or was left without an answer. */
+    val waiting: Boolean get() = asked != null
+
+    /** What "Continuer" will ask for: the explanation on screen must be about the same thing. */
+    fun next(states: Map<SetupStep, Boolean>): SetupStep? = SetupStep.next(states, refused)
 
     private val question = activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { onAnswer(askedNow = true) }
     private val permissions = activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onAnswer(askedNow = true) }
@@ -32,12 +41,12 @@ class SetupAsk(private val activity: ComponentActivity, private val leaving: () 
 
     /** "Continuer": the next missing thing, then the following ones for as long as the answer is yes. */
     fun askNext() {
-        val states = SetupStep.states(activity)
-        if (states.none { (step, done) -> !done && step !in refused }) refused.clear()
-        SetupStep.next(states, refused)?.let { ask(it, thenNext = true) }
+        next(SetupStep.states(activity))?.let { ask(it, thenNext = true) }
     }
 
     fun ask(step: SetupStep, thenNext: Boolean = false) {
+        // A second tap while Android's question is on its way: it would be answered "no" at once, and taken for a refusal.
+        if (waiting && SystemClock.elapsedRealtime() - askedAt < NOBODY_READS_THAT_FAST_MS) return
         asked = step
         chain = thenNext
         askedAt = SystemClock.elapsedRealtime()
@@ -45,7 +54,7 @@ class SetupAsk(private val activity: ComponentActivity, private val leaving: () 
         when (step) {
             SetupStep.HOME -> start(HomeRole.requestIntent(activity))
             SetupStep.SMS -> start(SmsRole.requestIntent(activity))
-            SetupStep.PEOPLE -> permissions.launch(SetupStep.PEOPLE_PERMISSIONS)
+            SetupStep.PEOPLE -> permissions.launch(SetupStep.peoplePermissions.toTypedArray())
             SetupStep.ACCESS -> openSettings(step)
         }
     }
@@ -67,11 +76,11 @@ class SetupAsk(private val activity: ComponentActivity, private val leaving: () 
     private fun finish(done: Boolean) {
         val step = asked ?: return
         asked = null
-        if (done) refused -= step else refused += step
+        refused = if (done) refused - step else refused + step
         answered(step, done)
         // The notification access is a page of settings, not a question: its explanation is read first, then "Continuer" is touched again.
-        val next = SetupStep.next(SetupStep.states(activity), refused)
-        if (chain && done && next != SetupStep.ACCESS && next !in refused) askNext()
+        val following = next(SetupStep.states(activity))
+        if (chain && done && following != SetupStep.ACCESS && following !in refused) askNext()
     }
 
     private fun openSettings(step: SetupStep) {

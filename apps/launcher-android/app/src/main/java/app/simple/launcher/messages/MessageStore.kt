@@ -126,7 +126,8 @@ class MessageStore(
     @Synchronized
     fun addShown(messages: List<StoredMessage>): Int {
         val db = helper.writableDatabase
-        val erasedAt = marks.getLong(KEY_ERASED, 0)
+        // Erased while the clock was wrong, in the future: that mark would hide every message until then.
+        val erasedAt = marks.getLong(KEY_ERASED, 0).takeIf { it <= System.currentTimeMillis() + SAME_MESSAGE_MS } ?: 0
         val added = messages.count { m ->
             val known = m.receivedAtMs <= erasedAt || db.rawQuery(
                 "SELECT 1 FROM messages WHERE thread = ? AND body = ? AND outgoing = 0 AND id NOT LIKE '$SHOWN_PREFIX%' AND abs(at - ?) < $SAME_MESSAGE_MS",
@@ -137,6 +138,10 @@ class MessageStore(
         if (added > 0) publish()
         return added
     }
+
+    /** The newest message received in a conversation. */
+    @Synchronized
+    fun lastReceived(thread: String): StoredMessage? = query("thread = ? AND outgoing = 0", arrayOf(thread), "at DESC", "1").firstOrNull()
 
     @Synchronized
     fun markRead(id: String) {
@@ -278,6 +283,7 @@ class MessageStore(
     fun clear() {
         val db = helper.writableDatabase
         val files = db.rawQuery("SELECT path FROM attachments", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+        marks.edit().putLong(KEY_ERASED, System.currentTimeMillis()).commit() // first, and only the time: WhatsApp may still be showing what is erased here
         db.rawQuery("PRAGMA secure_delete = ON", null).use { it.moveToFirst() }
         db.delete("messages", null, null) // attachments and pending rows follow (ON DELETE CASCADE / cleared below)
         db.delete("attachments", null, null)
@@ -288,7 +294,6 @@ class MessageStore(
         runCatching { java.io.File(appContext.filesDir, "mms").deleteRecursively() }
         runCatching { java.io.File(appContext.cacheDir, "mms-transfer").deleteRecursively() }
         db.execSQL("VACUUM")
-        marks.edit().putLong(KEY_ERASED, System.currentTimeMillis()).commit() // only the time: WhatsApp may still be showing what was erased
         publish()
     }
 

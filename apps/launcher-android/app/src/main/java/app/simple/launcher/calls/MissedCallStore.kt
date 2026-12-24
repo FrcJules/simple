@@ -51,10 +51,11 @@ class MissedCallStore internal constructor(private val prefs: SharedPreferences,
         val at = minOf(atMs, clock()) // another app's clock never puts a call in the future
         val erasedAt = prefs.getLong(KEY_ERASED, 0)
         if (at <= erasedAt && erasedAt <= clock() + CLOCK_SLACK_MS) return // erased by the family, then posted again by the phone app
+        // Before the banner's own rule, which keeps one call per person: the history has them all, in whatever order they are told.
+        if (_history.value.none { !it.placed && sameCaller(it.from, name) && kotlin.math.abs(it.atMs - at) <= SAME_CALL_MS }) remember(PastCall(name, at, placed = false))
         val known = all.firstOrNull { sameCaller(it.from, name) }
         if (known != null && at <= known.atMs + SAME_CALL_MS) return
         save(all.filterNot { it === known } + MissedCall(name, at))
-        if (_history.value.none { !it.placed && sameCaller(it.from, name) && kotlin.math.abs(it.atMs - at) <= SAME_CALL_MS }) remember(PastCall(name, at, placed = false))
     }
 
     /** A call placed from Simple. */
