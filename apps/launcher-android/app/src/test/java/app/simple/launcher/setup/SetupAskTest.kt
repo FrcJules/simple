@@ -56,6 +56,8 @@ class SetupAskTest {
         val second = Robolectric.buildActivity(ComponentActivity::class.java)
         val other = SetupAsk(second.get()) { _, _ -> }
         second.setup()
+        // The simulation keeps one list for all screens: what the first copy asked is taken out, so only the second one's questions are left.
+        while (shadowOf(activity).nextStartedActivityForResult != null) Unit
         other.takeOver(ask)
         other.goOn()
         return second.get() to other
