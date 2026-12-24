@@ -367,4 +367,5 @@
     <string name="call_history_missed">Missed call</string>
     <string name="call_history_placed">You called</string>
     <string name="date_day_month">MMMM d</string>
+    <string name="battery_percent">%1$d&#160;%%</string>
 </resources>

@@ -113,8 +113,8 @@ fun PersonPicker(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                     val padding = PaddingValues(8.dp)
-                    SecondaryButton(onClick = { searching = true }, modifier = Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = padding) { IconLabel(Icons.Filled.Search, stringResource(R.string.call_search)) }
-                    if (onHistory != null) SecondaryButton(onClick = onHistory, modifier = Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = padding) { IconLabel(Icons.Filled.History, stringResource(R.string.call_history)) }
+                    SecondaryButton(onClick = { searching = true }, modifier = Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = padding) { if (onHistory == null) IconLabel(Icons.Filled.Search, stringResource(R.string.call_search), SimpleType.Button) else StackedLabel(Icons.Filled.Search, stringResource(R.string.call_search)) }
+                    if (onHistory != null) SecondaryButton(onClick = onHistory, modifier = Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = padding) { StackedLabel(Icons.Filled.History, stringResource(R.string.call_history)) }
                 }
                 if (shown.isEmpty()) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {

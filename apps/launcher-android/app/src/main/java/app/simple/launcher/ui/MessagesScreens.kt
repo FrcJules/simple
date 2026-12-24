@@ -1,5 +1,6 @@
 package app.simple.launcher.ui
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.RowScope
@@ -160,9 +161,9 @@ private fun MessageRow(item: MessageItem, nowMs: Long, onOpen: (MessageItem) -> 
             Box {
                 Avatar(item.displayContact, Modifier.size(80.dp), initialSize = 40.sp)
                 if (unread) {
-                    // Inside the picture's corner (never cut by the card); hidden from TalkBack, the words say the number once.
+                    // Over the picture's corner, clear of the letter, and within the card's margin (never cut); hidden from TalkBack, the words say the number once.
                     Box(
-                        Modifier.align(Alignment.TopEnd).clip(CircleShape).background(scheme.onPrimary).defaultMinSize(32.dp, 32.dp)
+                        Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp).clip(CircleShape).background(scheme.onPrimary).defaultMinSize(32.dp, 32.dp)
                             .clearAndSetSemantics {},
                         contentAlignment = Alignment.Center,
                     ) { Text("${item.unread}", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = scheme.primary, modifier = Modifier.padding(horizontal = 6.dp)) }
@@ -381,7 +382,7 @@ private fun statusText(status: MessageStatus): String? = when (status) {
 
 /** Icon above the label: two of these share a row, and a label such as "Répondre" must never be split across lines. */
 @Composable
-private fun StackedLabel(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
+internal fun StackedLabel(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(iconSizeFor(SimpleType.Body)))
         FitText(label, fontSize = 24.sp)

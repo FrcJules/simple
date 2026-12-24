@@ -58,4 +58,4 @@ fun FitText(
 
 /** Where a line may break: spaces, and just after a hyphen. */
 private val WORD_BREAK = Regex("\\s+|(?<=-)")
-private const val MAX_LINES = 3
+private const val MAX_LINES = 4

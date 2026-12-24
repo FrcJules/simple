@@ -1,5 +1,6 @@
 package app.simple.launcher.ui
 
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -32,7 +33,9 @@ class CallingScreenTest {
         show()
         rule.mainClock.advanceTimeBy(6_000)
         assertFalse(launched)
-        speaking = false
+        rule.runOnUiThread { speaking = false; Snapshot.sendApplyNotifications() } // the test clock stands still: nothing else tells the screen
+        rule.mainClock.advanceTimeByFrame()
+        rule.waitForIdle()
         rule.mainClock.advanceTimeBy(2_000)
         assertTrue(launched)
     }

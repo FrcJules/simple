@@ -110,8 +110,8 @@ private fun CompactCall(item: MissedCallItem, nowMs: Long) {
         CallerPicture(item, Modifier.size(56.dp), initialSize = 24.sp)
         Column(Modifier.weight(1f)) {
             // The whole "Numéro inconnu" does not fit on one line here, and a cut word means nothing; the opened card has it with the number.
-            Text(if (item.unknown) stringResource(R.string.missed_call_unknown_short) else callerTitle(item), fontSize = SimpleType.Body, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(stringResource(R.string.missed_call_short, missedCallTime(item.call.atMs, nowMs)), fontSize = SimpleType.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(if (item.unknown) stringResource(R.string.missed_call_unknown_short) else callerTitle(item), fontSize = SimpleType.Body, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.missed_call_short, missedCallTime(item.call.atMs, nowMs)), fontSize = SimpleType.Body, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
         RoundSign(if (item.contact != null) Icons.Filled.Call else Icons.AutoMirrored.Filled.KeyboardArrowRight)
     }

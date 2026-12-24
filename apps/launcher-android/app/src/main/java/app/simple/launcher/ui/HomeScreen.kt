@@ -1,5 +1,7 @@
 package app.simple.launcher.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -145,7 +147,10 @@ private fun RowScope.Tile(tile: TileConfig, badge: Int, app: AppInfo?, pictureSi
             val line = with(LocalDensity.current) { 32.sp.toDp() }
             val badgeRoom = with(LocalDensity.current) { BADGE_ROOM.toDp() }
             val newLine = badge > 0 && maxHeight >= line * 3 + MIN_PICTURE + badgeRoom // "2 nouveaux" may take two lines
-            val room = maxHeight - line * (if (newLine) 3 else 1) - (if (badge > 0) badgeRoom else 0.dp)
+            val label = if (gone) stringResource(R.string.tile_app_gone) else (if (tile.action == TileAction.APP) app?.label?.ifEmpty { null } else tile.label) ?: stringResource(tile.action.defaultLabel)
+            // In large letters "Mes photos" takes two lines: the picture leaves room for both.
+            val labelLines = if (LocalDensity.current.fontScale >= 1.3f && label.contains(' ')) 2 else 1
+            val room = maxHeight - line * (if (newLine) labelLines + 2 else labelLines) - (if (badge > 0) badgeRoom else 0.dp)
             val shown = room.coerceIn(MIN_PICTURE, pictureSize)
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = if (badge > 0) badgeRoom else 0.dp)) {
                 BadgedBox(badge = {
@@ -157,7 +162,7 @@ private fun RowScope.Tile(tile: TileConfig, badge: Int, app: AppInfo?, pictureSi
                     else Icon(tile.icon.vector(), contentDescription = null, modifier = Modifier.size(shown))
                 }
                 FitText(
-                    if (gone) stringResource(R.string.tile_app_gone) else (if (tile.action == TileAction.APP) app?.label?.ifEmpty { null } else tile.label) ?: stringResource(tile.action.defaultLabel),
+                    label,
                     fontSize = 24.sp,
                 )
                 if (newLine) {
@@ -197,10 +202,10 @@ private fun StatusBar(status: HomeStatus, onSecretTap: () -> Unit, brief: Boolea
             if (pct != null && !alert) {
                 Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(if (status.charging) Icons.Filled.BatteryChargingFull else Icons.Filled.BatteryFull, contentDescription = null, modifier = Modifier.size(40.dp))
-                    Text(
-                        stringResource(if (status.charging) R.string.battery_charging else R.string.battery_level, pct),
-                        fontSize = 24.sp, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false),
-                    )
+                    val full = stringResource(if (status.charging) R.string.battery_charging else R.string.battery_level, pct)
+                    // In large letters the word does not fit beside the date and was cut in two: the picture of the battery says it.
+                    if (LocalDensity.current.fontScale >= 1.3f) Text(stringResource(R.string.battery_percent, pct), fontSize = 24.sp, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { contentDescription = full })
+                    else Text(full, fontSize = 24.sp, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
                 }
             }
         }
