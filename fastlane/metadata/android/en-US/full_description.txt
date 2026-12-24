@@ -11,7 +11,7 @@ For the older person:
 
 For the family:
 • Nothing changes for you: keep calling, texting and using WhatsApp as usual.
-• You choose which loved ones are shown, and their photos, in the family settings, protected by a code only the family knows.
+• You choose which loved ones are shown, and their photos, in the family settings, which you can protect with a code.
 • Security codes and bank alerts received by SMS are hidden and never read aloud.
 
 Privacy:

@@ -15,6 +15,12 @@ data class MissedCall(val from: String, val atMs: Long, val seen: Boolean = fals
     override fun toString() = "MissedCall(at=$atMs, seen=$seen)"
 }
 
+/** One line of "Derniers appels": a call missed, or one placed from Simple. [number]: the one dialled; null for a missed call. */
+data class PastCall(val from: String, val atMs: Long, val placed: Boolean, val number: String? = null) {
+    /** Keeps the person out of logs. */
+    override fun toString() = "PastCall(at=$atMs, placed=$placed)"
+}
+
 /**
  * The missed calls to show on the home screen (ADR 0009): one entry per caller, the latest call, for [KEEP_MS] at most and never more
  * than [MAX_CALLERS]. Kept on the phone only, in the app's private storage, and erased with the messages.
@@ -25,6 +31,10 @@ data class MissedCall(val from: String, val atMs: Long, val seen: Boolean = fals
 class MissedCallStore internal constructor(private val prefs: SharedPreferences, private val clock: () -> Long = System::currentTimeMillis) {
     private var all: List<MissedCall> = read()
     private val _unseen = MutableStateFlow(all.filterNot { it.seen })
+    private val _history = MutableStateFlow(readHistory())
+
+    /** The calls Simple knows of, newest first (ADR 0013): [HISTORY_MS] and [MAX_HISTORY] at most. */
+    val history: StateFlow<List<PastCall>> = _history.asStateFlow()
 
     init {
         purge()
@@ -41,9 +51,37 @@ class MissedCallStore internal constructor(private val prefs: SharedPreferences,
         val at = minOf(atMs, clock()) // another app's clock never puts a call in the future
         val erasedAt = prefs.getLong(KEY_ERASED, 0)
         if (at <= erasedAt && erasedAt <= clock() + CLOCK_SLACK_MS) return // erased by the family, then posted again by the phone app
+        // Before the banner's own rule, which keeps one call per person: the history has them all, in whatever order they are told.
+        if (_history.value.none { !it.placed && sameCaller(it.from, name) && kotlin.math.abs(it.atMs - at) <= SAME_CALL_MS }) remember(PastCall(name, at, placed = false))
         val known = all.firstOrNull { sameCaller(it.from, name) }
         if (known != null && at <= known.atMs + SAME_CALL_MS) return
         save(all.filterNot { it === known } + MissedCall(name, at))
+    }
+
+    /** A call placed from Simple. */
+    @Synchronized
+    fun placed(name: String, number: String) = remember(PastCall(name.trim(), clock(), placed = true, number = number))
+
+    private fun remember(call: PastCall) = saveHistory(_history.value + call)
+
+    private fun isRemembered(call: PastCall) = clock() < CLOCK_IS_SET_MS || clock() - call.atMs in -CLOCK_SLACK_MS until HISTORY_MS
+
+    private fun saveHistory(calls: List<PastCall>) {
+        val kept = calls.filter(::isRemembered).sortedByDescending { it.atMs }.take(MAX_HISTORY)
+        val json = JSONArray()
+        kept.forEach { json.put(JSONObject().put("from", it.from).put("at", it.atMs).put("placed", it.placed).putOpt("number", it.number)) }
+        prefs.edit().putString(KEY_HISTORY, json.toString()).commit()
+        _history.value = kept
+    }
+
+    private fun readHistory(): List<PastCall> = try {
+        val stored = prefs.getString(KEY_HISTORY, null)
+        if (stored == null) all.map { PastCall(it.from, it.atMs, placed = false) } // first start with the history: the missed calls already known
+        else JSONArray(stored).let { json -> (0 until json.length()).map { json.getJSONObject(it) } }
+            .map { PastCall(it.getString("from"), it.getLong("at"), it.getBoolean("placed"), if (it.has("number")) it.getString("number") else null) }
+    } catch (e: JSONException) {
+        prefs.edit().remove(KEY_HISTORY).commit()
+        emptyList()
     }
 
     /** "C'est vu", or the person was called back: their calls up to [atMs]. One that came later, while the screen was read, stays. */
@@ -58,6 +96,7 @@ class MissedCallStore internal constructor(private val prefs: SharedPreferences,
     @Synchronized
     fun purge() {
         if (!all.all(::isKept)) save(all)
+        if (!_history.value.all(::isRemembered)) saveHistory(_history.value)
     }
 
     /** Only the time of the erasing is kept, so that a call erased here does not return with the phone app's next notification. */
@@ -66,6 +105,7 @@ class MissedCallStore internal constructor(private val prefs: SharedPreferences,
         prefs.edit().clear().putLong(KEY_ERASED, clock()).commit()
         all = emptyList()
         _unseen.value = emptyList()
+        _history.value = emptyList()
     }
 
     /** A date in the future (the phone's clock was wrong) counts as expired: such a call would otherwise stay for as long as the error. */
@@ -97,6 +137,10 @@ class MissedCallStore internal constructor(private val prefs: SharedPreferences,
         const val KEEP_MS = 6 * 24 * 3600 * 1000L
         const val MAX_CALLERS = 20
 
+        /** The history of calls: a month, and never an endless list. */
+        const val HISTORY_MS = 30 * 24 * 3600 * 1000L
+        const val MAX_HISTORY = 50
+
         /** Two notifications of one call (phone app and system) carry slightly different times. */
         const val SAME_CALL_MS = 5_000L
 
@@ -106,6 +150,7 @@ class MissedCallStore internal constructor(private val prefs: SharedPreferences,
         /** 1 December 2026, before this feature existed: a phone that says an earlier date has not been set yet. */
         private const val CLOCK_IS_SET_MS = 1_796_083_200_000L
         private const val KEY = "calls"
+        private const val KEY_HISTORY = "history"
         private const val KEY_ERASED = "erased_at"
 
         @Volatile private var instance: MissedCallStore? = null

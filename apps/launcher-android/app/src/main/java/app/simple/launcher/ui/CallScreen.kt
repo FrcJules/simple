@@ -1,5 +1,8 @@
 package app.simple.launcher.ui
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material.icons.filled.History
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -89,6 +92,8 @@ fun PersonPicker(
     all: List<Contact>,
     onBack: () -> Unit,
     allLoaded: Boolean = true,
+    /** "Derniers appels"; null when choosing who to write to. */
+    onHistory: (() -> Unit)? = null,
     onPick: (Contact) -> Unit,
 ) {
     var chosenTab by remember { mutableStateOf<PickTab?>(null) }
@@ -106,10 +111,12 @@ fun PersonPicker(
                     TabButton(stringResource(R.string.call_tab_favorites), tab == PickTab.FAVORITES, Modifier.weight(1f)) { chosenTab = PickTab.FAVORITES }
                     TabButton(stringResource(R.string.call_tab_all), tab == PickTab.ALL, Modifier.weight(1f)) { chosenTab = PickTab.ALL }
                 }
-                SecondaryButton(onClick = { searching = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                    Icon(Icons.Filled.Search, contentDescription = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.call_search), fontSize = 28.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                    val padding = PaddingValues(8.dp)
+                    // The same height for both, with room for "Derniers appels" on two lines.
+                    val height = if (onHistory == null) 72.dp else iconSizeFor(SimpleType.Body) + with(LocalDensity.current) { (SimpleType.Body * 2.6f).toDp() } + 16.dp
+                    SecondaryButton(onClick = { searching = true }, modifier = Modifier.weight(1f).heightIn(min = height), contentPadding = padding) { if (onHistory == null) IconLabel(Icons.Filled.Search, stringResource(R.string.call_search), SimpleType.Button) else StackedLabel(Icons.Filled.Search, stringResource(R.string.call_search)) }
+                    if (onHistory != null) SecondaryButton(onClick = onHistory, modifier = Modifier.weight(1f).heightIn(min = height), contentPadding = padding) { StackedLabel(Icons.Filled.History, stringResource(R.string.call_history)) }
                 }
                 if (shown.isEmpty()) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -136,10 +143,10 @@ fun PersonPicker(
 
 /** Who to call: the picker, then a confirmation; nothing is dialled before "Oui, appeler". */
 @Composable
-fun CallScreen(favorites: List<Contact>, all: List<Contact>, onBack: () -> Unit, allLoaded: Boolean = true, onCall: (Contact) -> Unit) {
+fun CallScreen(favorites: List<Contact>, all: List<Contact>, onBack: () -> Unit, allLoaded: Boolean = true, onHistory: (() -> Unit)? = null, onCall: (Contact) -> Unit) {
     var selected by remember { mutableStateOf<Contact?>(null) }
     SimpleTheme {
-        PersonPicker(R.string.call_title, favorites, all, onBack, allLoaded) { selected = it }
+        PersonPicker(R.string.call_title, favorites, all, onBack, allLoaded, onHistory) { selected = it }
         selected?.let { c -> CallConfirmDialog(c, onYes = { selected = null; onCall(c) }, onNo = { selected = null }) }
     }
 }
@@ -273,6 +280,13 @@ private fun SearchPanel(all: List<Contact>, allLoaded: Boolean, query: String, o
     }
 }
 
+/** Time to read "J'appelle Marie…" and to change one's mind. */
+const val CALL_WAIT_MS = 3_000L
+private const val VOICE_WAIT_MS = 8_000L
+
+/** A breath between the last word and the ringing. */
+private const val AFTER_VOICE_MS = 700L
+
 private const val SEARCH_MAX_RESULTS = 100
 
 /** A correction key: an icon (and its spoken name), 64 dp square. Backspace is filled (the usual one), "start again" is only outlined. */
@@ -304,11 +318,20 @@ private fun ResultRow(contact: Contact, onClick: () -> Unit) {
     }
 }
 
-/** Shown between the confirmation and the system call screen: gives clear feedback and a last chance to cancel. [waitMs]: longer when nothing was asked before. */
+/**
+ * Shown between the confirmation and the system call screen: gives clear feedback and a last chance to cancel. [waitMs]: longer when
+ * nothing was asked before. While [speaking] ("J'appelle Marie…" said aloud) the call waits for the end of the sentence, which the ringing
+ * would cut; but not for ever, should the voice never say that it has finished.
+ */
 @Composable
-fun CallingScreen(contact: Contact, onCancel: () -> Unit, waitMs: Long = 1_500, onLaunch: () -> Unit) {
+fun CallingScreen(contact: Contact, onCancel: () -> Unit, waitMs: Long = CALL_WAIT_MS, speaking: Boolean = false, onLaunch: () -> Unit) {
+    val stillSpeaking by androidx.compose.runtime.rememberUpdatedState(speaking)
     androidx.compose.runtime.LaunchedEffect(contact.id) {
         kotlinx.coroutines.delay(waitMs)
+        if (stillSpeaking) {
+            kotlinx.coroutines.withTimeoutOrNull(VOICE_WAIT_MS) { androidx.compose.runtime.snapshotFlow { stillSpeaking }.first { !it } }
+            kotlinx.coroutines.delay(AFTER_VOICE_MS)
+        }
         onLaunch()
     }
     SimpleTheme {
@@ -342,7 +365,7 @@ fun BackButton(onBack: () -> Unit) {
 
 @Composable
 internal fun ContactCard(contact: Contact, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}) {
+    Card(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}, border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface)) {
         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Avatar(contact, Modifier.fillMaxWidth().aspectRatio(1f))
             FitText(contact.name, fontSize = 28.sp, modifier = Modifier.padding(top = 8.dp))
@@ -365,7 +388,8 @@ internal fun Avatar(contact: Contact, modifier: Modifier, initialSize: TextUnit 
         Box(modifier.clip(shape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
             if (contact.initial.firstOrNull()?.isLetter() == true) {
                 // Own colour: inside a highlighted (unread) card the inherited content colour is meant for the card, not this box.
-                Text(contact.initial, fontSize = initialSize, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                // A picture, not words to read: it fills its box the same way whatever the font size of the phone.
+                Text(contact.initial, fontSize = with(LocalDensity.current) { initialSize.value.dp.toSp() }, color = MaterialTheme.colorScheme.onPrimaryContainer)
             } else {
                 Icon(Icons.Filled.Person, contentDescription = null, modifier = Modifier.fillMaxSize(0.6f))
             }

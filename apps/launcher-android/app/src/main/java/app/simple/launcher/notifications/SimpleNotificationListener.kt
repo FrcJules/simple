@@ -1,5 +1,8 @@
 package app.simple.launcher.notifications
 
+import androidx.core.app.NotificationManagerCompat
+import android.content.Context
+import android.content.ComponentName
 import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -19,7 +22,6 @@ class SimpleNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (!NotificationParser.isWatched(sbn.packageName)) return // before reading any content
         if (sbn.notification.flags and (Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_ONGOING_EVENT) != 0) return
-        val extras = sbn.notification.extras
         val raw = read(sbn)
         val source = shortName(sbn.packageName)
         val incoming = NotificationParser.parse(raw)
@@ -30,11 +32,9 @@ class SimpleNotificationListener : NotificationListenerService() {
         }
         // When we are the SMS app we receive SMS directly (SmsDeliverReceiver); a copy via another app's notification would double it.
         if (incoming is Incoming.Message && incoming.channel == Channel.SMS && SmsRole.isHeld(applicationContext)) return
-        // Registered before the duplicate filter: WhatsApp often re-posts a notification with a fresh PendingIntent.
-        if (incoming is Incoming.Message && incoming.channel == Channel.WHATSAPP && !isGroupConversation(extras)) {
-            ReplyRegistry.findReplyAction(sbn.notification)?.let { (action, inputs) ->
-                ReplyRegistry.put(sbn.key, ThreadKey.of(Channel.WHATSAPP, null, incoming.from), sbn.packageName, sbn.notification.shortcutId, action, inputs)
-            }
+        if (incoming is Incoming.Message && incoming.channel == Channel.WHATSAPP) {
+            keepChat(sbn, incoming, source)
+            return
         }
         if (duplicates.isDuplicate(sbn.key, "${raw.title}|${raw.text}", System.currentTimeMillis())) {
             MessageDiagnostics.record(applicationContext, getString(R.string.diag_notif_seen, source))
@@ -62,6 +62,29 @@ class SimpleNotificationListener : NotificationListenerService() {
         }
     }
 
+    /** A WhatsApp message: how to answer it, and every line its notification shows. Each is kept once, however often it is posted. [found]: it was already in the notification bar. */
+    private fun keepChat(sbn: StatusBarNotification, incoming: Incoming.Message, source: String, found: Boolean = false) {
+        val group = isGroupConversation(sbn.notification.extras)
+        val thread = ThreadKey.of(Channel.WHATSAPP, null, incoming.from)
+        // WhatsApp often re-posts a notification with a fresh PendingIntent: always the latest one.
+        val listenReply = {
+            if (!group) ReplyRegistry.findReplyAction(sbn.notification)?.let { (action, inputs) ->
+                ReplyRegistry.put(sbn.key, thread, sbn.packageName, sbn.notification.shortcutId, action, inputs)
+            }
+        }
+        if (!found) listenReply()
+        // Without any time of its own, a notification posted again looks new: only its words tell.
+        if (sbn.notification.`when` <= 0 && duplicates.isDuplicate(sbn.key, incoming.text, System.currentTimeMillis())) return
+        val messages = ShownChat.messages(sbn.notification, incoming, group, sbn.postTime, System.currentTimeMillis())
+        save {
+            val store = MessageStore.get(applicationContext)
+            val added = store.addShown(messages)
+            // Found, not just arrived: if somebody else of the same name wrote since, the answer would go to the wrong person.
+            if (found && store.lastReceived(thread)?.text == messages.lastOrNull()?.text) listenReply()
+            MessageDiagnostics.record(applicationContext, getString(if (added > 0) R.string.diag_notif_message else R.string.diag_notif_seen, source))
+        }
+    }
+
     private fun read(sbn: StatusBarNotification): RawNotification {
         val extras = sbn.notification.extras
         return RawNotification(
@@ -73,18 +96,24 @@ class SimpleNotificationListener : NotificationListenerService() {
     }
 
     /**
-     * Calls missed while Simple was not listening (restart, update, access just given) are still in the notification bar. Missed calls
-     * only: the store knows those it already has by their time, while a message read again would appear twice.
+     * What came while Simple was not listening (restart, update, access just given) is still in the notification bar: missed calls and
+     * WhatsApp messages, which both have a time of their own and so are never kept twice. An SMS has none here: it would appear twice.
      */
     override fun onListenerConnected() {
+        connected = true
         val shown = runCatching { activeNotifications }.getOrNull() ?: return
         for (sbn in shown) {
             if (!NotificationParser.isWatched(sbn.packageName)) continue
             if (sbn.notification.flags and (Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_ONGOING_EVENT) != 0) continue
             val raw = read(sbn)
-            val call = NotificationParser.parse(raw) as? Incoming.MissedCall ?: continue
-            val at = callTime(sbn, raw)
-            save { MissedCallStore.get(applicationContext).add(call.from, at) }
+            when (val incoming = NotificationParser.parse(raw)) {
+                is Incoming.MissedCall -> {
+                    val at = callTime(sbn, raw)
+                    save { MissedCallStore.get(applicationContext).add(incoming.from, at) }
+                }
+                is Incoming.Message -> if (incoming.channel == Channel.WHATSAPP) keepChat(sbn, incoming, shortName(sbn.packageName), found = true)
+                null -> Unit
+            }
         }
     }
 
@@ -125,15 +154,26 @@ class SimpleNotificationListener : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        connected = false
         ReplyRegistry.clear() // the actions are only valid while we see the notifications
         callTimes.clear()
     }
 
-    private companion object {
-        val duplicates = DuplicateFilter()
+    companion object {
+        /** Android is telling us about the notifications right now. */
+        @Volatile var connected = false
+            private set
+
+        /** Some phones stop listening after an update or to save battery, and never start again: ask for it at each return to Simple. */
+        fun wake(context: Context) {
+            if (connected || context.packageName !in NotificationManagerCompat.getEnabledListenerPackages(context)) return
+            runCatching { requestRebind(ComponentName(context, SimpleNotificationListener::class.java)) }
+        }
+
+        private val duplicates = DuplicateFilter()
 
         /** By notification key, then by its words. In memory only; the listener's callbacks all come on the main thread. */
-        val callTimes = HashMap<String, HashMap<String, Long>>()
-        val worker: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
+        private val callTimes = HashMap<String, HashMap<String, Long>>()
+        private val worker: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
     }
 }

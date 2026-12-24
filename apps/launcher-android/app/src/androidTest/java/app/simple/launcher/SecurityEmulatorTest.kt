@@ -1,5 +1,6 @@
 package app.simple.launcher
 
+import androidx.compose.ui.test.performScrollTo
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -57,9 +58,12 @@ class SecurityEmulatorTest {
         assertFalse(store.containsAlias(LegacyHubCleanup.PAIRING_KEY_ALIAS))
     }
 
+    private fun openTheCodeScreen() = rule.onNodeWithText("Facultatif : aucun code").performScrollTo().performClick()
+
     @Test
     fun theFamilySettingsAskForANewCodeThenForThatCode() {
-        // first use: choose a code
+        // optional: chosen from the settings, which are open until then
+        openTheCodeScreen()
         rule.onNodeWithText("Choisissez un code famille").assertIsDisplayed()
         rule.onNodeWithText("Ces réglages sont réservés à la famille.").assertIsDisplayed()
         rule.onNodeWithText("Code famille").performTextInput("258036")
@@ -69,8 +73,8 @@ class SecurityEmulatorTest {
         rule.onNodeWithText("Répétez le code").performTextInput("258036")
         rule.onNodeWithText("Valider").performClick()
         // now the settings themselves are shown (the code is hashed in the background first, slow on purpose)
-        rule.waitUntil(10_000) { rule.onAllNodesWithText("Réglages famille").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Réglages famille").assertIsDisplayed()
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("Ne plus demander de code").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Ne plus demander de code").assertIsDisplayed()
         // with the real Keystore the hash is stored sealed, never as is
         val prefs = context.getSharedPreferences("family_lock", Context.MODE_PRIVATE)
         assertTrue(prefs.contains("sealed") && !prefs.contains("hash"))
@@ -79,6 +83,7 @@ class SecurityEmulatorTest {
 
     @Test
     fun anObviousCodeIsRefusedAtFirstUse() {
+        openTheCodeScreen()
         rule.onNodeWithText("Code famille").performTextInput("123456")
         rule.onNodeWithText("Répétez le code").performTextInput("123456")
         rule.onNodeWithText("Valider").performClick()

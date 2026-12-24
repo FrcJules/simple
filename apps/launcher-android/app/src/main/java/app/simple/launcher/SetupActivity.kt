@@ -1,5 +1,9 @@
 package app.simple.launcher
 
+import app.simple.launcher.notifications.SimpleNotificationListener
+import app.simple.launcher.setup.SetupStep
+import app.simple.launcher.setup.SetupAsk
+import androidx.compose.material.icons.filled.Lock
 import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
@@ -55,7 +59,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.simple.launcher.ui.SimpleTheme
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -87,7 +90,6 @@ import app.simple.launcher.sms.SmsAccess
 import app.simple.launcher.sms.SmsComponents
 import app.simple.launcher.sms.SmsRole
 import app.simple.launcher.ui.EnterFamilyCodeScreen
-import app.simple.launcher.ui.FamilyCodeNotSetScreen
 import app.simple.launcher.ui.SetFamilyCodeScreen
 import app.simple.launcher.photos.ContactPhotoStore
 import app.simple.launcher.ui.Avatar
@@ -166,14 +168,33 @@ class SetupActivity : ComponentActivity() {
     /** The last answer of the system dialog: true = accepted, false = refused, null = not asked yet. */
     private var smsRoleAnswer by mutableStateOf<Boolean?>(null)
 
-    /** Installed by hand (not from a store) on a phone that restricts such apps (Android 13+): some switches stay greyed out until allowed. */
-    private val sideloaded: Boolean by lazy {
-        Build.VERSION.SDK_INT >= 33 && try {
-            packageManager.getInstallSourceInfo(packageName).installingPackageName == null
-        } catch (e: PackageManager.NameNotFoundException) {
-            false
+    private val restricted: Boolean by lazy { SetupStep.restricted(this) }
+
+    private val setup = SetupAsk(this, leaving = { openingChild = true }) { step, done ->
+        openingChild = false
+        readStates()
+        when (step) {
+            SetupStep.HOME -> homeRoleAnswer = done
+            SetupStep.SMS -> {
+                smsRoleAnswer = done
+                ProfileStore(this).setSmsRoleDeclined(!done)
+            }
+            SetupStep.PEOPLE -> if (contactsOn) contactsVm.refresh()
+            SetupStep.ACCESS -> Unit
         }
     }
+
+    /** What Android allows right now: it may have been changed in its settings meanwhile. */
+    private fun readStates() {
+        states = SetupStep.states(this)
+        smsHeld = SmsRole.isHeld(this)
+        homeHeld = HomeRole.isHeld(this)
+        accessOn = SetupStep.ACCESS.isDone(this)
+        contactsOn = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+        directSms = SmsAccess.direct(this)
+    }
+
+    private var states by mutableStateOf<Map<SetupStep, Boolean>>(emptyMap())
 
     /** Direct mode: the SMS permissions are given, so old and new SMS are copied in and messages are sent without the SMS role. */
     private var directSms by mutableStateOf(false)
@@ -190,13 +211,6 @@ class SetupActivity : ComponentActivity() {
             copiedSms = result.getOrDefault(0)
             if (result.isSuccess) ProfileStore(this@SetupActivity).markSmsImported()
         }
-    }
-
-    private val smsRoleResult = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        smsHeld = SmsRole.isHeld(this)
-        directSms = SmsAccess.direct(this)
-        smsRoleAnswer = smsHeld
-        if (smsHeld) ProfileStore(this).setSmsRoleDeclined(false)
     }
 
     private var notificationsOn by mutableStateOf(true)
@@ -226,40 +240,8 @@ class SetupActivity : ComponentActivity() {
     private var accessOn by mutableStateOf(false)
     private var contactsOn by mutableStateOf(false)
 
-    private val askContactsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        contactsOn = ok
-        if (ok) contactsVm.refresh()
-    }
-
     /** Null until the family has answered Android's question; false means it was refused or could not be shown. */
     private var homeRoleAnswer by mutableStateOf<Boolean?>(null)
-
-    private val homeRoleResult = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        openingChild = false
-        homeHeld = HomeRole.isHeld(this)
-        homeRoleAnswer = homeHeld
-    }
-
-    private fun requestHomeRole() {
-        openingChild = true // the system dialog is not "leaving" the settings
-        try {
-            homeRoleResult.launch(HomeRole.requestIntent(this))
-        } catch (e: android.content.ActivityNotFoundException) {
-            openingChild = false
-            homeRoleAnswer = false
-        }
-    }
-
-    private fun requestSmsRole() {
-        val intent = SmsRole.requestIntent(this) ?: return
-        openingChild = true // the system dialog is not "leaving" the settings
-        try {
-            smsRoleResult.launch(intent)
-        } catch (e: android.content.ActivityNotFoundException) {
-            openingChild = false
-            smsRoleAnswer = false
-        }
-    }
 
     private fun openAppInfo() {
         openingChild = true
@@ -288,9 +270,6 @@ class SetupActivity : ComponentActivity() {
         lifecycleScope.launch(Dispatchers.IO) { MissedCallStore.get(this@SetupActivity).purge() } // the family may only ever open the settings
     }
 
-    /** Opened by the hidden gesture of the home screen (not from the app list): see [FamilyCodeNotSetScreen]. */
-    private var fromHome = false
-
     /** Leaving the settings locks them again; opening a picker or Android settings from here does not. */
     override fun onStop() {
         super.onStop()
@@ -300,7 +279,6 @@ class SetupActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        fromHome = savedInstanceState?.getBoolean(STATE_FROM_HOME) ?: intent.getBooleanExtra(EXTRA_FROM_HOME, false)
         // The settings show the names and photos of the family: keep them out of screenshots and the recent-apps view.
         window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
         super.onCreate(savedInstanceState)
@@ -311,19 +289,11 @@ class SetupActivity : ComponentActivity() {
         onCreateContent()
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putBoolean(STATE_FROM_HOME, fromHome)
-    }
-
     override fun onResume() {
         super.onResume()
-        smsHeld = SmsRole.isHeld(this)
-        homeHeld = HomeRole.isHeld(this)
+        readStates()
         notificationsOn = ReminderAlarms.canRing(this)
-        accessOn = hasNotificationAccess()
-        contactsOn = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
-        directSms = SmsAccess.direct(this)
+        SimpleNotificationListener.wake(this)
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
             contactsVm.refresh()
         }
@@ -354,32 +324,18 @@ class SetupActivity : ComponentActivity() {
         val profile = ProfileStore(this)
         setContent {
             SimpleTheme {
-                if (!unlocked) {
+                if (codeSet && !unlocked) {
                     var gateError by remember { mutableStateOf<String?>(null) }
                     var lockedSeconds by remember { mutableStateOf(lock.lockedSeconds()) }
-                    if (!codeSet && fromHome) {
-                        FamilyCodeNotSetScreen(onBack = { finish() }) // never lets the home screen choose the family's code
-                    } else if (!codeSet) {
-                        SetFamilyCodeScreen(gateError, onEdit = { gateError = null }, onBack = { finish() }, onSubmit = { code, again ->
-                            // The two fields are compared first: a typing slip is the likeliest mistake.
-                            gateError = when {
-                                code != again -> getString(R.string.family_code_mismatch)
-                                lock.problemWith(code) == FamilyLock.Problem.LENGTH -> getString(R.string.family_code_length)
-                                lock.problemWith(code) == FamilyLock.Problem.OBVIOUS -> getString(R.string.family_code_obvious)
-                                else -> { offMain({ lock.set(code) }) { chosen -> if (chosen) unlocked = true }; null }
+                    EnterFamilyCodeScreen(gateError, lockedSeconds, onEdit = { gateError = null }, onBack = { finish() }, onSubmit = { code ->
+                        offMain({ lock.verify(code) }) { r ->
+                            when (r) {
+                                FamilyLock.Result.Ok -> unlocked = true
+                                is FamilyLock.Result.Wrong -> gateError = resources.getQuantityString(R.plurals.family_code_wrong, r.triesLeft, r.triesLeft)
+                                is FamilyLock.Result.Locked -> { gateError = null; lockedSeconds = r.seconds }
                             }
-                        })
-                    } else {
-                        EnterFamilyCodeScreen(gateError, lockedSeconds, onEdit = { gateError = null }, onBack = { finish() }, onSubmit = { code ->
-                            offMain({ lock.verify(code) }) { r ->
-                                when (r) {
-                                    FamilyLock.Result.Ok -> unlocked = true
-                                    is FamilyLock.Result.Wrong -> gateError = resources.getQuantityString(R.plurals.family_code_wrong, r.triesLeft, r.triesLeft)
-                                    is FamilyLock.Result.Locked -> { gateError = null; lockedSeconds = r.seconds }
-                                }
-                            }
-                        })
-                    }
+                        }
+                    })
                     return@SimpleTheme
                 }
                 var name by remember { mutableStateOf(profile.name()) }
@@ -392,43 +348,56 @@ class SetupActivity : ComponentActivity() {
                     nameSaved = false; erased = null; appearanceMessage = null // a confirmation belongs to the screen where it was given
                 }
                 BackHandler(enabled = section != Section.MENU) { section = Section.MENU }
+                if (section == Section.CODE && !codeSet) {
+                    var codeError by remember { mutableStateOf<String?>(null) }
+                    SetFamilyCodeScreen(codeError, onEdit = { codeError = null }, onBack = { section = Section.MENU }, onSubmit = { code, again ->
+                        // The two fields are compared first: a typing slip is the likeliest mistake.
+                        codeError = when {
+                            code != again -> getString(R.string.family_code_mismatch)
+                            lock.problemWith(code) == FamilyLock.Problem.LENGTH -> getString(R.string.family_code_length)
+                            lock.problemWith(code) == FamilyLock.Problem.OBVIOUS -> getString(R.string.family_code_obvious)
+                            else -> { offMain({ lock.set(code) }) { chosen -> if (chosen) unlocked = true }; null }
+                        }
+                    })
+                    return@SimpleTheme
+                }
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SettingsTopBar(stringResource(section.title), onBack = if (section == Section.MENU) null else ({ section = Section.MENU }))
                     when (section) {
                         Section.MENU -> {
                             SettingsCard {
                                 Text(stringResource(R.string.step_title), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
-                                if (homeHeld && contactsOn && accessOn) {
-                                    Text(stringResource(R.string.step_all_done), fontSize = 16.sp)
-                                } else SetupChecklist(
-                                    homeDone = homeHeld, contactsDone = contactsOn, messagesDone = accessOn,
-                                    onHome = { requestHomeRole() },
-                                    onContacts = { askContactsPermission.launch(Manifest.permission.READ_CONTACTS) },
-                                    onMessages = { openingChild = true; startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
-                                    onAppSettings = { openAppInfo() },
-                                )
+                                if (states.values.all { it }) Text(stringResource(R.string.step_all_done), fontSize = 16.sp)
+                                else SetupChecklist(states, setup.next(states), restricted, onAsk = { setup.ask(it) }, onContinue = { setup.askNext() }, onAppSettings = { openAppInfo() })
                                 if (homeRoleAnswer == false && !homeHeld) Text(stringResource(R.string.setup_home_refused), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             }
-                            SettingsMenuItem(Icons.Filled.Sms, stringResource(R.string.setup_sec_messages), stringResource(if (accessOn) R.string.setup_sec_messages_on else R.string.setup_sec_messages_off)) { section = Section.MESSAGES }
+                            SettingsMenuItem(Icons.Filled.Sms, stringResource(R.string.setup_sec_messages), stringResource(if (accessOn && smsHeld) R.string.setup_sec_messages_on else R.string.setup_sec_messages_off)) { section = Section.MESSAGES }
                             SettingsMenuItem(Icons.Filled.People, stringResource(R.string.setup_sec_people), stringResource(R.string.setup_sec_people_sub)) { section = Section.PEOPLE }
                             SettingsMenuItem(Icons.Filled.Palette, stringResource(R.string.setup_sec_home), stringResource(R.string.setup_sec_home_sub)) { section = Section.HOME }
                             SettingsMenuItem(Icons.Filled.Alarm, stringResource(R.string.setup_sec_reminders), stringResource(R.string.setup_sec_reminders_sub)) { section = Section.REMINDERS }
+                            SettingsMenuItem(Icons.Filled.Lock, stringResource(R.string.family_code_label), stringResource(if (codeSet) R.string.setup_sec_code_on else R.string.setup_sec_code_off)) { section = Section.CODE }
                             SettingsMenuItem(Icons.Filled.Delete, stringResource(R.string.setup_sec_erase), stringResource(R.string.setup_sec_erase_sub)) { section = Section.ERASE }
                             Text(stringResource(R.string.setup_menu_hint), fontSize = 15.sp)
                         }
                         Section.MESSAGES -> {
-                            Text(stringResource(R.string.setup_messages_how), fontSize = 16.sp)
-                            SmsAppLine()
-                    // What is missing, and a button for each fix (the family reads this, Jean-Pierre does not).
-                    Text(stringResource(if (smsHeld) R.string.setup_sms_held else R.string.setup_sms_not_held), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(stringResource(if (accessOn) R.string.setup_access_on else R.string.setup_access_off), fontSize = 18.sp)
-                    if (!accessOn) {
-                        // WhatsApp (and SMS announced by the phone's messaging app) only reach Simple through this switch.
-                        Button(
-                            onClick = { openingChild = true; startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); accessOn = hasNotificationAccess() },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                        ) { Text(stringResource(R.string.setup_open_access), fontSize = 18.sp) }
-                    }
+                            // What is missing first, with the button that repairs it (the family reads this, Jean-Pierre does not).
+                            Text(stringResource(if (smsHeld) R.string.setup_sms_held else R.string.setup_sms_not_held), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            if (!smsHeld) {
+                                if (SetupStep.SMS in states) {
+                                    Text(stringResource(R.string.step_sms_help), fontSize = 16.sp)
+                                    Button(onClick = { setup.ask(SetupStep.SMS) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.setup_sms_offer), fontSize = 18.sp) }
+                                    if (smsRoleAnswer == false) Text(stringResource(R.string.setup_sms_refused), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                } else Text(stringResource(R.string.setup_sms_unavailable), fontSize = 18.sp)
+                                SmsAppLine()
+                            }
+                            Text(stringResource(if (accessOn) R.string.setup_access_on else R.string.setup_access_off), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            if (!accessOn) {
+                                // WhatsApp only reaches Simple through this switch.
+                                Text(stringResource(R.string.step_messages_help), fontSize = 16.sp)
+                                Button(onClick = { setup.ask(SetupStep.ACCESS) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.setup_open_access), fontSize = 18.sp) }
+                            }
+                            val whatsApp = listOf("com.whatsapp", "com.whatsapp.w4b").any { packageManager.getLaunchIntentForPackage(it) != null }
+                            Text(stringResource(if (whatsApp) R.string.setup_whatsapp_how else R.string.setup_whatsapp_missing), fontSize = 16.sp)
                     if (BuildConfig.SMS_DIRECT_MODE_OFFERED && !smsHeld) {
                         // Direct mode: works even when Android refuses the SMS role (the usual case for an app installed by hand).
                         Text(stringResource(if (directSms) R.string.setup_sms_direct_on else R.string.setup_sms_direct_off), fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -438,33 +407,30 @@ class SetupActivity : ComponentActivity() {
                         ) { Text(stringResource(if (directSms) R.string.setup_sms_copy else R.string.setup_sms_direct_allow), fontSize = 18.sp) }
                         copiedSms?.let { Text(resources.getQuantityString(R.plurals.setup_sms_copied, it, it), fontSize = 18.sp) }
                     }
-                    if (!smsHeld) {
-                        if (SmsRole.requestIntent(this@SetupActivity) != null) {
-                            Button(onClick = { requestSmsRole() }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                                Text(stringResource(R.string.setup_sms_offer), fontSize = 18.sp)
-                            }
-                            if (smsRoleAnswer == false) Text(stringResource(R.string.setup_sms_refused), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        } else {
-                            Text(stringResource(R.string.setup_sms_unavailable), fontSize = 18.sp)
-                        }
-                    }
                     val trail = remember(trailVersion) { MessageDiagnostics.lines(this@SetupActivity) }
                     Text(stringResource(R.string.setup_trail_title), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.setup_trail_help), fontSize = 18.sp)
                     if (trail.isEmpty()) Text(stringResource(R.string.setup_trail_empty), fontSize = 18.sp)
                     trail.take(12).forEach { Text(it, fontSize = 18.sp) }
-                    OutlinedButton(onClick = { trailVersion++ }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    OutlinedButton(onClick = {
+                        trailVersion++
+                        readStates()
+                        // Nothing can arrive while something is missing: ask for it rather than show the same empty list again.
+                        if (SetupStep.SMS in states && !smsHeld) setup.ask(SetupStep.SMS) else if (!accessOn) setup.ask(SetupStep.ACCESS)
+                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(stringResource(R.string.setup_trail_refresh), fontSize = 18.sp)
                     }
-                    if (smsRoleAnswer == true) Text(stringResource(R.string.setup_sms_done), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    if (sideloaded && (smsRoleAnswer == false || !accessOn)) {
+                    if (restricted && (!smsHeld || !accessOn)) {
                         // Android 13+ blocks some access for an app that was not installed from a store until it is allowed by hand.
                         Text(stringResource(R.string.setup_restricted_hint), fontSize = 18.sp)
                         Button(onClick = { openAppInfo() }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                             Text(stringResource(R.string.setup_open_app_info), fontSize = 18.sp)
                         }
                     }
-
+                        }
+                        Section.CODE -> {
+                            Text(stringResource(R.string.setup_code_on_help), fontSize = 18.sp)
+                            ConfirmedButton(stringResource(R.string.setup_code_remove)) { lock.remove(); codeSet = false; section = Section.MENU }
                         }
                         Section.PEOPLE -> {
                     val contacts by contactsVm.contacts.collectAsStateWithLifecycle()
@@ -599,7 +565,7 @@ class SetupActivity : ComponentActivity() {
                     Text(stringResource(R.string.setup_home_title), fontSize = 22.sp, modifier = Modifier.semantics { heading() })
                     Text(stringResource(if (homeHeld) R.string.setup_home_held else R.string.setup_home_not_held), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     if (!homeHeld) {
-                        Button(onClick = { requestHomeRole() }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Button(onClick = { setup.ask(SetupStep.HOME) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                             Text(stringResource(R.string.setup_home_offer), fontSize = 18.sp)
                         }
                         if (Build.VERSION.SDK_INT < 29) Text(stringResource(R.string.setup_home_list_hint), fontSize = 18.sp)
@@ -669,13 +635,13 @@ class SetupActivity : ComponentActivity() {
 
     private enum class Section(val title: Int) {
         MENU(R.string.setup_title), MESSAGES(R.string.setup_sec_messages), PEOPLE(R.string.setup_sec_people),
-        HOME(R.string.setup_sec_home), REMINDERS(R.string.setup_sec_reminders), ERASE(R.string.setup_sec_erase),
+        HOME(R.string.setup_sec_home), CODE(R.string.family_code_label), REMINDERS(R.string.setup_sec_reminders), ERASE(R.string.setup_sec_erase),
     }
 
     /** Which messaging app the phone uses and whether Simple can see its notifications: the usual reason for "no messages". */
     @androidx.compose.runtime.Composable
     private fun SmsAppLine() {
-        val pkg = android.provider.Telephony.Sms.getDefaultSmsPackage(this)
+        val pkg = SmsRole.currentApp(this)
         val text = when {
             pkg == null -> stringResource(R.string.setup_sms_app_none)
             else -> {
@@ -689,13 +655,8 @@ class SetupActivity : ComponentActivity() {
     companion object {
         /** Long enough to change a setting of Android or pick a photo. */
         private const val AWAY_MS = 5 * 60_000L
-
-        /** Set by the home screen's hidden gesture. */
-        const val EXTRA_FROM_HOME = "from_home"
-        private const val STATE_FROM_HOME = "from_home"
     }
 
-    private fun hasNotificationAccess() = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
 }
 
 /** A destructive action needs two touches: the first one only asks, and still says what it is about. */

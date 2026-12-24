@@ -1,5 +1,6 @@
 package app.simple.launcher.ui
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.RowScope
@@ -121,7 +122,7 @@ fun MessagesScreen(
             SecondaryButton(onClick = onWrite, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                 Icon(Icons.Filled.Sms, contentDescription = null)
                 Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.messages_write), fontSize = 24.sp)
+                Text(stringResource(R.string.messages_write), fontSize = SimpleType.Button, textAlign = TextAlign.Center)
             }
             BackButton(onBack)
         }
@@ -160,9 +161,9 @@ private fun MessageRow(item: MessageItem, nowMs: Long, onOpen: (MessageItem) -> 
             Box {
                 Avatar(item.displayContact, Modifier.size(80.dp), initialSize = 40.sp)
                 if (unread) {
-                    // Inside the picture's corner (never cut by the card); hidden from TalkBack, the words say the number once.
+                    // Over the picture's corner, clear of the letter, and within the card's margin (never cut); hidden from TalkBack, the words say the number once.
                     Box(
-                        Modifier.align(Alignment.TopEnd).clip(CircleShape).background(scheme.onPrimary).defaultMinSize(32.dp, 32.dp)
+                        Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp).clip(CircleShape).background(scheme.onPrimary).defaultMinSize(32.dp, 32.dp)
                             .clearAndSetSemantics {},
                         contentAlignment = Alignment.Center,
                     ) { Text("${item.unread}", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = scheme.primary, modifier = Modifier.padding(horizontal = 6.dp)) }
@@ -170,9 +171,11 @@ private fun MessageRow(item: MessageItem, nowMs: Long, onOpen: (MessageItem) -> 
             }
             Column(Modifier.weight(1f)) {
                 Text(item.message.from, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (unread) Text(pluralStringResource(R.plurals.message_new_count, item.unread, item.unread), fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                Text(preview(item), fontSize = 24.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                Text(agoText(item.message.receivedAtMs, nowMs), fontSize = 24.sp, maxLines = 1)
+                // In large letters one message filled the whole list: the badge already says how many.
+                val large = LocalDensity.current.fontScale >= 1.3f
+                if (unread) Text(if (large) stringResource(R.string.message_new) else pluralStringResource(R.plurals.message_new_count, item.unread, item.unread), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Text(preview(item), fontSize = 24.sp, maxLines = if (large) 2 else 3, overflow = TextOverflow.Ellipsis)
+                Text(agoText(item.message.receivedAtMs, nowMs), fontSize = 24.sp)
             }
         }
     }
@@ -206,7 +209,7 @@ fun ConversationScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Compact on purpose: the messages need the height (a 360 × 640 dp phone showed only one and a half).
                     Avatar(item.displayContact, Modifier.size(56.dp), initialSize = 28.sp)
-                    Text(item.message.from, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
+                    Text(item.message.from, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
                     if (short) OlderArrow(list) // beside the name: a row of its own would leave no room to read
                 }
                 // Newest at the bottom, anchored there: a new message never makes the list jump while someone reads further up.
@@ -381,7 +384,7 @@ private fun statusText(status: MessageStatus): String? = when (status) {
 
 /** Icon above the label: two of these share a row, and a label such as "Répondre" must never be split across lines. */
 @Composable
-private fun StackedLabel(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
+internal fun StackedLabel(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(iconSizeFor(SimpleType.Body)))
         FitText(label, fontSize = 24.sp)

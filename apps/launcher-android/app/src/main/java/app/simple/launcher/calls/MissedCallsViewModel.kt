@@ -41,6 +41,12 @@ data class MissedCallItem(val call: MissedCall, val contact: Contact?, val other
     }
 }
 
+/** A line of "Derniers appels". [contact] is null for anyone not recognised for certain: shown, never offered to call. */
+data class PastCallItem(val call: PastCall, val contact: Contact?) {
+    val unknown: Boolean get() = contact == null && !call.placed && call.from.count { it.isDigit() } >= 6
+    val displayContact: Contact get() = contact ?: Contact(-1, if (unknown) "" else call.from, "", null)
+}
+
 class MissedCallsViewModel(private val app: Application) : AndroidViewModel(app) {
     private val store by lazy { MissedCallStore.get(app) }
     private val tick = MutableStateFlow(0)
@@ -62,11 +68,17 @@ class MissedCallsViewModel(private val app: Application) : AndroidViewModel(app)
         justNoted ?: items.filterNot { it.call == done }.let { it.firstOrNull()?.copy(others = it.size - 1) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** "Derniers appels", newest first; read only while that screen is open. Null until it has been read. */
+    val history: StateFlow<List<PastCallItem>?> = combine(flow { emitAll(store.history) }, tick) { calls, _ ->
+        val known = HashMap<String, Contact?>() // the same person several times: looked up once
+        calls.map { c -> val who = c.number ?: c.from; PastCallItem(c, known.getOrPut(who) { contactOf(who) }) }
+    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
+
     /** At every return to the home screen, and when the phone's contacts change: a call may have expired; the contacts are looked up again only when there is something to show. */
     fun refresh() {
         viewModelScope.launch(Dispatchers.IO) {
             store.purge()
-            if (store.unseen.value.isNotEmpty()) tick.update { it + 1 }
+            if (store.unseen.value.isNotEmpty() || store.history.value.isNotEmpty()) tick.update { it + 1 }
         }
     }
 
@@ -93,6 +105,7 @@ class MissedCallsViewModel(private val app: Application) : AndroidViewModel(app)
     /** [contact] is being called from Simple, by the banner or by "Appeler": their missed calls are dealt with, by name or by number. */
     fun called(contact: Contact) {
         viewModelScope.launch(Dispatchers.IO) {
+            store.placed(contact.name, contact.number)
             store.unseen.value.filter { contactOf(it.from)?.id == contact.id }.forEach { store.markSeen(it.from, it.atMs) }
         }
     }

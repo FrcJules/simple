@@ -110,8 +110,8 @@ private fun CompactCall(item: MissedCallItem, nowMs: Long) {
         CallerPicture(item, Modifier.size(56.dp), initialSize = 24.sp)
         Column(Modifier.weight(1f)) {
             // The whole "Numéro inconnu" does not fit on one line here, and a cut word means nothing; the opened card has it with the number.
-            Text(if (item.unknown) stringResource(R.string.missed_call_unknown_short) else callerTitle(item), fontSize = SimpleType.Body, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(stringResource(R.string.missed_call_short, missedCallTime(item.call.atMs, nowMs)), fontSize = SimpleType.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            FitText(if (item.unknown) stringResource(R.string.missed_call_unknown_short) else callerTitle(item), fontSize = SimpleType.Body, fontWeight = FontWeight.Bold, textAlign = TextAlign.Start)
+            Text(stringResource(R.string.missed_call_short, missedCallTime(item.call.atMs, nowMs)), fontSize = SimpleType.Body, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
         RoundSign(if (item.contact != null) Icons.Filled.Call else Icons.AutoMirrored.Filled.KeyboardArrowRight)
     }
@@ -178,21 +178,24 @@ private fun CallDetails(item: MissedCallItem, nowMs: Long, align: TextAlign? = n
 
 /** "à 11:20" today, "hier à 18:05", then the day's name (a call is forgotten before the same day comes round again). */
 @Composable
-private fun missedCallTime(atMs: Long, nowMs: Long): String {
+internal fun missedCallTime(atMs: Long, nowMs: Long): String {
     val zone = ZoneId.systemDefault()
     val at = Instant.ofEpochMilli(atMs).atZone(zone)
     val time = at.format(DateTimeFormatter.ofPattern("HH:mm"))
-    return when (callDay(at.toLocalDate(), Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate())) {
+    val day = callDay(at.toLocalDate(), Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate())
+    return when (day) {
         CallDay.TODAY -> stringResource(R.string.missed_call_today, time)
         CallDay.YESTERDAY -> stringResource(R.string.missed_call_yesterday, time)
-        CallDay.EARLIER -> stringResource(R.string.missed_call_day, at.format(DateTimeFormatter.ofPattern("EEEE", LocalConfiguration.current.locales[0])), time)
+        // After six days a day's name no longer says which day: "12 décembre à 14:30".
+        CallDay.EARLIER, CallDay.LONG_AGO -> stringResource(R.string.missed_call_day, at.format(DateTimeFormatter.ofPattern(if (day == CallDay.EARLIER) "EEEE" else stringResource(R.string.date_day_month), LocalConfiguration.current.locales[0])), time)
     }
 }
 
-internal enum class CallDay { TODAY, YESTERDAY, EARLIER }
+internal enum class CallDay { TODAY, YESTERDAY, EARLIER, LONG_AGO }
 
 internal fun callDay(call: LocalDate, today: LocalDate) = when {
     !call.isBefore(today) -> CallDay.TODAY
     call == today.minusDays(1) -> CallDay.YESTERDAY
-    else -> CallDay.EARLIER
+    call.isAfter(today.minusDays(7)) -> CallDay.EARLIER
+    else -> CallDay.LONG_AGO
 }

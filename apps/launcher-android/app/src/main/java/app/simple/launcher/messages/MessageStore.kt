@@ -89,6 +89,7 @@ class MessageStore(
 
     private val appContext = context.applicationContext
     private val helper = Helper(appContext, dbName)
+    private val marks = appContext.getSharedPreferences("message_marks", Context.MODE_PRIVATE)
     private val _messages = MutableStateFlow<List<StoredMessage>>(emptyList())
     val messages: StateFlow<List<StoredMessage>> = _messages.asStateFlow()
 
@@ -116,6 +117,31 @@ class MessageStore(
         }
         publish()
     }
+
+    /**
+     * WhatsApp messages read from its notifications, which show the same ones again and again. Returns how many were new. The [StoredMessage.id]
+     * is the same each time, so a message is kept once; one kept by an earlier version (another kind of id) is recognised by its words
+     * and its time, and what the family erased does not come back.
+     */
+    @Synchronized
+    fun addShown(messages: List<StoredMessage>): Int {
+        val db = helper.writableDatabase
+        // Erased while the clock was wrong, in the future: that mark would hide every message until then.
+        val erasedAt = marks.getLong(KEY_ERASED, 0).takeIf { it <= System.currentTimeMillis() + SAME_MESSAGE_MS } ?: 0
+        val added = messages.count { m ->
+            val known = m.receivedAtMs <= erasedAt || db.rawQuery(
+                "SELECT 1 FROM messages WHERE thread = ? AND body = ? AND outgoing = 0 AND id NOT LIKE '$SHOWN_PREFIX%' AND abs(at - ?) < $SAME_MESSAGE_MS",
+                arrayOf(ThreadKey.of(m.channel, m.address, m.from), m.text, m.receivedAtMs.toString()),
+            ).use { it.moveToFirst() }
+            !known && db.insertWithOnConflict("messages", null, values(m), SQLiteDatabase.CONFLICT_IGNORE) != -1L
+        }
+        if (added > 0) publish()
+        return added
+    }
+
+    /** The newest message received in a conversation. */
+    @Synchronized
+    fun lastReceived(thread: String): StoredMessage? = query("thread = ? AND outgoing = 0", arrayOf(thread), "at DESC", "1").firstOrNull()
 
     @Synchronized
     fun markRead(id: String) {
@@ -257,6 +283,7 @@ class MessageStore(
     fun clear() {
         val db = helper.writableDatabase
         val files = db.rawQuery("SELECT path FROM attachments", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+        marks.edit().putLong(KEY_ERASED, System.currentTimeMillis()).commit() // first, and only the time: WhatsApp may still be showing what is erased here
         db.rawQuery("PRAGMA secure_delete = ON", null).use { it.moveToFirst() }
         db.delete("messages", null, null) // attachments and pending rows follow (ON DELETE CASCADE / cleared below)
         db.delete("attachments", null, null)
@@ -400,6 +427,11 @@ class MessageStore(
     companion object {
         const val RECENT = 500
         private const val DB_NAME = "messages.db"
+
+        /** Start of the id of every message read from a WhatsApp notification. */
+        const val SHOWN_PREFIX = "wa-in-"
+        private const val SAME_MESSAGE_MS = 120_000L
+        private const val KEY_ERASED = "erased_at"
         private const val VERSION = 3
         private val COLUMNS = arrayOf("id", "who", "address", "channel", "outgoing", "body", "at", "read", "status", "sensitive", "mms")
 

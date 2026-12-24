@@ -35,8 +35,8 @@ Légende :
 | Notifications SMS (quand Simple n'est pas l'application SMS) | Testé (décodeur) |
 | Notifications WhatsApp | Testé (décodeur) ; pas de WhatsApp sur l'émulateur |
 | Effacement des données d'appairage d'une version antérieure à la v0.2.0 | Testé |
-| Réglages famille : accès caché (7 touches sur l'heure) + code famille, empreinte scellée par le Keystore | **Testé (émulateur)** |
-| Réglages famille en sections ; guide « premiers pas » au premier lancement (dont le code famille) | **Testé (émulateur)** |
+| Réglages famille : accès caché (7 touches sur l'heure) + code famille facultatif, empreinte scellée par le Keystore | **Testé (émulateur)** |
+| Réglages famille en sections ; guide « premiers pas » au premier lancement | **Testé (émulateur)** |
 | Devenir l'écran d'accueil du téléphone (proposé au premier lancement et dans les réglages) | Codé |
 | Diagnostic des messages dans les réglages (rôle SMS, accès aux notifications, aide « paramètres restreints ») | Codé |
 | Anglais : toutes les chaînes traduites, langue choisie dans les réglages (Android 13+) | Codé ; l'émulateur teste les écrans en français |

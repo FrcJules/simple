@@ -27,8 +27,8 @@ import org.robolectric.annotation.Config
 class ReplyRegistryTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
-    @Before fun fresh() = ReplyRegistry.clear()
-    @After fun cleanUp() = ReplyRegistry.clear()
+    @Before fun fresh() = ReplyRegistry.forgetForTests()
+    @After fun cleanUp() = ReplyRegistry.forgetForTests()
 
     private fun pending(): PendingIntent =
         PendingIntent.getBroadcast(context, 0, Intent("app.simple.test.REPLY"), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -122,9 +122,9 @@ class ReplyRegistryTest {
         ReplyRegistry.put("k3", "whatsapp:name:marie", "com.whatsapp", "chat-1", a3, i3)
         assertFalse(ReplyRegistry.canReply("whatsapp:name:marie"))
         assertFalse(ReplyRegistry.reply(context, "whatsapp:name:marie", "Bonjour"))
-        ReplyRegistry.clear() // access re-granted: a fresh start
+        ReplyRegistry.clear() // Simple stopped listening for a moment: the two people still share a name
         ReplyRegistry.put("k3", "whatsapp:name:marie", "com.whatsapp", "chat-1", a3, i3)
-        assertTrue(ReplyRegistry.canReply("whatsapp:name:marie"))
+        assertFalse(ReplyRegistry.canReply("whatsapp:name:marie"))
     }
 
     @Test

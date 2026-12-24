@@ -14,8 +14,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/** The hidden gesture of the home screen never lets whoever holds the phone choose the family code. */
-class HiddenGestureEmulatorTest {
+/** The family code is optional (ADR 0013): without one the settings open at once; with one they ask for it. */
+class FamilyCodeEmulatorTest {
     private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
     @get:Rule val rule = createEmptyComposeRule()
     private var activity: Activity? = null
@@ -31,23 +31,23 @@ class HiddenGestureEmulatorTest {
         context.getSharedPreferences("family_lock", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
-    private fun open(fromHome: Boolean) {
+    private fun open() {
         val intent = Intent(context, SetupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (fromHome) intent.putExtra(SetupActivity.EXTRA_FROM_HOME, true)
         activity = InstrumentationRegistry.getInstrumentation().startActivitySync(intent)
     }
 
     @Test
-    fun fromTheHomeScreenWithoutACodeNothingCanBeChosen() {
-        open(fromHome = true)
-        rule.onNodeWithText("Rien à faire ici. Tout va bien.").assertIsDisplayed()
-        rule.onNodeWithText("Choisissez un code famille").assertDoesNotExist()
+    fun withoutACodeTheSettingsOpenAtOnce() {
+        open()
+        rule.onNodeWithText("Premiers pas").assertIsDisplayed()
         assertFalse(FamilyLock(context).isSet())
     }
 
     @Test
-    fun fromTheAppListTheFamilyCanChooseTheCode() {
-        open(fromHome = false)
-        rule.onNodeWithText("Choisissez un code famille").assertIsDisplayed()
+    fun withACodeNothingIsShownBeforeIt() {
+        FamilyLock(context).set("258036")
+        open()
+        rule.onNodeWithText("Réglages famille : entrez le code").assertIsDisplayed()
+        rule.onNodeWithText("Premiers pas").assertDoesNotExist()
     }
 }

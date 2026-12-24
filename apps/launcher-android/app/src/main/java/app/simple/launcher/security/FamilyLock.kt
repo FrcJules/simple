@@ -76,6 +76,9 @@ class FamilyLock(
         return true
     }
 
+    /** "Ne plus demander de code" (ADR 0013). Only the settings, already opened with the code, may call it. */
+    fun remove(): Unit = synchronized(LOCK) { prefs.edit().clear().commit() }
+
     fun verify(code: String): Result = synchronized(LOCK) { verifyLocked(code) }
 
     private fun verifyLocked(code: String): Result {

@@ -16,10 +16,10 @@ class ProfileStore(context: Context) {
     }
 
     /** The person (or family) said "Plus tard" to making Simple the SMS app: do not ask again by surprise. */
-    fun smsRoleDeclined(): Boolean = prefs.getBoolean("sms_role_declined", false)
+    fun smsRoleDeclined(): Boolean = prefs.getBoolean(SMS_REFUSED, false)
 
     fun setSmsRoleDeclined(declined: Boolean) {
-        prefs.edit().putBoolean("sms_role_declined", declined).apply()
+        prefs.edit().putBoolean(SMS_REFUSED, declined).apply()
     }
 
     /** The first-start guide (home app, contacts, messages) was already shown: it is not shown again by surprise. */
@@ -44,11 +44,11 @@ class ProfileStore(context: Context) {
     }
 
     /**
-     * The "pour la famille" button on the home screen is offered for [SETUP_WINDOW_MS] after it first appears, and only while no family
-     * code exists: afterwards the code can still be chosen from the "Réglages" icon, but not from Jean-Pierre's home screen.
+     * The "pour la famille" button on the home screen is offered for [SETUP_WINDOW_MS] after it first appears, and only while something
+     * is missing: afterwards the steps are still in "Réglages famille", but no longer on Jean-Pierre's home screen.
      */
-    fun setupHintVisible(now: Long, codeSet: Boolean): Boolean {
-        if (codeSet) return false
+    fun setupHintVisible(now: Long, allDone: Boolean): Boolean {
+        if (allDone) return false
         val first = prefs.getLong("setup_hint_first", 0L).takeIf { it > 0 } ?: now.also { prefs.edit().putLong("setup_hint_first", it).apply() }
         return now - first in 0..SETUP_WINDOW_MS
     }
@@ -58,6 +58,8 @@ class ProfileStore(context: Context) {
     }
 
     private companion object {
+        /** A new name in v0.4: before it, a "no" given by Android itself, without any question, was remembered as the family's. */
+        const val SMS_REFUSED = "sms_role_refused"
         const val SETUP_WINDOW_MS = 30 * 60 * 1000L
     }
 }

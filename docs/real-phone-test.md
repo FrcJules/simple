@@ -40,6 +40,12 @@ Avec un **autre téléphone** (ou un proche) :
 - **Écran verrouillé** : selon son réglage, Samsung ne montre des notifications que de petites icônes. Pour voir « Un rappel », la famille choisit l'affichage en cartes (Réglages › Notifications › Notifications sur l'écran de verrouillage). Ce choix vaut pour toutes les applications : **gardez le contenu masqué**, sinon les messages se lisent sans déverrouiller. À vérifier : « Un rappel » reste lisible.
 - Pas essayé : mode avion, rappel après une longue veille (toute une nuit), redémarrage, SMS, MMS, WhatsApp, appels.
 
+**Même téléphone, 24 décembre 2026**, lettres au maximum (×2) et affichage agrandi (écran équivalent à 320 dp) :
+- Bon : textes entiers sur l'accueil, l'installation, « Appeler », « Derniers appels », « Mes messages » et une conversation ; réglages ouverts sans code ; liste d'appels du téléphone ; l'appel part 0,8 s après la fin de la voix (mesuré sans appeler : autorisation d'appeler retirée, le clavier s'ouvre à la place) ; anciens SMS repris.
+- Corrigé, puis revérifié : après le choix de l'écran d'accueil, les questions s'arrêtaient (Android ouvre le nouvel accueil dans une seconde tâche) ; Simple tenait le rôle SMS mais se croyait refusé (`getDefaultSmsPackage` répond « personne » à une application SMS sans l'accès aux alertes d'urgence : c'est le rôle lui-même qui est lu maintenant).
+- Envoi d'un SMS : accepté par Android, mais la SIM par défaut n'avait pas de réseau : « Non envoyé » et « Réessayer » s'affichent bien.
+- Pas essayé : SMS qui part et qui arrive vraiment, MMS, WhatsApp, vrai appel manqué, mode avion, longue veille, redémarrage.
+
 ## 4. Revenir en arrière
 Réglages Android → Applications → Applications par défaut → **Application SMS** → choisissez l'ancienne. Rien n'est perdu côté Android.
 
@@ -51,11 +57,9 @@ Réglages Android → Applications → Applications par défaut → **Applicatio
 ### Option : me laisser regarder les journaux en direct
 Je ne peux pas accéder à votre téléphone par défaut. Si vous le souhaitez, vous pouvez activer *Options pour les développeurs → Débogage sans fil* et me donner l'adresse et le port affichés, **uniquement sur votre réseau Wi-Fi**, le temps de l'essai ; ADB donne un contrôle complet du téléphone : désactivez-le après. Ce n'est pas nécessaire : les journaux de l'application ne contiennent volontairement ni messages, ni numéros.
 
-> Premier lancement : tant que la famille n'a pas choisi de code, le geste caché (7 appuis sur l'heure) n'ouvre qu'un écran rassurant, jamais le choix du code. La famille ouvre « Réglages » depuis la liste des applications (si Simple est le lanceur : Réglages Android › Applications › Simple › Ouvrir), puis choisit le code.
-
 ## Ouvrir les réglages de la famille
-- **Première installation** : tant qu'aucun code famille n'existe, un bouton « Pour la famille : choisir le code de Simple » apparaît en bas de l'accueil pendant **30 minutes** après le premier affichage. Il mène au choix du code (notez-le !). Il disparaît dès que le code existe. Passé ce délai, choisissez le code depuis l'icône « Réglages ».
-- **Ensuite** : touchez 7 fois de suite l'heure sur l'accueil, ou ouvrez l'icône « Réglages » de Simple dans la liste des applications (si Simple est le lanceur : Réglages Android › Applications › Simple › Ouvrir). Les deux demandent le code.
+- **Première installation** : le guide demande chaque étape avec « Continuer ». Tant qu'il en manque une, un bouton « Pour la famille : finir l'installation » reste en bas de l'accueil pendant **30 minutes**. Le code famille est facultatif (« Réglages famille › Code famille »).
+- **Ensuite** : touchez 7 fois de suite l'heure sur l'accueil, ou ouvrez l'icône « Réglages » de Simple dans la liste des applications (si Simple est le lanceur : Réglages Android › Applications › Simple › Ouvrir). Les deux demandent le code, s'il y en a un.
 - Dans les réglages : « Qui voulez-vous appeler ? » affiche deux onglets, **Favoris** (les personnes choisies ici) et **Général** (tous les contacts du téléphone), plus un bouton **Chercher** avec un gros clavier pour trouver une personne par les premières lettres de son prénom.
 - « Écrire un message » : si Simple n'est pas encore l'application SMS par défaut, la question est reposée ; si elle n'est pas disponible dans cette version, un message simple s'affiche (jamais Google Messages).
 

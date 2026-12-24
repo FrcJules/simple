@@ -1,5 +1,6 @@
 package app.simple.launcher
 
+import app.simple.launcher.setup.SetupStep
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -56,14 +57,14 @@ class ScreensTest {
     fun firstStepsShowWhatIsDoneAndWhatIsLeft() {
         var homeAsked = false
         rule.setContent {
-            FirstStepsScreen(homeDone = false, contactsDone = true, messagesDone = false, codeDone = false, onCode = {}, onHome = { homeAsked = true }, onContacts = {}, onMessages = {}, onAppSettings = {}, onFinish = {})
+            FirstStepsScreen(mapOf(SetupStep.HOME to false, SetupStep.PEOPLE to true, SetupStep.ACCESS to false), SetupStep.ACCESS, restricted = false, onAsk = {}, onContinue = { homeAsked = true }, onAppSettings = {}, onFinish = {})
         }
         rule.onNodeWithText("Bienvenue dans Simple").assertIsDisplayed()
-        rule.onNodeWithText("Choisir Simple comme écran d'accueil").assertIsDisplayed()
-        rule.onNodeWithText("Activer l'accès aux notifications").assertIsDisplayed()
+        rule.onNodeWithText("Écran d'accueil").assertIsDisplayed()
+        rule.onNodeWithText("WhatsApp et appels manqués").assertIsDisplayed()
         rule.onNodeWithText("Fait").assertIsDisplayed() // contacts: written, not only an icon
         shot("12_first_steps")
-        rule.onNodeWithText("Choisir Simple comme écran d'accueil").performClick()
+        rule.onNodeWithText("Continuer").performClick()
         assertTrue(homeAsked)
     }
 
@@ -73,7 +74,7 @@ class ScreensTest {
             SimpleTheme {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     SettingsTopBar("Réglages famille", onBack = null)
-                    SettingsCard { SetupChecklist(homeDone = true, contactsDone = true, messagesDone = false, onHome = {}, onContacts = {}, onMessages = {}, onAppSettings = {}) }
+                    SettingsCard { SetupChecklist(mapOf(SetupStep.HOME to true, SetupStep.ACCESS to false), SetupStep.ACCESS, restricted = false, onAsk = {}, onContinue = {}, onAppSettings = {}) }
                     SettingsMenuItem(Icons.Filled.Sms, "Messages", "À activer") {}
                     SettingsMenuItem(Icons.Filled.People, "Proches et photos", "Qui apparaît pour appeler, et leurs photos") {}
                 }
@@ -142,7 +143,7 @@ class ScreensTest {
         rule.mainClock.autoAdvance = false
         rule.setContent { CallingScreen(marie, onCancel = {}, onLaunch = { launched = true }) }
         assertFalse(launched)
-        rule.mainClock.advanceTimeBy(2_000)
+        rule.mainClock.advanceTimeBy(3_500)
         assertTrue(launched)
     }
 
