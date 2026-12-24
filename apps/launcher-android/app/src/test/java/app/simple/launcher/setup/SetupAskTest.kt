@@ -14,7 +14,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [28]) // before roles: Android's question about the SMS app is a plain screen, and this simulated phone has another SMS app
 class SetupAskTest {
     private val answers = mutableListOf<Pair<SetupStep, Boolean>>()
     private val controller = Robolectric.buildActivity(ComponentActivity::class.java)
@@ -30,28 +30,28 @@ class SetupAskTest {
     /** After a few refusals Android says no by itself, without showing anything: the button must still do something. */
     @Test
     fun aRefusalNobodyHadTimeToGiveOpensAndroidsSettings() {
-        ask.ask(SetupStep.HOME)
+        ask.ask(SetupStep.SMS)
         refuseAfter(100)
-        assertEquals(Settings.ACTION_HOME_SETTINGS, shadowOf(activity).peekNextStartedActivityForResult().intent.action)
+        assertEquals(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, shadowOf(activity).peekNextStartedActivityForResult().intent.action)
         assertEquals(emptyList<Any>(), answers)
         refuseAfter(100) // back from the settings with nothing changed: that is the answer
-        assertEquals(listOf(SetupStep.HOME to false), answers)
+        assertEquals(listOf(SetupStep.SMS to false), answers)
         assertNull(shadowOf(activity).nextStartedActivityForResult)
     }
 
     @Test
     fun aRefusalByThePersonIsRespectedAndTheOthersGoFirst() {
-        ask.ask(SetupStep.HOME)
+        ask.ask(SetupStep.SMS)
         refuseAfter(5_000)
-        assertEquals(listOf(SetupStep.HOME to false), answers)
+        assertEquals(listOf(SetupStep.SMS to false), answers)
         assertNull(shadowOf(activity).nextStartedActivityForResult)
-        assertEquals(SetupStep.PEOPLE, ask.next(mapOf(SetupStep.HOME to false, SetupStep.PEOPLE to false)))
+        assertEquals(SetupStep.PEOPLE, ask.next(mapOf(SetupStep.SMS to false, SetupStep.PEOPLE to false)))
     }
 
     @Test
     fun aDoubleTapAsksOnce() {
-        ask.ask(SetupStep.HOME)
-        ask.ask(SetupStep.HOME)
+        ask.ask(SetupStep.SMS)
+        ask.ask(SetupStep.SMS)
         shadowOf(activity).nextStartedActivityForResult
         assertNull(shadowOf(activity).nextStartedActivityForResult)
     }

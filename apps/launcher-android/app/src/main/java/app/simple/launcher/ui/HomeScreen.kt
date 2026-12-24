@@ -150,7 +150,7 @@ private fun RowScope.Tile(tile: TileConfig, badge: Int, app: AppInfo?, pictureSi
             val label = if (gone) stringResource(R.string.tile_app_gone) else (if (tile.action == TileAction.APP) app?.label?.ifEmpty { null } else tile.label) ?: stringResource(tile.action.defaultLabel)
             // In large letters "Mes photos" takes two lines: the picture leaves room for both.
             val labelLines = if (LocalDensity.current.fontScale >= 1.3f && label.contains(' ')) 2 else 1
-            val room = maxHeight - line * (if (newLine) labelLines + 2 else labelLines) - (if (badge > 0) badgeRoom else 0.dp)
+            val room = maxHeight - line * (if (newLine) labelLines + 2 else labelLines) - (if (labelLines > 1) 12.dp else 0.dp) - (if (badge > 0) badgeRoom else 0.dp)
             val shown = room.coerceIn(MIN_PICTURE, pictureSize)
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = if (badge > 0) badgeRoom else 0.dp)) {
                 BadgedBox(badge = {
