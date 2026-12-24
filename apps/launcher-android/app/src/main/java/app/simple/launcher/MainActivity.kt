@@ -194,18 +194,15 @@ class MainActivity : ComponentActivity() {
         if (step == SetupStep.SMS) onSmsRoleAnswered(done)
     }
 
-    /** Set when the guide was taken over in the middle of its questions: the next one is asked as soon as we are in front. */
-    private var guideGoesOn = false
-
     /**
      * Android opens its new home app in a task of its own: a second copy of this screen, in front of the one where the family was
      * answering the questions. The new copy takes the guide over and closes the old one.
      */
     private fun takeOverGuide(): Boolean {
         val other = guide?.get() ?: return false
-        if (other === this || other.isFinishing || other.isDestroyed || other.screen != Screen.FIRST_STEPS || !other.setup.waiting) return false
+        if (other === this || other.isFinishing || other.isDestroyed || other.screen != Screen.FIRST_STEPS || !other.setup.inUse) return false
         guide = null
-        guideGoesOn = other.setup.goesOnElsewhere
+        setup.takeOver(other.setup)
         other.finishAndRemoveTask()
         screen = Screen.FIRST_STEPS
         return true
@@ -559,11 +556,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         stepsTick++ // coming back from one of Android's screens
-        if (guideGoesOn) {
-            guideGoesOn = false
-            // The notification access is explained first, then "Continuer" is touched again.
-            if (setup.next(SetupStep.states(this)) != SetupStep.ACCESS) setup.askNext()
-        }
+        setup.goOn()
         seniorName = profile.name() // may have been changed in "Réglages famille"
         // Direct mode: new SMS of the phone's own messaging app are copied in (the default SMS app receives them itself).
         if (!SmsRole.isHeld(this) && SmsAccess.canRead(this)) lifecycleScope.launch(Dispatchers.IO) { runCatching { SmsComponents.syncNew(this@MainActivity) } }
@@ -616,7 +609,10 @@ class MainActivity : ComponentActivity() {
         callBack = null
         // Android opens its new home app by itself, and the Home key is how one leaves its settings: the family's guide goes on from there.
         if (screen == Screen.FIRST_STEPS && setup.waiting && !isWriteRequest(intent)) return
-        if (intent.action == Intent.ACTION_MAIN && takeOverGuide()) return
+        if (intent.action == Intent.ACTION_MAIN && takeOverGuide()) {
+            leaveConversation()
+            return
+        }
         if (!handleIntent(intent)) {
             leaveConversation()
             screen = Screen.HOME
@@ -755,7 +751,8 @@ class MainActivity : ComponentActivity() {
 
     /** Simple is the SMS app: copies the phone's old messages, once. Does nothing when that is done or under way. */
     private fun becameSmsApp() {
-        if (profile.smsImported() || importing) return
+        // The role without the permission (taken back in Android's settings) reads nothing: that must not count as "all copied".
+        if (profile.smsImported() || importing || !granted(Manifest.permission.READ_SMS)) return
         importing = true
         lifecycleScope.launch {
             val ok = withContext(Dispatchers.IO) {

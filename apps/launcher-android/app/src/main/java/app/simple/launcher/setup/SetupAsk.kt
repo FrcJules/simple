@@ -27,6 +27,8 @@ class SetupAsk(private val activity: ComponentActivity, private val leaving: () 
     private var asked: SetupStep? = null
     private var askedAt = 0L
     private var chain = false
+    private var answeredAt = Long.MIN_VALUE / 2
+    private var goesOn = false
     private var refused by mutableStateOf(emptySet<SetupStep>())
 
     /** A question or a page of Android is open, or was left without an answer. */
@@ -36,8 +38,25 @@ class SetupAsk(private val activity: ComponentActivity, private val leaving: () 
      * The guide is taken over by another copy of the screen: should that one ask the next question by itself? Yes when the open question
      * was answered meanwhile, or was put behind the new screen before anybody could read it; no when the person left it.
      */
-    val goesOnElsewhere: Boolean
+    private val goesOnElsewhere: Boolean
         get() = chain && asked?.let { it.isDone(activity) || SystemClock.elapsedRealtime() - askedAt < NOBODY_READS_THAT_FAST_MS } == true
+
+    /** A question is open, or was answered so recently that a new home screen opening now is the consequence of it. */
+    val inUse: Boolean get() = waiting || SystemClock.elapsedRealtime() - answeredAt < JUST_ANSWERED_MS
+
+    /** Goes on where the hidden copy of the screen stopped, with its refusals; [goOn] then asks the next question, if there is one to ask. */
+    fun takeOver(other: SetupAsk) {
+        refused = other.refused
+        goesOn = other.goesOnElsewhere
+    }
+
+    /** After [takeOver], once the screen is in front. */
+    fun goOn() {
+        if (!goesOn) return
+        goesOn = false
+        val following = next(SetupStep.states(activity))
+        if (following != SetupStep.ACCESS && following !in refused) askNext()
+    }
 
     /** What "Continuer" will ask for: the explanation on screen must be about the same thing. */
     fun next(states: Map<SetupStep, Boolean>): SetupStep? = SetupStep.next(states, refused)
@@ -83,6 +102,7 @@ class SetupAsk(private val activity: ComponentActivity, private val leaving: () 
     private fun finish(done: Boolean) {
         val step = asked ?: return
         asked = null
+        answeredAt = SystemClock.elapsedRealtime()
         refused = if (done) refused - step else refused + step
         answered(step, done)
         // The notification access is a page of settings, not a question: its explanation is read first, then "Continuer" is touched again.
@@ -121,5 +141,6 @@ class SetupAsk(private val activity: ComponentActivity, private val leaving: () 
 
     private companion object {
         const val NOBODY_READS_THAT_FAST_MS = 1_000L
+        const val JUST_ANSWERED_MS = 3_000L
     }
 }

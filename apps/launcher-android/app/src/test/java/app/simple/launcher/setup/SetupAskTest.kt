@@ -1,5 +1,6 @@
 package app.simple.launcher.setup
 
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import android.app.Activity
@@ -50,14 +51,48 @@ class SetupAskTest {
         assertEquals(SetupStep.PEOPLE, ask.next(mapOf(SetupStep.SMS to false, SetupStep.PEOPLE to false)))
     }
 
-    /** Android put its new home screen in front of the question: the guide asks again there, unless the person left the question. */
+    /** Android opens its new home screen in a second copy of ours, in front of the one that was asking. */
+    private fun takenOver(): Pair<ComponentActivity, SetupAsk> {
+        val second = Robolectric.buildActivity(ComponentActivity::class.java)
+        val other = SetupAsk(second.get()) { _, _ -> }
+        second.setup()
+        other.takeOver(ask)
+        other.goOn()
+        return second.get() to other
+    }
+
     @Test
-    fun aQuestionNobodySawIsAskedAgainElsewhere() {
-        assertFalse(ask.goesOnElsewhere)
+    fun aQuestionNobodySawIsAskedAgainByTheNewScreen() {
         ask.ask(SetupStep.SMS, thenNext = true)
-        assertTrue(ask.goesOnElsewhere)
+        assertTrue(ask.inUse)
+        val (screen, other) = takenOver()
+        assertNotNull(shadowOf(screen).nextStartedActivityForResult)
+        assertTrue(other.waiting)
+    }
+
+    @Test
+    fun aQuestionThePersonLeftIsNotAskedAgain() {
+        ask.ask(SetupStep.SMS, thenNext = true)
         SystemClock.sleep(5_000)
-        assertFalse(ask.goesOnElsewhere)
+        assertNull(shadowOf(takenOver().first).nextStartedActivityForResult)
+    }
+
+    @Test
+    fun aSingleStepDoesNotStartTheOthersOnTheNewScreen() {
+        ask.ask(SetupStep.SMS)
+        assertNull(shadowOf(takenOver().first).nextStartedActivityForResult)
+    }
+
+    @Test
+    fun refusalsAreKeptAndAnAnswerStaysFreshForAMoment() {
+        assertFalse(ask.inUse)
+        ask.ask(SetupStep.SMS)
+        refuseAfter(5_000)
+        assertTrue(ask.inUse) // the new home screen may be created just after the answer
+        val (_, other) = takenOver()
+        assertEquals(SetupStep.PEOPLE, other.next(mapOf(SetupStep.SMS to false, SetupStep.PEOPLE to false)))
+        SystemClock.sleep(5_000)
+        assertFalse(ask.inUse)
     }
 
     @Test
