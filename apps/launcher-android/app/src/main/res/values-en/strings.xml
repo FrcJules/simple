@@ -182,7 +182,7 @@
     <string name="setup_sms_not_held">SMS: Simple is not the SMS app yet</string>
     <string name="setup_sms_refused">Android did not make the change. Try again: on the “Default apps” page, tap “SMS app” then “Simple”.</string>
     <string name="setup_sms_unavailable">This phone does not let you choose the SMS app.</string>
-    <string name="setup_restricted_hint">A switch is greyed out? Android blocks it when the app comes from a file:&#10;1. Open the app settings, with the button below.&#10;2. Tap the three dots at the top right.&#10;3. Tap “Allow restricted settings”.&#10;4. Come back here and try again.</string>
+    <string name="setup_restricted_hint">A switch is greyed out? Android blocks it when the app comes from a file:\n1. Open the app settings, with the button below.\n2. Tap the three dots at the top right.\n3. Tap “Allow restricted settings”.\n4. Come back here and try again.</string>
     <string name="setup_open_app_info">Open the app info</string>
     <string name="mms_unknown_sender">Unknown number</string>
     <string name="message_photo">Photo</string>

@@ -80,7 +80,7 @@ private fun PastCallRow(item: PastCallItem, nowMs: Long, onTouch: (Contact) -> U
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(item.displayContact, Modifier.size(64.dp), initialSize = SimpleType.Title)
             Column(Modifier.weight(1f)) {
-                Text(if (item.unknown) stringResource(R.string.missed_call_unknown) else contact?.name ?: item.call.from, fontSize = SimpleType.Button, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(if (item.unknown) stringResource(R.string.missed_call_unknown) else contact?.name ?: item.call.from, fontSize = SimpleType.Button, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 if (item.unknown) Text(item.call.from, fontSize = SimpleType.Body)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (item.call.placed) Icons.AutoMirrored.Filled.CallMade else Icons.AutoMirrored.Filled.CallMissed, contentDescription = null, modifier = Modifier.size(28.dp))

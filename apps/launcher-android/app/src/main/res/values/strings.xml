@@ -182,7 +182,7 @@
     <string name="setup_sms_not_held">SMS : Simple n\'est pas encore l\'application SMS</string>
     <string name="setup_sms_refused">Android n\'a pas fait le changement. Réessayez : sur la page «&#160;Applications par défaut&#160;», touchez «&#160;SMS&#160;» puis «&#160;Simple&#160;».</string>
     <string name="setup_sms_unavailable">Ce téléphone ne permet pas de choisir l\'application SMS.</string>
-    <string name="setup_restricted_hint">Un interrupteur est gris ? Android le bloque quand l\'application vient d\'un fichier :&#10;1. Ouvrez les réglages de l\'application, avec le bouton ci-dessous.&#10;2. Touchez les trois points en haut à droite.&#10;3. Touchez «&#160;Autoriser les paramètres restreints&#160;».&#10;4. Revenez ici et réessayez.</string>
+    <string name="setup_restricted_hint">Un interrupteur est gris ? Android le bloque quand l\'application vient d\'un fichier :\n1. Ouvrez les réglages de l\'application, avec le bouton ci-dessous.\n2. Touchez les trois points en haut à droite.\n3. Touchez «&#160;Autoriser les paramètres restreints&#160;».\n4. Revenez ici et réessayez.</string>
     <string name="setup_open_app_info">Ouvrir les infos de l\'application</string>
     <string name="mms_unknown_sender">Numéro inconnu</string>
     <string name="message_photo">Photo</string>
