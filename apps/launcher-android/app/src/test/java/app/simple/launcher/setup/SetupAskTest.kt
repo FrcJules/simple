@@ -1,5 +1,7 @@
 package app.simple.launcher.setup
 
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import android.app.Activity
 import android.os.SystemClock
 import android.provider.Settings
@@ -46,6 +48,16 @@ class SetupAskTest {
         assertEquals(listOf(SetupStep.SMS to false), answers)
         assertNull(shadowOf(activity).nextStartedActivityForResult)
         assertEquals(SetupStep.PEOPLE, ask.next(mapOf(SetupStep.SMS to false, SetupStep.PEOPLE to false)))
+    }
+
+    /** Android put its new home screen in front of the question: the guide asks again there, unless the person left the question. */
+    @Test
+    fun aQuestionNobodySawIsAskedAgainElsewhere() {
+        assertFalse(ask.goesOnElsewhere)
+        ask.ask(SetupStep.SMS, thenNext = true)
+        assertTrue(ask.goesOnElsewhere)
+        SystemClock.sleep(5_000)
+        assertFalse(ask.goesOnElsewhere)
     }
 
     @Test

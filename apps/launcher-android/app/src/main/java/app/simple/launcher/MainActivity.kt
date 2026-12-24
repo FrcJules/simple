@@ -1,5 +1,6 @@
 package app.simple.launcher
 
+import java.lang.ref.WeakReference
 import app.simple.launcher.notifications.SimpleNotificationListener
 import app.simple.launcher.ui.CallHistoryScreen
 import app.simple.launcher.ui.CALL_WAIT_MS
@@ -183,7 +184,7 @@ class MainActivity : ComponentActivity() {
     /** Bumped whenever we come back from one of Android's own screens, so the first-start guide shows what was done meanwhile. */
     private var stepsTick by mutableStateOf(0)
 
-    private val setup = SetupAsk(this) { step, done ->
+    private val setup = SetupAsk(this, leaving = { if (screen == Screen.FIRST_STEPS) guide = WeakReference(this) }) { step, done ->
         stepsTick++
         if (step == SetupStep.PEOPLE) {
             profile.markContactsAsked()
@@ -191,6 +192,23 @@ class MainActivity : ComponentActivity() {
             messagesVm.refresh()
         }
         if (step == SetupStep.SMS) onSmsRoleAnswered(done)
+    }
+
+    /** Set when the guide was taken over in the middle of its questions: the next one is asked as soon as we are in front. */
+    private var guideGoesOn = false
+
+    /**
+     * Android opens its new home app in a task of its own: a second copy of this screen, in front of the one where the family was
+     * answering the questions. The new copy takes the guide over and closes the old one.
+     */
+    private fun takeOverGuide(): Boolean {
+        val other = guide?.get() ?: return false
+        if (other === this || other.isFinishing || other.isDestroyed || other.screen != Screen.FIRST_STEPS || !other.setup.waiting) return false
+        guide = null
+        guideGoesOn = other.setup.goesOnElsewhere
+        other.finishAndRemoveTask()
+        screen = Screen.FIRST_STEPS
+        return true
     }
 
     private fun openAppSettings() {
@@ -261,7 +279,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) lifecycleScope.launch(Dispatchers.IO) { LegacyHubCleanup(this@MainActivity).runOnce() }
         if (savedInstanceState == null) {
             // The first start of the app, opened from its icon (not by a message, a link or a "write to" request): offer to become the home app.
-            if (!handleIntent(intent) && !profile.firstStepsShown()) {
+            if (!handleIntent(intent) && !takeOverGuide() && !profile.firstStepsShown()) {
                 profile.markFirstStepsShown() // shown once, whatever happens next (rotation, Home key, process death)
                 screen = Screen.FIRST_STEPS
             }
@@ -541,6 +559,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         stepsTick++ // coming back from one of Android's screens
+        if (guideGoesOn) {
+            guideGoesOn = false
+            // The notification access is explained first, then "Continuer" is touched again.
+            if (setup.next(SetupStep.states(this)) != SetupStep.ACCESS) setup.askNext()
+        }
         seniorName = profile.name() // may have been changed in "Réglages famille"
         // Direct mode: new SMS of the phone's own messaging app are copied in (the default SMS app receives them itself).
         if (!SmsRole.isHeld(this) && SmsAccess.canRead(this)) lifecycleScope.launch(Dispatchers.IO) { runCatching { SmsComponents.syncNew(this@MainActivity) } }
@@ -593,6 +616,7 @@ class MainActivity : ComponentActivity() {
         callBack = null
         // Android opens its new home app by itself, and the Home key is how one leaves its settings: the family's guide goes on from there.
         if (screen == Screen.FIRST_STEPS && setup.waiting && !isWriteRequest(intent)) return
+        if (intent.action == Intent.ACTION_MAIN && takeOverGuide()) return
         if (!handleIntent(intent)) {
             leaveConversation()
             screen = Screen.HOME
@@ -1009,6 +1033,9 @@ class MainActivity : ComponentActivity() {
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
     private companion object {
+        /** The copy of this screen whose guide is waiting for an answer from Android; see [takeOverGuide]. */
+        private var guide: WeakReference<MainActivity>? = null
+
         const val STATE_CAMERA_FILE = "camera_file"
         const val STATE_SCREEN = "screen"
         const val STATE_THREAD = "thread_key"

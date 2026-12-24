@@ -32,6 +32,13 @@ class SetupAsk(private val activity: ComponentActivity, private val leaving: () 
     /** A question or a page of Android is open, or was left without an answer. */
     val waiting: Boolean get() = asked != null
 
+    /**
+     * The guide is taken over by another copy of the screen: should that one ask the next question by itself? Yes when the open question
+     * was answered meanwhile, or was put behind the new screen before anybody could read it; no when the person left it.
+     */
+    val goesOnElsewhere: Boolean
+        get() = chain && asked?.let { it.isDone(activity) || SystemClock.elapsedRealtime() - askedAt < NOBODY_READS_THAT_FAST_MS } == true
+
     /** What "Continuer" will ask for: the explanation on screen must be about the same thing. */
     fun next(states: Map<SetupStep, Boolean>): SetupStep? = SetupStep.next(states, refused)
 
