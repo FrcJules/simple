@@ -89,6 +89,7 @@ class MessageStore(
 
     private val appContext = context.applicationContext
     private val helper = Helper(appContext, dbName)
+    private val marks = appContext.getSharedPreferences("message_marks", Context.MODE_PRIVATE)
     private val _messages = MutableStateFlow<List<StoredMessage>>(emptyList())
     val messages: StateFlow<List<StoredMessage>> = _messages.asStateFlow()
 
@@ -115,6 +116,26 @@ class MessageStore(
             db.endTransaction()
         }
         publish()
+    }
+
+    /**
+     * WhatsApp messages read from its notifications, which show the same ones again and again. Returns how many were new. The [StoredMessage.id]
+     * is the same each time, so a message is kept once; one kept by an earlier version (another kind of id) is recognised by its words
+     * and its time, and what the family erased does not come back.
+     */
+    @Synchronized
+    fun addShown(messages: List<StoredMessage>): Int {
+        val db = helper.writableDatabase
+        val erasedAt = marks.getLong(KEY_ERASED, 0)
+        val added = messages.count { m ->
+            val known = m.receivedAtMs <= erasedAt || db.rawQuery(
+                "SELECT 1 FROM messages WHERE thread = ? AND body = ? AND outgoing = 0 AND id NOT LIKE '$SHOWN_PREFIX%' AND abs(at - ?) < $SAME_MESSAGE_MS",
+                arrayOf(ThreadKey.of(m.channel, m.address, m.from), m.text, m.receivedAtMs.toString()),
+            ).use { it.moveToFirst() }
+            !known && db.insertWithOnConflict("messages", null, values(m), SQLiteDatabase.CONFLICT_IGNORE) != -1L
+        }
+        if (added > 0) publish()
+        return added
     }
 
     @Synchronized
@@ -267,6 +288,7 @@ class MessageStore(
         runCatching { java.io.File(appContext.filesDir, "mms").deleteRecursively() }
         runCatching { java.io.File(appContext.cacheDir, "mms-transfer").deleteRecursively() }
         db.execSQL("VACUUM")
+        marks.edit().putLong(KEY_ERASED, System.currentTimeMillis()).commit() // only the time: WhatsApp may still be showing what was erased
         publish()
     }
 
@@ -400,6 +422,11 @@ class MessageStore(
     companion object {
         const val RECENT = 500
         private const val DB_NAME = "messages.db"
+
+        /** Start of the id of every message read from a WhatsApp notification. */
+        const val SHOWN_PREFIX = "wa-in-"
+        private const val SAME_MESSAGE_MS = 120_000L
+        private const val KEY_ERASED = "erased_at"
         private const val VERSION = 3
         private val COLUMNS = arrayOf("id", "who", "address", "channel", "outgoing", "body", "at", "read", "status", "sensitive", "mms")
 

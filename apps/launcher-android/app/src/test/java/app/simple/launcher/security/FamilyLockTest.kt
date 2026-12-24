@@ -60,6 +60,16 @@ class FamilyLockTest {
     }
 
     @Test
+    fun aRemovedCodeIsNoLongerAskedAndAnotherCanBeChosen() {
+        val l = lock()
+        assertTrue(l.set("258036"))
+        l.remove()
+        assertFalse(lock().isSet())
+        assertTrue(lock().set("147036"))
+        assertEquals(FamilyLock.Result.Ok, lock().verify("147036"))
+    }
+
+    @Test
     fun theSameCodeGivesADifferentHashEachTime() {
         lock().set("258036")
         val prefs = context.getSharedPreferences("family_lock", Context.MODE_PRIVATE)

@@ -1,5 +1,10 @@
 package app.simple.launcher
 
+import app.simple.launcher.notifications.SimpleNotificationListener
+import app.simple.launcher.ui.CallHistoryScreen
+import app.simple.launcher.ui.CALL_WAIT_MS
+import app.simple.launcher.setup.SetupStep
+import app.simple.launcher.setup.SetupAsk
 import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -26,7 +31,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
@@ -54,7 +58,6 @@ import app.simple.launcher.mms.MmsFiles
 import app.simple.launcher.mms.MmsSendResult
 import app.simple.launcher.messages.MessagesViewModel
 import app.simple.launcher.feedback.Feedback
-import app.simple.launcher.security.FamilyLock
 import app.simple.launcher.security.LegacyHubCleanup
 import app.simple.launcher.messages.Speaker
 import app.simple.launcher.messages.StoredMessage
@@ -92,7 +95,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
-    private enum class Screen { HOME, FIRST_STEPS, RATIONALE, DENIED, CALL, SMS_ROLE, MESSAGES, PICK_RECIPIENT, MESSAGE, REPLY, PHOTO_CHOICE, PHOTO_CONFIRM, WRITE_NOT_READY, SMS_DENIED, APP_MISSING, REPAIR, HELP }
+    private enum class Screen { HOME, FIRST_STEPS, RATIONALE, DENIED, CALL, CALL_HISTORY, SMS_ROLE, MESSAGES, PICK_RECIPIENT, MESSAGE, REPLY, PHOTO_CHOICE, PHOTO_CONFIRM, WRITE_NOT_READY, SMS_DENIED, APP_MISSING, REPAIR, HELP }
 
     private val contactsVm: ContactsViewModel by viewModels()
     private val messagesVm: MessagesViewModel by viewModels()
@@ -112,7 +115,7 @@ class MainActivity : ComponentActivity() {
     private fun speaker() = speakerInstance ?: Speaker(applicationContext, speaking).also { speakerInstance = it }
     private var screen by mutableStateOf(Screen.HOME)
 
-    /** No family code yet: the home screen shows a plain way in to the settings for whoever installs the app. */
+    /** Something is still to be allowed: the home screen shows a plain way in to the first steps for whoever installs the app. */
     private var needsSetup by mutableStateOf(false)
 
     /** Set while "J'appelle X…" is shown; null otherwise. Kept separate so the call screen can never exist without a contact. */
@@ -180,34 +183,19 @@ class MainActivity : ComponentActivity() {
     /** Bumped whenever we come back from one of Android's own screens, so the first-start guide shows what was done meanwhile. */
     private var stepsTick by mutableStateOf(0)
 
-    private val homeRole = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { stepsTick++ }
-    private val stepsContacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        profile.markContactsAsked()
-        contactsVm.refresh()
+    private val setup = SetupAsk(this) { step, done ->
         stepsTick++
-    }
-
-    private fun requestHomeRole() {
-        try {
-            homeRole.launch(HomeRole.requestIntent(this))
-        } catch (e: ActivityNotFoundException) {
-            stepsTick++
+        if (step == SetupStep.PEOPLE) {
+            profile.markContactsAsked()
+            contactsVm.refresh()
+            messagesVm.refresh()
         }
+        if (step == SetupStep.SMS) onSmsRoleAnswered(done)
     }
 
     private fun openAppSettings() {
         startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
     }
-
-    private fun openNotificationAccess() {
-        try {
-            startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        } catch (e: ActivityNotFoundException) {
-            stepsTick++
-        }
-    }
-
-    private val smsRole = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { onSmsRoleAnswered() }
 
     /** Direct mode (Android did not make us the SMS app): the SMS permissions alone read old and new SMS and send. */
     private val smsPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onSmsPermissionsAnswered() }
@@ -237,7 +225,7 @@ class MainActivity : ComponentActivity() {
         // Android may kill the process while the camera or the microphone is in front: come back to the same conversation and draft.
         // Only plain text is kept (never a photo, never a call in progress); a screen that needs more falls back to its parent.
         val restorable = when (screen) {
-            Screen.CALL, Screen.HELP, Screen.MESSAGES, Screen.PICK_RECIPIENT, Screen.MESSAGE, Screen.REPLY -> screen
+            Screen.CALL, Screen.CALL_HISTORY, Screen.HELP, Screen.MESSAGES, Screen.PICK_RECIPIENT, Screen.MESSAGE, Screen.REPLY -> screen
             Screen.PHOTO_CHOICE, Screen.PHOTO_CONFIRM -> Screen.MESSAGE
             else -> Screen.HOME
         }
@@ -305,7 +293,8 @@ class MainActivity : ComponentActivity() {
                     CallingScreen(
                         contact = c,
                         onCancel = { cancelCall() },
-                        waitMs = if (screen == Screen.HELP) HELP_WAIT_MS else 1_500,
+                        waitMs = if (screen == Screen.HELP) HELP_WAIT_MS else CALL_WAIT_MS,
+                        speaking = speaking.collectAsStateWithLifecycle().value,
                         onLaunch = {
                             calling = null
                             if (screen != Screen.HELP) screen = Screen.HOME // for help: if nobody answers, the next person is already there
@@ -328,11 +317,11 @@ class MainActivity : ComponentActivity() {
                             unreadMessages = unread,
                             config = uiConfig,
                             status = status,
-                            onSecretTap = { startActivity(Intent(this, SetupActivity::class.java).putExtra(SetupActivity.EXTRA_FROM_HOME, true)) },
+                            onSecretTap = { startActivity(Intent(this, SetupActivity::class.java)) },
                             onTile = ::onTile,
                             appInfo = ::appInfo,
                             showSetupHint = needsSetup,
-                            onSetup = { startActivity(Intent(this, SetupActivity::class.java)) }, // no "from home" mark: the family chooses the code
+                            onSetup = { screen = Screen.FIRST_STEPS },
                             missedCall = missedCall,
                             onCallBack = { callBack = it.contact },
                             onMissedCallSeen = { missedCallsVm.markSeen(it) },
@@ -353,16 +342,12 @@ class MainActivity : ComponentActivity() {
                     }
                     Screen.FIRST_STEPS -> {
                         BackHandler { screen = Screen.HOME }
-                        val tick = stepsTick // read here: the three states below are looked up again after each answer
+                        val states = remember(stepsTick) { SetupStep.states(this) } // looked up again after each answer
                         FirstStepsScreen(
-                            homeDone = tick >= 0 && HomeRole.isHeld(this),
-                            contactsDone = tick >= 0 && granted(Manifest.permission.READ_CONTACTS),
-                            messagesDone = tick >= 0 && NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName),
-                            onHome = { requestHomeRole() },
-                            onContacts = { stepsContacts.launch(Manifest.permission.READ_CONTACTS) },
-                            codeDone = tick >= 0 && FamilyLock(this).isSet(),
-                            onCode = { startActivity(Intent(this, SetupActivity::class.java)) }, // no "from home" mark: the family chooses the code
-                            onMessages = { openNotificationAccess() },
+                            states = states,
+                            restricted = remember { SetupStep.restricted(this) },
+                            onAsk = { setup.ask(it) },
+                            onContinue = { setup.askNext() },
                             onAppSettings = { openAppSettings() },
                             onFinish = { screen = Screen.HOME },
                         )
@@ -384,7 +369,12 @@ class MainActivity : ComponentActivity() {
                         LaunchedEffect(Unit) { contactsVm.loadAll() } // the "Général" tab and the search need every contact
                         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { contactsVm.clearAll() } } // and they are forgotten when the screen is left
                         val everybodyLoaded by contactsVm.allLoaded.collectAsStateWithLifecycle()
-                        CallScreen(favorites = contacts, all = everybody, onBack = { screen = Screen.HOME }, allLoaded = everybodyLoaded, onCall = { calling = it })
+                        CallScreen(favorites = contacts, all = everybody, onBack = { screen = Screen.HOME }, allLoaded = everybodyLoaded, onHistory = { missedCallsVm.refresh(); screen = Screen.CALL_HISTORY }, onCall = { calling = it })
+                    }
+                    Screen.CALL_HISTORY -> {
+                        BackHandler { screen = Screen.CALL }
+                        val history by missedCallsVm.history.collectAsStateWithLifecycle()
+                        CallHistoryScreen(history, System.currentTimeMillis(), onAll = { LauncherActions.callLog(this) }, onBack = { screen = Screen.CALL }, onCall = { calling = it })
                     }
                     Screen.HELP -> {
                         BackHandler { screen = Screen.HOME }
@@ -409,7 +399,7 @@ class MainActivity : ComponentActivity() {
                     }
                     Screen.SMS_ROLE -> {
                         BackHandler { pendingWrite = false; screen = Screen.HOME }
-                        SmsRoleScreen(onContinue = { requestSmsRole() }, onLater = { declineSmsRole() })
+                        SmsRoleScreen(onContinue = { setup.ask(SetupStep.SMS) }, onLater = { declineSmsRole() })
                     }
                     Screen.MESSAGES -> {
                         BackHandler { screen = Screen.HOME }
@@ -447,7 +437,7 @@ class MainActivity : ComponentActivity() {
                                 onRetry = { failed -> if (failed.mms) retryMms(failed) else sendReply(open, failed.text) },
                                 onImage = { viewingImage = it },
                                 onSendPhoto = if (open.message.channel == Channel.SMS && open.canReply && SmsRole.isHeld(this)) ({ notice = null; screen = Screen.PHOTO_CHOICE }) else null,
-                                onOpenWhatsApp = if (open.message.channel == Channel.WHATSAPP && !open.canReply) ({ openWhatsApp() }) else null,
+                                onOpenWhatsApp = if (open.message.channel == Channel.WHATSAPP && !open.canReply) ({ openWhatsApp(open) }) else null,
                             )
                         }
                     }
@@ -495,7 +485,7 @@ class MainActivity : ComponentActivity() {
                                 text = replyText,
                                 directSend = SmsAccess.canSend(this) || open.message.channel == Channel.WHATSAPP,
                                 whatsapp = open.message.channel == Channel.WHATSAPP,
-                                onOpenWhatsApp = if (open.message.channel == Channel.WHATSAPP && notice == R.string.whatsapp_reply_failed) ({ openWhatsApp() }) else null,
+                                onOpenWhatsApp = if (open.message.channel == Channel.WHATSAPP && notice == R.string.whatsapp_reply_failed) ({ openWhatsApp(open) }) else null,
                                 isNew = thread.isEmpty(),
                                 notice = notice?.let { stringResource(it) } ?: if (open.contact == null) stringResource(R.string.reply_unknown_number) else null,
                                 onListen = { if (speaking.value) speakerInstance?.stop() else speakText(replyText) },
@@ -553,7 +543,10 @@ class MainActivity : ComponentActivity() {
         seniorName = profile.name() // may have been changed in "Réglages famille"
         // Direct mode: new SMS of the phone's own messaging app are copied in (the default SMS app receives them itself).
         if (!SmsRole.isHeld(this) && SmsAccess.canRead(this)) lifecycleScope.launch(Dispatchers.IO) { runCatching { SmsComponents.syncNew(this@MainActivity) } }
-        needsSetup = profile.setupHintVisible(System.currentTimeMillis(), FamilyLock(this).isSet())
+        needsSetup = profile.setupHintVisible(System.currentTimeMillis(), allDone = SetupStep.states(this).values.all { it })
+        SimpleNotificationListener.wake(this)
+        // Made the SMS app from "Réglages famille" or from Android's own settings: the old messages are copied all the same.
+        if (SmsRole.isHeld(this)) becameSmsApp()
         loadUiConfig()
         refreshTileApps()
         missedCallsVm.refresh()
@@ -678,25 +671,12 @@ class MainActivity : ComponentActivity() {
 
     // ---- SMS role ----
 
-    // The offer comes first only while neither the role nor (in test builds) the direct permissions are there, and the phone can grant the role.
+    // Also in the direct mode of the test builds: only the SMS app receives picture messages.
     private fun shouldOfferSmsRole() =
-        !SmsAccess.direct(this) && !profile.smsRoleDeclined() && !smsRoleLater && SmsRole.requestIntent(this) != null
+        !SmsRole.isHeld(this) && !profile.smsRoleDeclined() && !smsRoleLater && SmsRole.requestIntent(this) != null
 
     private fun openMessages() {
         screen = if (shouldOfferSmsRole()) Screen.SMS_ROLE else Screen.MESSAGES
-    }
-
-    private fun requestSmsRole() {
-        val intent = SmsRole.requestIntent(this)
-        if (intent == null) {
-            withoutSmsRole() // this phone offers no SMS role
-            return
-        }
-        try {
-            smsRole.launch(intent)
-        } catch (e: ActivityNotFoundException) {
-            withoutSmsRole()
-        }
     }
 
     /**
@@ -746,31 +726,35 @@ class MainActivity : ComponentActivity() {
         screen = Screen.MESSAGES
     }
 
-    private fun onSmsRoleAnswered() {
-        if (SmsRole.isHeld(this)) {
-            profile.setSmsRoleDeclined(false)
+    /** Simple is the SMS app: copies the phone's old messages, once. Does nothing when that is done or under way. */
+    private fun becameSmsApp() {
+        if (profile.smsImported() || importing) return
+        importing = true
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                try {
+                    SmsComponents.importer(this@MainActivity).importAll()
+                    SmsComponents.markHistoryCopied(this@MainActivity)
+                    true
+                } catch (e: RuntimeException) {
+                    false // try again next time: the history is only copied, never moved
+                }
+            }
+            if (ok) profile.markSmsImported()
+            importing = false
+            messagesVm.refresh()
+        }
+    }
+
+    private fun onSmsRoleAnswered(held: Boolean) {
+        profile.setSmsRoleDeclined(!held)
+        if (held) becameSmsApp()
+        if (screen == Screen.FIRST_STEPS) return // the guide goes on by itself
+        if (held) {
             if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS)) {
                 notificationsPermission.launch(Manifest.permission.POST_NOTIFICATIONS) // so new messages can be announced
             }
-            if (!profile.smsImported()) {
-                importing = true
-                lifecycleScope.launch {
-                    val ok = withContext(Dispatchers.IO) {
-                        try {
-                            SmsComponents.importer(this@MainActivity).importAll()
-                            SmsComponents.markHistoryCopied(this@MainActivity)
-                            true
-                        } catch (e: RuntimeException) {
-                            false // try again next time: the history is only copied, never moved
-                        }
-                    }
-                    if (ok) profile.markSmsImported()
-                    importing = false
-                    messagesVm.refresh()
-                }
-            }
         } else {
-            profile.setSmsRoleDeclined(true)
             // Android did not make us the SMS app (refused, or no dialog on this phone).
             withoutSmsRole()
             return
@@ -872,17 +856,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun openWhatsApp() {
-        val intent = listOf("com.whatsapp", "com.whatsapp.w4b").firstNotNullOfOrNull { packageManager.getLaunchIntentForPackage(it) }
-        if (intent == null) {
-            notice = R.string.whatsapp_missing
-            return
-        }
-        try {
-            startActivity(intent)
-        } catch (e: ActivityNotFoundException) {
-            notice = R.string.whatsapp_missing
-        }
+    /** On the conversation with this very person when their number is known: nobody has to look for it in WhatsApp's list. */
+    private fun openWhatsApp(item: MessageItem) {
+        if (!LauncherActions.whatsApp(this, item.contact?.number)) notice = R.string.whatsapp_missing
     }
 
     private fun sendReply(item: MessageItem, text: String) {

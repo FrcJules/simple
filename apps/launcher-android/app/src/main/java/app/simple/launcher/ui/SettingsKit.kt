@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.ui.text.style.TextAlign
+import app.simple.launcher.setup.SetupStep
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -75,46 +77,35 @@ fun SettingsMenuItem(icon: ImageVector, title: String, subtitle: String, onClick
     }
 }
 
-/** A step that is done or not: the state is written ("Fait" / "À faire") besides the icon, never carried by the icon alone. */
+/** A step that is done or not: the state is written ("Fait" / "À faire") under its name, never carried by the icon alone. Touching one that is not done asks for it. */
 @Composable
-fun StepRow(label: String, done: Boolean, actionLabel: String, help: String? = null, onAction: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(if (done) Icons.Filled.Check else Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(24.dp))
-            Text(label, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+private fun StepRow(label: String, done: Boolean, onAsk: () -> Unit) {
+    val touch = if (done) Modifier else Modifier.clickable(role = Role.Button, onClick = onAsk)
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).then(touch).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(if (done) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, contentDescription = null, modifier = Modifier.size(28.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text(stringResource(if (done) R.string.step_done else R.string.step_todo), fontSize = 16.sp)
         }
-        if (!done) {
-            if (help != null) Text(help, fontSize = 16.sp)
-            Button(onClick = onAction, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(actionLabel, fontSize = 18.sp) }
-        }
+        if (!done) Icon(Icons.Filled.ChevronRight, contentDescription = null)
     }
 }
 
-/** The three things to do once on a new phone. Shared by the first-start guide and the top of the settings. */
+/**
+ * What Android must be asked once on a new phone, and one button that asks for the next missing thing (ADR 0013). Shared by the first-start
+ * guide and the top of the settings. [restricted]: Android greys some of it out for an app installed from a file.
+ */
 @Composable
-fun SetupChecklist(
-    homeDone: Boolean,
-    contactsDone: Boolean,
-    messagesDone: Boolean,
-    onHome: () -> Unit,
-    onContacts: () -> Unit,
-    onMessages: () -> Unit,
-    onAppSettings: () -> Unit,
-    codeDone: Boolean? = null,
-    onCode: () -> Unit = {},
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        // The family code comes first: it is what gives access to the settings later (null: not part of this list).
-        if (codeDone != null) StepRow(stringResource(R.string.step_code), codeDone, stringResource(R.string.step_code_action), stringResource(R.string.step_code_help), onCode)
-        StepRow(stringResource(R.string.step_home), homeDone, stringResource(R.string.step_home_action), null, onHome)
-        StepRow(stringResource(R.string.step_contacts), contactsDone, stringResource(R.string.step_contacts_action), null, onContacts)
-        StepRow(stringResource(R.string.step_messages), messagesDone, stringResource(R.string.step_messages_action), stringResource(R.string.step_messages_help), onMessages)
-        if (!(homeDone && contactsDone && messagesDone && codeDone != false)) {
-            Text(stringResource(R.string.step_refused_help), fontSize = 15.sp)
-            SecondaryButton(onClick = onAppSettings, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.step_open_app_settings), fontSize = 16.sp)
-            }
+fun SetupChecklist(states: Map<SetupStep, Boolean>, restricted: Boolean, onAsk: (SetupStep) -> Unit, onContinue: () -> Unit, onAppSettings: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        states.forEach { (step, done) -> StepRow(stringResource(step.label), done) { onAsk(step) } }
+        val next = SetupStep.next(states) ?: return@Column
+        Text(stringResource(next.help), fontSize = 16.sp)
+        Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.step_continue), fontSize = 20.sp) }
+        val blocked = restricted && (states[SetupStep.SMS] == false || states[SetupStep.ACCESS] == false)
+        Text(stringResource(if (blocked) R.string.setup_restricted_hint else R.string.step_refused_help), fontSize = 16.sp)
+        SecondaryButton(onClick = onAppSettings, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.step_open_app_settings), fontSize = 16.sp, textAlign = TextAlign.Center)
         }
     }
 }

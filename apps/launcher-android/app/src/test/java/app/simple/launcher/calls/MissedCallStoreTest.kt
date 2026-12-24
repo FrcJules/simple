@@ -140,4 +140,44 @@ class MissedCallStoreTest {
 
     @Test
     fun theCallerIsKeptOutOfLogs() = assertFalse(MissedCall("Marie", now).toString().contains("Marie"))
+
+    @Test
+    fun theHistoryKeepsEveryCallSeenOrNotAndSurvivesARestart() {
+        val s = store()
+        s.add("Marie", now - 30 * minute)
+        s.add("Marie", now - 10 * minute)
+        s.markSeen("Marie", now)
+        s.add("Marie", now - 10 * minute) // posted again
+        s.placed("Jules", "0600000002")
+        assertEquals(listOf("Jules", "Marie", "Marie"), store().history.value.map { it.from })
+        assertEquals(listOf(true, false, false), store().history.value.map { it.placed })
+        assertEquals("0600000002", store().history.value.first().number)
+    }
+
+    @Test
+    fun theHistoryIsForgottenAfterAMonthAndErasedWithTheRest() {
+        val s = store()
+        s.placed("Jules", "0600000002")
+        now += MissedCallStore.HISTORY_MS
+        s.purge()
+        assertTrue(s.history.value.isEmpty())
+        s.add("Marie", now)
+        s.clear()
+        assertTrue(store().history.value.isEmpty())
+    }
+
+    @Test
+    fun theHistoryIsNeverEndless() {
+        val s = store()
+        repeat(MissedCallStore.MAX_HISTORY + 5) { now += minute; s.placed("Jules", "0600000002") }
+        assertEquals(MissedCallStore.MAX_HISTORY, s.history.value.size)
+    }
+
+    /** The first start of the version that has a history. */
+    @Test
+    fun theMissedCallsAlreadyKnownStartTheHistory() {
+        store().add("Marie", now - minute)
+        prefs.edit().remove("history").commit()
+        assertEquals(listOf("Marie"), store().history.value.map { it.from })
+    }
 }

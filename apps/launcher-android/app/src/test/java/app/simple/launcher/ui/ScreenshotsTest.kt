@@ -1,5 +1,8 @@
 package app.simple.launcher.ui
 
+import app.simple.launcher.calls.PastCallItem
+import app.simple.launcher.calls.PastCall
+import app.simple.launcher.setup.SetupStep
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -196,7 +199,7 @@ class ScreenshotsTest {
         }
     }
 
-    @Test fun callList() = shoot("10_call_list") { CallScreen(favorites = listOf(marie, jules, longName), all = listOf(marie, jules, longName), onBack = {}, onCall = {}) }
+    @Test fun callList() = shoot("10_call_list") { CallScreen(favorites = listOf(marie, jules, longName), all = listOf(marie, jules, longName), onBack = {}, onHistory = {}, onCall = {}) }
 
     @Test fun callEmpty() = shoot("11_call_empty") { CallScreen(favorites = emptyList(), all = emptyList(), onBack = {}, onCall = {}) }
 
@@ -246,15 +249,37 @@ class ScreenshotsTest {
 
     @Test fun smsRole() = shoot("42_sms_role") { SmsRoleScreen(onContinue = {}, onLater = {}) }
 
-    @Test fun firstSteps() = shoot("50_first_steps") {
-        FirstStepsScreen(homeDone = false, contactsDone = true, messagesDone = false, codeDone = false, onCode = {}, onHome = {}, onContacts = {}, onMessages = {}, onAppSettings = {}, onFinish = {})
+    private val steps = mapOf(SetupStep.HOME to true, SetupStep.SMS to false, SetupStep.PEOPLE to true, SetupStep.ACCESS to false)
+
+    @Test fun firstSteps() = shoot("50_first_steps") { FirstStepsScreen(steps, restricted = false, onAsk = {}, onContinue = {}, onAppSettings = {}, onFinish = {}) }
+
+    @Test fun firstStepsRestricted() = shoot("50_first_steps_restricted") { FirstStepsScreen(steps, restricted = true, onAsk = {}, onContinue = {}, onAppSettings = {}, onFinish = {}) }
+
+    @Test fun callHistory() = shoot("15_call_history") {
+        CallHistoryScreen(
+            listOf(
+                PastCallItem(PastCall("Marie", now - 40 * 60_000, placed = false), marie),
+                PastCallItem(PastCall("Jules", now - 26 * 3_600_000L, placed = true, number = "0600000002"), jules),
+                PastCallItem(PastCall("01 23 45 67 89", now - 3 * 24 * 3_600_000L, placed = false), null),
+                PastCallItem(PastCall("x", now - 12 * 24 * 3_600_000L, placed = true), longName),
+            ),
+            now, onAll = {}, onBack = {}, onCall = {},
+        )
     }
+
+    @Test fun callHistoryEmpty() = shoot("15_call_history_empty") { CallHistoryScreen(emptyList(), now, onAll = {}, onBack = {}, onCall = {}) }
+
+    @Test fun callConfirm() = shoot("16_call_confirm") { SimpleTheme { CallConfirmDialog(longName, onYes = {}, onNo = {}) } }
+
+    @Test fun writeNotReady() = shoot("43_write_not_ready") { MessageScreen(R.string.write_not_ready, onBack = {}) }
+
+    @Test fun newFamilyCode() = shoot("54_family_code") { SimpleTheme { SetFamilyCodeScreen(null, onEdit = {}, onSubmit = { _, _ -> }, onBack = {}) } }
 
     @Test fun settingsMenu() = shoot("51_settings_menu") {
         SimpleTheme {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 SettingsTopBar("Réglages famille", onBack = null)
-                SettingsCard { SetupChecklist(homeDone = true, contactsDone = true, messagesDone = false, onHome = {}, onContacts = {}, onMessages = {}, onAppSettings = {}) }
+                SettingsCard { SetupChecklist(steps, restricted = false, onAsk = {}, onContinue = {}, onAppSettings = {}) }
                 SettingsMenuItem(Icons.Filled.Sms, "Messages", "À activer") {}
                 SettingsMenuItem(Icons.Filled.People, "Proches et photos", "Qui apparaît pour appeler, et leurs photos") {}
             }
@@ -274,6 +299,9 @@ class ScreenshotsTest {
             Triple("phone", PHONE, 1f),
             Triple("small", "fr-rFR-w320dp-h568dp-xhdpi", 1f),
             Triple("font200", PHONE, 2f),
+            // The largest letters together with the largest display: what a person who sees badly really has.
+            Triple("huge", "fr-rFR-w320dp-h650dp-xhdpi", 2f),
+            Triple("huge360", "fr-rFR-w360dp-h740dp-xhdpi", 2f),
             // Google Play phone screenshots: 1080 × 1920 px (9:16, within Play's 2:1 limit), copied to fastlane/metadata/android/*/images/phoneScreenshots.
             Triple("store", "fr-rFR-w360dp-h640dp-xxhdpi", 1f),
         )

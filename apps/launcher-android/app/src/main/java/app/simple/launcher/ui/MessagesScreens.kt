@@ -172,7 +172,7 @@ private fun MessageRow(item: MessageItem, nowMs: Long, onOpen: (MessageItem) -> 
                 Text(item.message.from, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (unread) Text(pluralStringResource(R.plurals.message_new_count, item.unread, item.unread), fontSize = 28.sp, fontWeight = FontWeight.Bold)
                 Text(preview(item), fontSize = 24.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                Text(agoText(item.message.receivedAtMs, nowMs), fontSize = 24.sp, maxLines = 1)
+                Text(agoText(item.message.receivedAtMs, nowMs), fontSize = 24.sp)
             }
         }
     }
@@ -206,7 +206,7 @@ fun ConversationScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Compact on purpose: the messages need the height (a 360 × 640 dp phone showed only one and a half).
                     Avatar(item.displayContact, Modifier.size(56.dp), initialSize = 28.sp)
-                    Text(item.message.from, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
+                    Text(item.message.from, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
                     if (short) OlderArrow(list) // beside the name: a row of its own would leave no room to read
                 }
                 // Newest at the bottom, anchored there: a new message never makes the list jump while someone reads further up.

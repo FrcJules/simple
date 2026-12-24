@@ -14,5 +14,5 @@ fun PickContactScreen(
     onBack: () -> Unit,
     allLoaded: Boolean = true,
 ) {
-    PersonPicker(title, favorites, all, onBack, allLoaded, onPick)
+    PersonPicker(title, favorites, all, onBack, allLoaded, onPick = onPick)
 }

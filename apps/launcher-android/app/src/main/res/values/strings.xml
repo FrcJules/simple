@@ -4,7 +4,7 @@
     <string name="greeting">Bonjour %1$s</string>
     <string name="greeting_anonymous">Bonjour</string>
     <string name="calling">J\'appelle %1$s…</string>
-    <string name="rationale_text">Pour appeler vos proches, le téléphone doit voir vos contacts et pouvoir appeler.\n\nAppuyez sur «&#160;Continuer&#160;». Le téléphone posera 2 questions : répondez «&#160;Autoriser&#160;» les 2 fois.</string>
+    <string name="rationale_text">Pour appeler vos proches, le téléphone va poser 2 questions.\n\nTouchez «&#160;Autoriser&#160;» les 2 fois.</string>
     <string name="permission_denied">Les contacts ne sont pas autorisés.\n\nDemandez à un proche de régler l\'autorisation dans ce téléphone.</string>
     <string name="number_invalid">Ce numéro ne fonctionne pas. Demandez à un proche.</string>
     <string name="rationale_continue">Continuer</string>
@@ -43,8 +43,8 @@
     <string name="reminder_public">Un rappel</string>
     <string name="setup_sec_reminders">Rappels</string>
     <string name="setup_sec_reminders_sub">Une phrase à afficher chaque jour à la même heure</string>
-    <string name="reminders_help">Chaque jour à l\'heure choisie, le téléphone sonne et l\'accueil affiche votre phrase avec «&#160;C\'est fait&#160;». Il sonne encore tous les quarts d\'heure pendant une heure, puis le rappel disparaît au bout de trois heures. Il peut sonner avec quelques minutes de retard. Si le son du téléphone est coupé, il ne s\'entend pas.</string>
-    <string name="reminders_warning">C\'est une aide à la mémoire, pas un dispositif médical. Ne comptez pas dessus pour un traitement vital : Simple ne sait pas si la chose a vraiment été faite, et ne vous prévient pas.</string>
+    <string name="reminders_help">Chaque jour à l\'heure choisie, le téléphone sonne et l\'accueil affiche votre phrase. Il sonne encore tous les quarts d\'heure pendant une heure, parfois avec quelques minutes de retard. Si le son est coupé, il ne s\'entend pas.</string>
+    <string name="reminders_warning">C\'est une aide à la mémoire, pas un dispositif médical. Ne comptez pas dessus pour un traitement vital : Simple ne vous prévient pas si rien n\'a été fait.</string>
     <string name="reminders_silent">Les notifications de Simple sont coupées : le rappel s\'affichera sans sonner.</string>
     <string name="reminders_allow">Autoriser la sonnerie</string>
     <string name="reminders_none">Aucun rappel.</string>
@@ -68,7 +68,7 @@
     <string name="call_yes">Oui, appeler</string>
     <string name="call_no">Non, annuler</string>
     <string name="back">Retour</string>
-    <string name="home_setup_hint">Pour la famille : choisir le code de Simple</string>
+    <string name="home_setup_hint">Pour la famille : finir l\'installation</string>
     <string name="call_tab_favorites">Favoris</string>
     <string name="call_tab_all">Général</string>
     <string name="call_search">Chercher</string>
@@ -86,7 +86,7 @@
     <string name="call_search_none">Personne ne correspond.</string>
     <string name="call_search_typed">Vous avez écrit : %1$s</string>
     <string name="call_search_letter">lettre %1$s</string>
-    <string name="write_not_ready">Écrire un message sera possible bientôt. Demandez à un proche de finir le réglage.</string>
+    <string name="write_not_ready">Pour écrire un message, Simple doit être l\'application de messages du téléphone.\n\nDemandez à un proche de faire ce réglage.</string>
     <plurals name="call_search_more">
         <item quantity="one">Et %1$d autre personne. Écrivez encore une lettre.</item>
         <item quantity="other">Et %1$d autres personnes. Écrivez encore une lettre.</item>
@@ -99,23 +99,17 @@
     <string name="app_missing">Cette fonction n\'est pas disponible sur ce téléphone.</string>
     <string name="setup_label">Réglages famille</string>
     <string name="steps_title">Bienvenue dans Simple</string>
-    <string name="steps_intro">Quelques étapes, pour la personne qui installe l\'application (la famille). Android posera ses propres questions : acceptez-les.</string>
-    <string name="steps_settings_hint">Pour rouvrir les réglages plus tard : touchez 7 fois l\'heure, en haut de l\'écran d\'accueil de Simple, puis entrez le code famille.</string>
+    <string name="steps_intro">Pour la personne qui installe Simple. Android pose une question par étape : acceptez.</string>
+    <string name="steps_settings_hint">Pour rouvrir les réglages : touchez 7 fois l\'heure, en haut de l\'accueil. Vous pouvez y ajouter un code, si vous le souhaitez.</string>
     <string name="steps_finish">Terminer</string>
-    <string name="step_home">Écran d\'accueil du téléphone</string>
-    <string name="step_home_action">Choisir Simple comme écran d\'accueil</string>
-    <string name="step_contacts">Contacts</string>
-    <string name="step_contacts_action">Autoriser les contacts</string>
-    <string name="step_messages">Messages et appels manqués</string>
-    <string name="step_messages_action">Activer l\'accès aux notifications</string>
-    <string name="step_code">Code famille</string>
-    <string name="step_code_action">Choisir le code famille</string>
-    <string name="step_code_help">Ce code protège les réglages : l\'accueil ne les ouvre pas sans lui.</string>
+    <string name="step_home">Écran d\'accueil</string>
+    <string name="step_contacts">Contacts et appels</string>
+    <string name="step_messages">WhatsApp et appels manqués</string>
     <string name="step_done">Fait</string>
     <string name="step_title">Premiers pas</string>
-    <string name="step_all_done">Tout est prêt : écran d\'accueil, contacts et messages sont réglés.</string>
-    <string name="step_messages_help">Dans la liste qui s\'ouvre, touchez «&#160;Simple&#160;» puis activez l\'interrupteur.</string>
-    <string name="step_refused_help">Si un bouton ne fait rien, Android a peut-être gardé un refus en mémoire. Ouvrez les réglages de l\'application pour autoriser à la main.</string>
+    <string name="step_all_done">Tout est prêt.</string>
+    <string name="step_messages_help">Pour WhatsApp et les appels manqués : sur la page suivante, activez l\'interrupteur de «&#160;Simple&#160;».</string>
+    <string name="step_refused_help">Un bouton ne fait rien ? Autorisez à la main :</string>
     <string name="step_open_app_settings">Ouvrir les réglages de l\'application</string>
     <string name="steps_later">Plus tard</string>
     <string name="setup_erase_again">Toucher encore pour confirmer</string>
@@ -124,16 +118,15 @@
     <string name="step_todo">À faire</string>
     <string name="setup_back">Retour</string>
     <string name="setup_sec_messages">Messages</string>
-    <string name="setup_sec_messages_on">Lecture des notifications activée</string>
-    <string name="setup_sec_messages_off">À activer</string>
+    <string name="setup_sec_messages_on">SMS et WhatsApp : prêts</string>
+    <string name="setup_sec_messages_off">SMS ou WhatsApp : à activer</string>
     <string name="setup_sec_people">Proches et photos</string>
     <string name="setup_sec_people_sub">Qui apparaît pour appeler, et leurs photos</string>
     <string name="setup_sec_home">Accueil de Simple</string>
     <string name="setup_sec_home_sub">Prénom, tuiles, apparence, sons</string>
     <string name="setup_sec_erase">Effacer</string>
-    <string name="setup_sec_erase_sub">Vider les messages, les photos, les rappels ou les choix gardés par Simple</string>
-    <string name="setup_menu_hint">Pour revenir ici : l\'icône «&#160;Réglages famille&#160;» du téléphone, ou 7 touches sur l\'heure en haut de l\'accueil.</string>
-    <string name="setup_messages_how">Simple affiche les messages reçus à partir du moment où la lecture des notifications est activée (application Messages du téléphone et WhatsApp). Les appels manqués sont affichés sur l\'accueil. Les anciens messages ne sont pas repris.</string>
+    <string name="setup_sec_erase_sub">Messages, photos, rappels ou choix</string>
+    <string name="setup_menu_hint">Pour revenir ici : l\'icône «&#160;Réglages famille&#160;», ou 7 touches sur l\'heure de l\'accueil.</string>
     <string name="setup_sms_app_ok">Application de messages du téléphone : %1$s (prise en charge)</string>
     <string name="setup_sms_app_unknown">Application de messages du téléphone : %1$s. Simple ne la reconnaît pas encore : ses messages n\'apparaîtront pas.</string>
     <string name="setup_sms_app_none">Aucune application de messages n\'a été trouvée sur ce téléphone.</string>
@@ -185,12 +178,11 @@
     <string name="setup_home_offer">Faire de Simple l\'écran d\'accueil</string>
     <string name="setup_sms_offer">Faire de Simple l\'application SMS</string>
     <string name="setup_messages_title">Messages</string>
-    <string name="setup_sms_held">SMS : gérés par Simple</string>
-    <string name="setup_sms_not_held">SMS : gérés par une autre application</string>
-    <string name="setup_sms_done">Simple est maintenant l\'application SMS.</string>
-    <string name="setup_sms_refused">Android n\'a pas activé Simple comme application SMS.</string>
-    <string name="setup_sms_unavailable">Cette version ne peut pas encore devenir l\'application SMS. Activez la lecture des notifications pour voir les SMS et WhatsApp reçus.</string>
-    <string name="setup_restricted_hint">Android bloque parfois ces réglages pour une application installée à la main. Pour les débloquer :&#10;1. Touchez le bouton ci-dessous.&#10;2. Touchez les trois points en haut à droite.&#10;3. Touchez «&#160;Autoriser les paramètres restreints&#160;» (ce choix apparaît parfois seulement après un premier essai).&#10;4. Revenez ici et réessayez.</string>
+    <string name="setup_sms_held">SMS : Simple est l\'application SMS</string>
+    <string name="setup_sms_not_held">SMS : Simple n\'est pas encore l\'application SMS</string>
+    <string name="setup_sms_refused">Android n\'a pas fait le changement. Réessayez : sur la page «&#160;Applications par défaut&#160;», touchez «&#160;SMS&#160;» puis «&#160;Simple&#160;».</string>
+    <string name="setup_sms_unavailable">Ce téléphone ne permet pas de choisir l\'application SMS.</string>
+    <string name="setup_restricted_hint">Un interrupteur est gris ? Android le bloque quand l\'application vient d\'un fichier :&#10;1. Ouvrez les réglages de l\'application, avec le bouton ci-dessous.&#10;2. Touchez les trois points en haut à droite.&#10;3. Touchez «&#160;Autoriser les paramètres restreints&#160;».&#10;4. Revenez ici et réessayez.</string>
     <string name="setup_open_app_info">Ouvrir les infos de l\'application</string>
     <string name="mms_unknown_sender">Numéro inconnu</string>
     <string name="message_photo">Photo</string>
@@ -200,10 +192,8 @@
     <string name="family_code_label">Code famille</string>
     <string name="family_code_ok">Valider</string>
     <string name="family_code_new_title">Choisissez un code famille</string>
-    <string name="family_code_new_hint">De 6 à 8 chiffres. Touchez l\'œil pour voir ce que vous tapez, et notez le code. S\'il est perdu, il faudra effacer les données de l\'application dans les réglages d\'Android : cela supprime aussi les messages.</string>
+    <string name="family_code_new_hint">Facultatif. De 6 à 8 chiffres. Notez-le : s\'il est perdu, il faudra effacer toutes les données de Simple, messages compris.</string>
     <string name="family_code_for_family">Ces réglages sont réservés à la famille.</string>
-    <string name="family_code_not_set_title">Rien à faire ici. Tout va bien.</string>
-    <string name="family_code_not_set_hint">Pour la famille : ouvrez l\'icône « Réglages famille » de Simple, puis choisissez un code.</string>
     <string name="family_code_show">Voir le code</string>
     <string name="family_code_hide">Cacher le code</string>
     <string name="family_code_again">Répétez le code</string>
@@ -249,11 +239,7 @@
     <string name="reply_send_direct">Envoyer</string>
     <string name="send_failed">Le message n\'a pas pu partir. Demandez à un proche.</string>
     <string name="write_to_title">À qui voulez-vous écrire ?</string>
-    <string name="sms_role_text">Pour lire et écrire vos messages ici, le téléphone va vous poser une ou deux questions.
-
-Touchez «&#160;Oui&#160;» ou «&#160;Autoriser&#160;» à chaque fois.
-
-Vos messages ne sont pas effacés.</string>
+    <string name="sms_role_text">Pour lire et écrire vos messages ici, choisissez «&#160;Simple&#160;» sur l\'écran suivant.\n\nVos messages ne sont pas effacés.</string>
     <string name="sms_denied">Les messages ne sont pas autorisés.\n\nDemandez à un proche de les autoriser dans les réglages de Simple.</string>
     <string name="sms_role_continue">Continuer</string>
     <string name="sms_role_later">Plus tard</string>
@@ -262,8 +248,8 @@ Vos messages ne sont pas effacés.</string>
     <string name="message_sensitive">Message de sécurité (code)</string>
     <string name="setup_save">Enregistrer</string>
     <string name="setup_saved">Enregistré.</string>
-    <string name="setup_access_on">Lecture des notifications : activée, uniquement pour les messages SMS et WhatsApp et les appels manqués. Rien ne quitte le téléphone.</string>
-    <string name="setup_access_off">Lecture des notifications : désactivée. Elle sert uniquement aux messages SMS et WhatsApp et aux appels manqués, et rien ne quitte le téléphone.</string>
+    <string name="setup_access_on">WhatsApp et appels manqués : activés</string>
+    <string name="setup_access_off">WhatsApp et appels manqués : pas encore activés</string>
     <string name="setup_open_access">Ouvrir l\'accès aux notifications</string>
     <string name="setup_refresh">Vérifier à nouveau</string>
     <string name="messages_title">Mes messages</string>
@@ -283,13 +269,13 @@ Vos messages ne sont pas effacés.</string>
     <string name="muted_repair">Remettre le son</string>
     <string name="muted_repaired">Le son est remis</string>
     <string name="settings_repair">Réparer</string>
-    <string name="airplane_step">Touchez l\'interrupteur à côté de «&#160;Mode avion&#160;»</string>
+    <string name="airplane_step">Touchez l\'interrupteur à côté&#160;de&#160;«&#160;Mode avion&#160;»</string>
     <string name="silent_step">Éteignez «&#160;Silencieux&#160;» ou «&#160;Ne pas déranger&#160;»</string>
     <string name="repair_then_home">Puis revenez à l\'accueil.</string>
     <string name="airplane_title">Personne ne peut vous appeler</string>
     <string name="airplane_why">Le téléphone est coupé du réseau.</string>
     <!-- Samsung's own words, seen on a Galaxy S21 (One UI 7). -->
-    <string name="airplane_step_samsung">Touchez l\'interrupteur à côté de «&#160;Mode&#160;Hors&#160;ligne&#160;»</string>
+    <string name="airplane_step_samsung">Touchez l\'interrupteur à côté&#160;de&#160;«&#160;Mode&#160;Hors&#160;ligne&#160;»</string>
     <string name="silent_step_samsung">Touchez «&#160;Son&#160;»</string>
     <string name="airplane_repair">Ouvrir le réglage</string>
     <string name="message_reply">Répondre</string>
@@ -365,4 +351,21 @@ Vos messages ne sont pas effacés.</string>
     <string name="diag_sms_received">SMS reçu (diffusion du système)</string>
     <string name="diag_sms_copy_error">SMS reçu : copie en erreur</string>
     <string name="setup_language">Langue de l\'application (français, anglais)</string>
+    <string name="step_sms">Application SMS</string>
+    <string name="step_home_help">Choisissez «&#160;Simple&#160;», puis validez.</string>
+    <string name="step_sms_help">Pour lire et écrire les SMS : choisissez «&#160;Simple&#160;», puis validez. Rien n\'est effacé.</string>
+    <string name="step_contacts_help">Pour voir les proches et les appeler : touchez «&#160;Autoriser&#160;» à chaque question.</string>
+    <string name="step_continue">Continuer</string>
+    <string name="setup_sec_code_on">Demandé pour ouvrir les réglages</string>
+    <string name="setup_sec_code_off">Facultatif : aucun code</string>
+    <string name="setup_code_on_help">Un code est demandé pour ouvrir ces réglages.</string>
+    <string name="setup_code_remove">Ne plus demander de code</string>
+    <string name="setup_whatsapp_how">WhatsApp : Simple affiche les messages que WhatsApp annonce par une notification. Gardez donc les notifications de WhatsApp activées. Les anciens messages restent dans WhatsApp.</string>
+    <string name="setup_whatsapp_missing">WhatsApp n\'est pas installé sur ce téléphone.</string>
+    <string name="call_history">Derniers appels</string>
+    <string name="call_history_empty">Pas encore d\'appels.</string>
+    <string name="call_history_all">Tous les appels</string>
+    <string name="call_history_missed">Appel manqué</string>
+    <string name="call_history_placed">Vous avez appelé</string>
+    <string name="date_day_month">d MMMM</string>
 </resources>
