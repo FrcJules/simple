@@ -54,8 +54,8 @@ Je ne peux pas accéder à votre téléphone par défaut. Si vous le souhaitez, 
 > Premier lancement : tant que la famille n'a pas choisi de code, le geste caché (7 appuis sur l'heure) n'ouvre qu'un écran rassurant, jamais le choix du code. La famille ouvre « Réglages » depuis la liste des applications (si Simple est le lanceur : Réglages Android › Applications › Simple › Ouvrir), puis choisit le code.
 
 ## Ouvrir les réglages de la famille
-- **Première installation** : tant qu'aucun code famille n'existe, un bouton « Pour la famille : choisir le code de Simple » apparaît en bas de l'accueil pendant **30 minutes** après le premier affichage. Il mène au choix du code (notez-le !). Il disparaît dès que le code existe. Passé ce délai, choisissez le code depuis l'icône « Réglages ».
-- **Ensuite** : touchez 7 fois de suite l'heure sur l'accueil, ou ouvrez l'icône « Réglages » de Simple dans la liste des applications (si Simple est le lanceur : Réglages Android › Applications › Simple › Ouvrir). Les deux demandent le code.
+- **Première installation** : le guide demande chaque étape avec « Continuer ». Tant qu'il en manque une, un bouton « Pour la famille : finir l'installation » reste en bas de l'accueil pendant **30 minutes**. Le code famille est facultatif (« Réglages famille › Code famille »).
+- **Ensuite** : touchez 7 fois de suite l'heure sur l'accueil, ou ouvrez l'icône « Réglages » de Simple dans la liste des applications (si Simple est le lanceur : Réglages Android › Applications › Simple › Ouvrir). Les deux demandent le code, s'il y en a un.
 - Dans les réglages : « Qui voulez-vous appeler ? » affiche deux onglets, **Favoris** (les personnes choisies ici) et **Général** (tous les contacts du téléphone), plus un bouton **Chercher** avec un gros clavier pour trouver une personne par les premières lettres de son prénom.
 - « Écrire un message » : si Simple n'est pas encore l'application SMS par défaut, la question est reposée ; si elle n'est pas disponible dans cette version, un message simple s'affiche (jamais Google Messages).
 

@@ -1,6 +1,6 @@
 # Politique de confidentialité — Simple
 
-*Dernière mise à jour : 23 décembre 2026. Changement : à partir de la version 0.3, si l'accès aux notifications est activé, Simple affiche aussi les appels manqués du téléphone et de WhatsApp ; à partir de la version 0.4, la famille peut écrire des rappels quotidiens, gardés sur le téléphone.*
+*Dernière mise à jour : 24 décembre 2026. Changement : à partir de la version 0.3, si l'accès aux notifications est activé, Simple affiche aussi les appels manqués du téléphone et de WhatsApp ; à partir de la version 0.4, la famille peut écrire des rappels quotidiens, gardés sur le téléphone, et « Derniers appels » montre pendant 30 jours les appels manqués et ceux passés depuis Simple.*
 
 Simple est une application libre et gratuite. Elle n'a **ni compte, ni publicité, ni outil de mesure d'audience**, et **aucun accès à Internet**. Le développeur ne reçoit **aucune donnée** vous concernant.
 
@@ -16,7 +16,7 @@ Simple est une application libre et gratuite. Elle n'a **ni compte, ni publicit�
 | Photos choisies par la famille pour les proches (sélecteur de photos d'Android, sans autorisation supplémentaire) | Reconnaître la personne | Copiées dans l'application, restent sur le téléphone |
 | Rappels écrits par la famille (phrase, heure, dernier jour confirmé) — **facultatif** | Afficher et faire sonner le rappel | Restent sur le téléphone, jusqu'à ce que la famille les retire |
 | Proches choisis pour l'accueil et pour « À l'aide » (identifiants de contact) | Les montrer en premier, les appeler | Restent sur le téléphone, exclus des sauvegardes |
-| Prénom, code famille, réglages d'apparence | Réglages de la famille | Restent sur le téléphone, exclus des sauvegardes |
+| Prénom, code famille (facultatif), réglages d'apparence | Réglages de la famille | Restent sur le téléphone, exclus des sauvegardes |
 
 L'application ne lit que les notifications des applications Messages, WhatsApp et Téléphone (celle-ci pour les appels manqués seulement), et ignore toutes les autres. Elle ne lit jamais le journal d'appels.
 

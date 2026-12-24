@@ -1,10 +1,10 @@
 # État du projet (pour reprendre le travail)
 
-*Mis à jour le 23 décembre 2026. À tenir à jour à la fin de chaque session de travail (humaine ou Claude).*
+*Mis à jour le 24 décembre 2026. À tenir à jour à la fin de chaque session de travail (humaine ou Claude).*
 
 ## Où en est l'application
 - **v0.3.0** (23 décembre 2026) publiée sur la piste **test interne** de Google Play : c'est la version à installer pour l'essai réel. Simple est proposé comme **application SMS par défaut** ; l'application n'a **aucun accès à Internet** (vérifié en CI).
-- **Fusionné, pas encore publié (future v0.4.0)** : téléphone injoignable ([ADR 0010](adr/0010-telephone-joignable.md)), case « À l'aide » ([ADR 0011](adr/0011-case-a-l-aide.md)), rappels quotidiens ([ADR 0012](adr/0012-rappels.md)). Notes de version prêtes dans `distribution/whatsnew/`.
+- **Fusionné, pas encore publié (future v0.4.0)** : téléphone injoignable ([ADR 0010](adr/0010-telephone-joignable.md)), case « À l'aide » ([ADR 0011](adr/0011-case-a-l-aide.md)), rappels quotidiens ([ADR 0012](adr/0012-rappels.md)), installation guidée, code famille facultatif, derniers appels et très grandes lettres ([ADR 0013](adr/0013-installation-guidee-et-historique-d-appels.md)). Notes de version prêtes dans `distribution/whatsnew/`.
 - L'écran maison Raspberry Pi est **abandonné** (2026-11-28) : code retiré du dépôt, documents et ADR marqués caducs.
 - **Premier essai sur un vrai téléphone** (Galaxy S21, 2026-12-23) : accueil, son coupé, rappels, « À l'aide » ; résultats et corrections dans [real-phone-test.md](real-phone-test.md).
 - **Jamais essayé sur un vrai téléphone** : SMS, **MMS avec un vrai opérateur**, dictée, réponse WhatsApp ([real-phone-test.md](real-phone-test.md)). C'est la priorité avant toute promotion au-delà du test interne.
