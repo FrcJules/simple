@@ -567,7 +567,11 @@ class MainActivity : ComponentActivity() {
         needsSetup = profile.setupHintVisible(System.currentTimeMillis(), allDone = SetupStep.states(this).values.all { it })
         SimpleNotificationListener.wake(this)
         // Made the SMS app from "Réglages famille" or from Android's own settings: the old messages are copied all the same.
-        if (SmsRole.isHeld(this)) becameSmsApp()
+        // The history is opened first: should its file be damaged, the copy must start again now, not at the next visit.
+        if (SmsRole.isHeld(this)) lifecycleScope.launch {
+            withContext(Dispatchers.IO) { runCatching { MessageStore.get(this@MainActivity) } }
+            becameSmsApp()
+        }
         loadUiConfig()
         refreshTileApps()
         missedCallsVm.refresh()

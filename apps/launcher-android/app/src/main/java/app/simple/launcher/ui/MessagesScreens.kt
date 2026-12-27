@@ -1,5 +1,6 @@
 package app.simple.launcher.ui
 
+import androidx.compose.runtime.LaunchedEffect
 import app.simple.launcher.messages.ReadAloud
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -215,6 +216,9 @@ fun ConversationScreen(
             val short = maxHeight < SHORT_SCREEN || LocalDensity.current.fontScale >= 1.5f
             val actionHeight = if (short) 72.dp else 88.dp
             val list = remember(item.threadKey) { LazyListState() }
+            // The list keeps its place when a message is added, which left it out of view: ours is shown at once, theirs unless older ones are being read.
+            val newest = messages.lastOrNull()
+            LaunchedEffect(newest?.id) { if (newest != null && (newest.outgoing || list.firstVisibleItemIndex <= 1)) list.scrollToItem(0) }
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Compact on purpose: the messages need the height (a 360 × 640 dp phone showed only one and a half).
