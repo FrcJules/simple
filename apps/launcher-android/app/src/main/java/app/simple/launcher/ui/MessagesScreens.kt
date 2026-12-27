@@ -474,10 +474,12 @@ fun ReplyConfirmScreen(
             }
             // What the button will do, when it is not simply sending: always in view, just above it.
             if (whatsapp || !directSend) Text(stringResource(if (whatsapp) R.string.reply_hint_whatsapp else R.string.reply_hint), fontSize = SimpleType.Body, textAlign = TextAlign.Center)
-            Button(onClick = onSend, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+            // On one line in large letters too: the line saved shows the end of the message.
+            Button(onClick = onSend, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) {
                 IconLabel(
                     if (whatsapp || directSend) Icons.AutoMirrored.Filled.Send else Icons.AutoMirrored.Filled.OpenInNew, // the arrow is Messages' own, on the next screen
-                    stringResource(if (whatsapp) R.string.reply_send_whatsapp else if (directSend) R.string.reply_send_direct else R.string.reply_send), SimpleType.Button,
+                    stringResource(if (whatsapp) R.string.reply_send_whatsapp else if (directSend) R.string.reply_send_direct else R.string.reply_send),
+                    if (LocalDensity.current.fontScale >= 1.3f) SimpleType.Body else SimpleType.Button,
                 )
             }
             SecondaryButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
