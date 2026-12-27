@@ -14,7 +14,7 @@
     <string name="tile_messages">Messages</string>
     <string name="tile_camera">Photo</string>
     <string name="tiles_title">Cases de l\'accueil</string>
-    <string name="tiles_help">Ce que Jean-Pierre voit sur l\'accueil : de 1 à %1$d cases. Les flèches changent l\'ordre. Vous pouvez ajouter une application du téléphone (WhatsApp, vidéos…).</string>
+    <string name="tiles_help">Ce que votre proche voit sur l\'accueil : de 1 à %1$d cases. Les flèches changent l\'ordre. Vous pouvez ajouter une application du téléphone (WhatsApp, vidéos…).</string>
     <string name="tiles_up">Monter %1$s</string>
     <string name="tiles_down">Descendre %1$s</string>
     <string name="tiles_remove">Retirer</string>
@@ -123,7 +123,7 @@
     <string name="setup_sec_people">Proches et photos</string>
     <string name="setup_sec_people_sub">Qui apparaît pour appeler, et leurs photos</string>
     <string name="setup_sec_home">Accueil de Simple</string>
-    <string name="setup_sec_home_sub">Prénom, tuiles, apparence, sons</string>
+    <string name="setup_sec_home_sub">Prénom, cases, apparence, sons</string>
     <string name="setup_sec_erase">Effacer</string>
     <string name="setup_sec_erase_sub">Messages, photos, rappels ou choix</string>
     <string name="setup_menu_hint">Pour revenir ici : l\'icône «&#160;Réglages famille&#160;», ou 7 touches sur l\'heure de l\'accueil.</string>
@@ -188,6 +188,7 @@
     <string name="message_photo">Photo</string>
     <string name="mms_receiving">Photo en cours de réception…</string>
     <string name="mms_failed">Cette photo n\'est pas arrivée.</string>
+    <string name="mms_not_shown">Il y a aussi quelque chose que Simple ne sait pas montrer (une vidéo ou un son, par exemple).</string>
     <string name="family_code_title">Réglages famille : entrez le code</string>
     <string name="family_code_label">Code famille</string>
     <string name="family_code_ok">Valider</string>
@@ -212,7 +213,7 @@
     <string name="whatsapp_sent">Message remis à WhatsApp.</string>
     <string name="whatsapp_missing">WhatsApp n\'est pas installé sur ce téléphone.</string>
     <string name="reply_to_whatsapp">Répondre sur WhatsApp à %1$s</string>
-    <string name="reply_hint_whatsapp">Le message sera envoyé sur WhatsApp, pas par SMS.</string>
+    <string name="reply_hint_whatsapp">Par WhatsApp, pas par SMS.</string>
     <string name="reply_send_whatsapp">Envoyer sur WhatsApp</string>
     <string name="status_handed_off">Remis à WhatsApp</string>
     <string name="photo_send">Envoyer une photo</string>
@@ -269,13 +270,13 @@
     <string name="muted_repair">Remettre le son</string>
     <string name="muted_repaired">Le son est remis</string>
     <string name="settings_repair">Réparer</string>
-    <string name="airplane_step">Touchez l\'interrupteur à côté&#160;de&#160;«&#160;Mode avion&#160;»</string>
+    <string name="airplane_step">Touchez l\'interrupteur à côté de «&#160;Mode avion&#160;»</string>
     <string name="silent_step">Éteignez «&#160;Silencieux&#160;» ou «&#160;Ne pas déranger&#160;»</string>
     <string name="repair_then_home">Puis revenez à l\'accueil.</string>
     <string name="airplane_title">Personne ne peut vous appeler</string>
     <string name="airplane_why">Le téléphone est coupé du réseau.</string>
     <!-- Samsung's own words, seen on a Galaxy S21 (One UI 7). -->
-    <string name="airplane_step_samsung">Touchez l\'interrupteur à côté&#160;de&#160;«&#160;Mode&#160;Hors&#160;ligne&#160;»</string>
+    <string name="airplane_step_samsung">Touchez l\'interrupteur à côté de «&#160;Mode Hors ligne&#160;»</string>
     <string name="silent_step_samsung">Touchez «&#160;Son&#160;»</string>
     <string name="airplane_repair">Ouvrir le réglage</string>
     <string name="message_reply">Répondre</string>
@@ -296,18 +297,18 @@
     <string name="battery_level">Batterie %1$d&#160;%%</string>
     <string name="battery_low">Batterie %1$d&#160;%%. Branchez le téléphone.</string>
     <string name="battery_charging">En charge %1$d&#160;%%</string>
-    <string name="setup_favorites">Qui apparaît sur l\'accueil</string>
-    <string name="setup_favorites_help">Choisissez qui apparaît sur l\'accueil. Sans choix, ce sont les contacts avec une étoile.</string>
+    <string name="setup_favorites">Qui apparaît dans «&#160;Appeler&#160;»</string>
+    <string name="setup_favorites_help">Choisissez les personnes montrées dans «&#160;Appeler&#160;». Sans choix, ce sont les contacts avec une étoile.</string>
     <string name="setup_favorites_search">Chercher un nom</string>
-    <string name="setup_favorites_on">Sur l\'accueil</string>
-    <string name="setup_favorites_off">Pas sur l\'accueil</string>
+    <string name="setup_favorites_on">Affiché</string>
+    <string name="setup_favorites_off">Pas affiché</string>
     <string name="setup_favorites_more">Seuls les premiers noms sont listés : utilisez la recherche pour trouver les autres.</string>
     <string name="setup_contacts_allow">Autoriser l\'accès aux contacts</string>
     <string name="setup_people_empty">Aucun proche affiché : activez des personnes ci-dessus.</string>
     <string name="setup_photo_choose">Choisir une photo</string>
     <string name="setup_photo_remove">Retirer la photo</string>
     <string name="setup_photo_failed">Cette photo n\'a pas pu être utilisée.</string>
-    <string name="reply_hint">Messages va s\'ouvrir. Touchez la flèche pour envoyer.</string>
+    <string name="reply_hint">Messages s\'ouvre : touchez la flèche.</string>
     <string name="reply_cancel">Ne pas envoyer</string>
     <string name="dictate_empty">Je n\'ai rien entendu. Touchez «&#160;Répondre&#160;» pour réessayer.</string>
     <string name="tile_new_count">%1$d nouveaux</string>
@@ -371,4 +372,6 @@
     <string name="battery_percent">%1$d&#160;%%</string>
     <string name="call_history_leaving">La liste d\'appels du téléphone va s\'ouvrir.\n\nPour revenir ici, touchez la maison.</string>
     <string name="call_history_open">Ouvrir la liste</string>
+    <string name="scroll_up">Voir plus haut</string>
+    <string name="scroll_down">Voir plus bas</string>
 </resources>

@@ -188,6 +188,7 @@
     <string name="message_photo">Photo</string>
     <string name="mms_receiving">Photo being received…</string>
     <string name="mms_failed">This photo did not arrive.</string>
+    <string name="mms_not_shown">There is also something Simple cannot show (a video or a sound, for example).</string>
     <string name="family_code_title">Family settings: enter the code</string>
     <string name="family_code_label">Family code</string>
     <string name="family_code_ok">Confirm</string>
@@ -212,7 +213,7 @@
     <string name="whatsapp_sent">Message handed to WhatsApp.</string>
     <string name="whatsapp_missing">WhatsApp is not installed on this phone.</string>
     <string name="reply_to_whatsapp">Reply on WhatsApp to %1$s</string>
-    <string name="reply_hint_whatsapp">The message will be sent on WhatsApp, not by SMS.</string>
+    <string name="reply_hint_whatsapp">By WhatsApp, not by SMS.</string>
     <string name="reply_send_whatsapp">Send on WhatsApp</string>
     <string name="status_handed_off">Handed to WhatsApp</string>
     <string name="photo_send">Send a photo</string>
@@ -295,18 +296,18 @@
     <string name="battery_level">Battery %1$d&#160;%%</string>
     <string name="battery_low">Battery %1$d&#160;%%. Plug in the phone.</string>
     <string name="battery_charging">Charging %1$d&#160;%%</string>
-    <string name="setup_favorites">Who appears on the home screen</string>
-    <string name="setup_favorites_help">Choose who appears on the home screen. With no choice, it is the contacts with a star.</string>
+    <string name="setup_favorites">Who appears in “Call”</string>
+    <string name="setup_favorites_help">Choose the people shown in “Call”. With no choice, it is the contacts with a star.</string>
     <string name="setup_favorites_search">Search for a name</string>
-    <string name="setup_favorites_on">On the home screen</string>
-    <string name="setup_favorites_off">Not on the home screen</string>
+    <string name="setup_favorites_on">Shown</string>
+    <string name="setup_favorites_off">Not shown</string>
     <string name="setup_favorites_more">Only the first names are listed: use the search to find the others.</string>
     <string name="setup_contacts_allow">Allow access to contacts</string>
     <string name="setup_people_empty">Nobody is shown: turn on people above.</string>
     <string name="setup_photo_choose">Choose a photo</string>
     <string name="setup_photo_remove">Remove the photo</string>
     <string name="setup_photo_failed">This photo could not be used.</string>
-    <string name="reply_hint">Messages will open. Tap the arrow to send.</string>
+    <string name="reply_hint">Messages opens: tap the arrow.</string>
     <string name="reply_cancel">Do not send</string>
     <string name="dictate_empty">I did not hear anything. Tap “Reply” to try again.</string>
     <string name="tile_new_count">%1$d new</string>
@@ -370,4 +371,6 @@
     <string name="battery_percent">%1$d&#160;%%</string>
     <string name="call_history_leaving">The phone\'s list of calls will open.\n\nTo come back here, tap the house.</string>
     <string name="call_history_open">Open the list</string>
+    <string name="scroll_up">See higher up</string>
+    <string name="scroll_down">See further down</string>
 </resources>

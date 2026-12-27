@@ -140,9 +140,9 @@ class MessagesScreensTest {
         rule.onNodeWithText("Bonjour papa").assertIsDisplayed()
         rule.onNodeWithText("Bonjour ma chérie").assertIsDisplayed()
         // Every bubble says who wrote it, on its time line: the header and Marie's bubble; "Vous" on each of ours.
-        rule.onNodeWithText("Marie ·").assertIsDisplayed()
-        assertEquals(2, rule.onAllNodesWithText("Vous ·").fetchSemanticsNodes().size)
-        rule.onNodeWithText("il y a 25 minutes ·").assertIsDisplayed()
+        rule.onNodeWithText("Marie").assertIsDisplayed()
+        assertEquals(2, rule.onAllNodesWithText("Vous").fetchSemanticsNodes().size)
+        rule.onNodeWithText("il y a 25 minutes").assertIsDisplayed()
         rule.onNodeWithText("Bien arrivé").assertIsDisplayed()
         rule.onNodeWithText("Non envoyé").assertIsDisplayed()
         rule.onNodeWithText("Réessayer").assertIsDisplayed()
@@ -178,7 +178,7 @@ class MessagesScreensTest {
     @Test
     fun directSendWordingIsShownWhenWeAreTheSmsApp() {
         rule.setContent { ReplyConfirmScreen(items[0], "Oui", onListen = {}, onSend = {}, onRedo = {}, onCancel = {}, directSend = true) }
-        assertEquals(0, rule.onAllNodesWithText("Messages va s'ouvrir. Touchez la flèche pour envoyer.").fetchSemanticsNodes().size)
+        assertEquals(0, rule.onAllNodesWithText("Messages s'ouvre : touchez la flèche.").fetchSemanticsNodes().size)
         rule.onNodeWithText("Envoyer").assertIsDisplayed()
         shot("26_reply_direct")
     }

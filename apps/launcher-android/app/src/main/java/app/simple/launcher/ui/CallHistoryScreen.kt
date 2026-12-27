@@ -1,5 +1,7 @@
 package app.simple.launcher.ui
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.Button
@@ -68,11 +70,15 @@ fun CallHistoryScreen(items: List<PastCallItem>?, nowMs: Long, onAll: () -> Unit
                     if (items != null) Text(stringResource(R.string.call_history_empty), fontSize = SimpleType.Button, textAlign = TextAlign.Center)
                 }
             } else {
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(items) { item -> PastCallRow(item, nowMs) { selected = it } }
+                val list = rememberLazyListState()
+                Box(Modifier.weight(1f)) {
+                    LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(items) { item -> PastCallRow(item, nowMs) { selected = it } }
+                    }
+                    ScrollArrows(list) { list.layoutInfo.viewportSize.height }
                 }
             }
-            SecondaryButton(onClick = { leaving = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) { IconLabel(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.call_history_all), SimpleType.Button) }
+            SecondaryButton(onClick = { leaving = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp), contentPadding = PaddingValues(12.dp)) { IconLabel(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.call_history_all), SimpleType.Button) }
             BackButton(onBack)
         }
         selected?.let { c -> CallConfirmDialog(c, onYes = { selected = null; onCall(c) }, onNo = { selected = null }) }
