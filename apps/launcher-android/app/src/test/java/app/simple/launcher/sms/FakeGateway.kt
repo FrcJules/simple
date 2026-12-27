@@ -5,6 +5,7 @@ class FakeGateway(var rows: List<ProviderSms> = emptyList(), private val writabl
 
     val inserted = mutableListOf<Inserted>()
     val types = mutableMapOf<Long, Int>()
+    val deleted = mutableListOf<Long>()
     private var nextId = 100L
 
     override fun insertIncoming(address: String, body: String, dateMs: Long, dateSentMs: Long, subId: Int): Long? {
@@ -21,6 +22,10 @@ class FakeGateway(var rows: List<ProviderSms> = emptyList(), private val writabl
 
     override fun setType(providerId: Long, type: Int) {
         types[providerId] = type
+    }
+
+    override fun delete(providerId: Long) {
+        deleted += providerId
     }
 
     override fun readAll(): List<ProviderSms> = rows

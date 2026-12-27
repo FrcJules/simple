@@ -27,8 +27,9 @@ class MessageStore(
     dbName: String? = DB_NAME,
     private val legacyFile: File? = File(context.applicationContext.filesDir, "messages.json"),
 ) {
-    private class Helper(context: Context, name: String?) : SQLiteOpenHelper(context, name, null, VERSION) {
+    private class Helper(context: Context, name: String?, private val created: () -> Unit) : SQLiteOpenHelper(context, name, null, VERSION) {
         override fun onCreate(db: SQLiteDatabase) {
+            created()
             db.execSQL(
                 """CREATE TABLE messages (
                     id TEXT PRIMARY KEY,
@@ -58,6 +59,7 @@ class MessageStore(
             )
             db.execSQL("CREATE INDEX attachments_message ON attachments(message_id)")
             createPending(db)
+            createSims(db)
         }
 
         override fun onConfigure(db: SQLiteDatabase) {
@@ -70,7 +72,11 @@ class MessageStore(
                 db.execSQL("ALTER TABLE messages ADD COLUMN mms INTEGER NOT NULL DEFAULT 0")
                 createPending(db)
             }
+            if (oldVersion < 4) createSims(db)
         }
+
+        /** On a phone with two SIM cards: the one each conversation last wrote to, so the answer leaves from the number they know. */
+        private fun createSims(db: SQLiteDatabase) = db.execSQL("CREATE TABLE sims (thread TEXT PRIMARY KEY, sub INTEGER NOT NULL)")
 
         /** MMS announced by the operator and not (yet) downloaded: what is needed to try again. */
         private fun createPending(db: SQLiteDatabase) {
@@ -88,14 +94,24 @@ class MessageStore(
     }
 
     private val appContext = context.applicationContext
-    private val helper = Helper(appContext, dbName)
     private val marks = appContext.getSharedPreferences("message_marks", Context.MODE_PRIVATE)
+    private val helper = Helper(appContext, dbName, created = { if (dbName == DB_NAME && marks.getBoolean(KEY_MADE, false)) historyLost() })
     private val _messages = MutableStateFlow<List<StoredMessage>>(emptyList())
     val messages: StateFlow<List<StoredMessage>> = _messages.asStateFlow()
 
     init {
         migrateLegacyFile()
         publish()
+        if (dbName == DB_NAME && !marks.getBoolean(KEY_MADE, false)) marks.edit().putBoolean(KEY_MADE, true).apply()
+    }
+
+    /**
+     * There was a history and its file is new: it was damaged (a phone switched off at the wrong moment) and Android started an empty one.
+     * The phone still has the SMS: they are copied again, instead of saying "no messages" for ever.
+     */
+    private fun historyLost() {
+        appContext.getSharedPreferences("profile", Context.MODE_PRIVATE).edit()
+            .remove("sms_imported").remove("sms_first_copy_done").remove("sms_synced_up_to").commit()
     }
 
     @Synchronized
@@ -229,9 +245,14 @@ class MessageStore(
         helper.writableDatabase.delete("mms_pending", "message_id = ?", arrayOf(messageId))
     }
 
-    /** Downloads announced and not finished: bounded by [MmsInbox] so a flood of announcements cannot fill the phone. */
+    /**
+     * Downloads under way: bounded by [MmsInbox] so a flood of announcements cannot fill the phone. Those that failed keep their line (for
+     * "Réessayer") but do not count: twenty old failures would otherwise stop every new picture, for ever.
+     */
     @Synchronized
-    fun pendingCount(): Int = helper.readableDatabase.rawQuery("SELECT COUNT(*) FROM mms_pending", null).use { it.moveToFirst(); it.getInt(0) }
+    fun pendingCount(): Int = helper.readableDatabase.rawQuery(
+        "SELECT COUNT(*) FROM mms_pending JOIN messages ON messages.id = message_id WHERE status = ${MessageStatus.SENDING.code}", null,
+    ).use { it.moveToFirst(); it.getInt(0) }
 
     @Synchronized
     fun mmsReceivedSince(sinceMs: Long): Int =
@@ -251,14 +272,48 @@ class MessageStore(
         if (changed > 0) publish() // asked at every return to the home screen: nothing is read again when nothing changed
     }
 
-    /** A picture message that never got an answer from the operator becomes "not sent", with a retry. */
+    /** A message that never got an answer from the operator becomes "not sent", with a retry: a picture, then ([smsOlderThanMs]) a text. */
     @Synchronized
-    fun expireStaleSends(olderThanMs: Long) {
+    fun expireStaleSends(olderThanMs: Long, smsOlderThanMs: Long = olderThanMs) {
         val changed = helper.writableDatabase.update(
-            "messages", failedStatus(), "mms = 1 AND outgoing = 1 AND status = ${MessageStatus.SENDING.code} AND at < $olderThanMs", null,
+            "messages", failedStatus(),
+            "outgoing = 1 AND status = ${MessageStatus.SENDING.code} AND ((mms = 1 AND at < $olderThanMs) OR (mms = 0 AND at < $smsOlderThanMs))", null,
         )
         if (changed > 0) publish()
     }
+
+    /**
+     * "Réessayer" was touched: takes a failed message over, once. False when it is not (or no longer) a failed one, so a second touch never
+     * sends it twice. [atMs]: it leaves now, which also restarts the time it may take ([expireStaleSends]).
+     */
+    @Synchronized
+    fun claimFailed(id: String, atMs: Long? = null): Boolean {
+        val values = ContentValues().apply { put("status", MessageStatus.SENDING.code); if (atMs != null) put("at", atMs) }
+        val claimed = helper.writableDatabase.update("messages", values, "id = ? AND status = ${MessageStatus.FAILED.code}", arrayOf(id)) > 0
+        if (claimed) publish()
+        return claimed
+    }
+
+    /** Removes one text message, replaced by the one just sent again. */
+    @Synchronized
+    fun remove(id: String) {
+        helper.writableDatabase.delete("messages", "id = ? AND mms = 0", arrayOf(id))
+        publish()
+    }
+
+    @Synchronized
+    fun rememberSim(address: String, sub: Int) {
+        if (sub < 0) return
+        helper.writableDatabase.insertWithOnConflict(
+            "sims", null, ContentValues().apply { put("thread", ThreadKey.of(Channel.SMS, address, address)); put("sub", sub) }, SQLiteDatabase.CONFLICT_REPLACE,
+        )
+    }
+
+    /** The SIM card [address] last wrote to, or -1. */
+    @Synchronized
+    fun simOf(address: String): Int =
+        helper.readableDatabase.rawQuery("SELECT sub FROM sims WHERE thread = ?", arrayOf(ThreadKey.of(Channel.SMS, address, address)))
+            .use { if (it.moveToFirst()) it.getInt(0) else -1 }
 
     private fun failedStatus() = ContentValues().apply { put("status", MessageStatus.FAILED.code) }
 
@@ -288,6 +343,7 @@ class MessageStore(
         db.delete("messages", null, null) // attachments and pending rows follow (ON DELETE CASCADE / cleared below)
         db.delete("attachments", null, null)
         db.delete("mms_pending", null, null)
+        db.delete("sims", null, null)
         files.forEach { runCatching { java.io.File(it).delete() } }
         // Pictures never recorded in the database (a crash half way), empty folders that reveal how many messages there were,
         // and any transfer file still in the cache: all of it goes.
@@ -431,8 +487,9 @@ class MessageStore(
         /** Start of the id of every message read from a WhatsApp notification. */
         const val SHOWN_PREFIX = "wa-in-"
         private const val SAME_MESSAGE_MS = 120_000L
+        private const val KEY_MADE = "history_made"
         private const val KEY_ERASED = "erased_at"
-        private const val VERSION = 3
+        private const val VERSION = 4
         private val COLUMNS = arrayOf("id", "who", "address", "channel", "outgoing", "body", "at", "read", "status", "sensitive", "mms")
 
         @Volatile private var instance: MessageStore? = null

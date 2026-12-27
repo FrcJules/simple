@@ -19,18 +19,23 @@ class SmsInbox(
     private val notify: (StoredMessage) -> Unit,
     private val clock: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { "sms-${UUID.randomUUID()}" },
+    private val rememberSim: (String, Int) -> Unit = { _, _ -> },
+    private val unknownSender: String = "",
 ) {
-    fun onReceived(address: String, rawBody: String, dateSentMs: Long, subId: Int) {
+    /** [address] is null when the operator hides who wrote: the message is shown all the same. */
+    fun onReceived(address: String?, rawBody: String, dateSentMs: Long, subId: Int) {
         val now = clock()
         // Control and bidirectional-override characters could make a text read differently from what it says.
         val body = TextSafety.clean(rawBody)
         val sensitive = SensitiveText.looksSensitive(body)
-        val contactName = nameFor(address)?.takeIf { it.isNotBlank() }
         // A received SMS must never be lost: each step is isolated so that one failing does not stop the others.
         // The id is the system row's when there is one ("sms-<row>", as in the history copy): leaving or entering the default-app mode never doubles a message.
-        val providerId = runCatching { gateway.insertIncoming(address, body, now, dateSentMs, subId) }.getOrNull()
-        val message = StoredMessage(providerId?.let { "sms-$it" } ?: newId(), contactName ?: address, Channel.SMS, body, now, address = address, sensitive = sensitive)
+        val providerId = runCatching { gateway.insertIncoming(address.orEmpty(), body, now, dateSentMs, subId) }.getOrNull()
+        // After the system has it: the contacts may not answer (just after a restart), and the number is then shown.
+        val contactName = address?.let { runCatching { nameFor(it) }.getOrNull() }?.takeIf { it.isNotBlank() }
+        val message = StoredMessage(providerId?.let { "sms-$it" } ?: newId(), contactName ?: address ?: unknownSender, Channel.SMS, body, now, address = address, sensitive = sensitive)
         runCatching { add(message) }
+        if (address != null) runCatching { rememberSim(address, subId) }
         runCatching { notify(message) }
     }
 }

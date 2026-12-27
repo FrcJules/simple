@@ -109,8 +109,9 @@ object NotificationParser {
     /** Only real conversation messages (category "msg"): skips "sending…", system and promotional notifications. */
     private fun message(category: String?, title: String, text: String, channel: Channel): Incoming? {
         if (category != "msg") return null
-        val from = title.replace(unreadSuffix, "").take(MAX_NAME).trim()
-        if (from.isEmpty() || text.isEmpty() || SensitiveText.looksSensitive(text)) return null
-        return Incoming.Message(from, channel, text.take(MAX_TEXT))
+        val from = TextSafety.clean(title.replace(unreadSuffix, "")).replace(blanks, " ").take(MAX_NAME).trim()
+        val said = TextSafety.clean(text).trim()
+        if (from.isEmpty() || said.isEmpty() || SensitiveText.looksSensitive(said)) return null
+        return Incoming.Message(from, channel, said.take(MAX_TEXT))
     }
 }

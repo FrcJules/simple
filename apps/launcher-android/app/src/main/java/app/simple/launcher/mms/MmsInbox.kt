@@ -1,5 +1,6 @@
 package app.simple.launcher.mms
 
+import java.io.IOException
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -48,6 +49,8 @@ class MmsInbox(
     /** Last check before a picture is kept: it must decode and not be absurdly large (the system decoders are the attack surface). */
     private val imageOk: (ReceivedImage) -> Boolean = { true },
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Said in place of what we cannot show (a video, a voice message, a damaged picture): never an empty bubble. */
+    private val notShown: String = "",
 ) {
     fun onNotification(pdu: ByteArray, subId: Int) {
         val n = MmsPdu.parseNotification(pdu) ?: return
@@ -55,10 +58,11 @@ class MmsInbox(
         if (store.exists(id)) return // the operator repeats its notification until it is acknowledged
         val now = clock()
         files.cleanOldTransfers(now - OLD_TRANSFER_MS)
+        store.expireStaleDownloads(now - OLD_TRANSFER_MS)
         // Anyone able to send a WAP push could flood us with announcements, each one a download on the mobile plan:
         // beyond these limits new ones are ignored (the operator will announce them again later).
         if (store.pendingCount() >= MAX_PENDING || store.mmsReceivedSince(now - HOUR_MS) >= MAX_PER_HOUR) return
-        val name = n.from?.let { nameFor(it) ?: it } ?: unknownSender
+        val name = n.from?.let { nameOf(it) ?: it } ?: unknownSender
         store.add(StoredMessage(id, name, Channel.SMS, "", now, address = n.from, status = MessageStatus.SENDING, mms = true))
         val pending = MessageStore.PendingMms(id, n.transactionId, n.location, subId, tries = 0, sinceMs = now)
         store.putPending(pending)
@@ -72,8 +76,8 @@ class MmsInbox(
     /** The person asked to try again (or the process was restarted). */
     fun retry(messageId: String) {
         val p = store.pending(messageId) ?: return
-        store.setStatus(messageId, MessageStatus.SENDING)
-        startDownload(p)
+        if (!store.claimFailed(messageId)) return // a second touch: already on its way
+        startDownload(p.copy(sinceMs = clock())) // the time it may take starts again
     }
 
     fun onDownloaded(messageId: String, transferName: String, ok: Boolean) {
@@ -101,16 +105,19 @@ class MmsInbox(
         val now = clock()
         val pictures = mms.images.filter(imageOk).mapIndexedNotNull { i, img -> files.savePicture(id, i, img)?.let { Attachment(img.mime, it.path) } }
         val sensitive = SensitiveText.looksSensitive(mms.text)
+        val missing = mms.otherParts > 0 || pictures.size < mms.images.size || (mms.text.isBlank() && pictures.isEmpty())
+        val text = if (missing) listOf(mms.text, notShown).filter { it.isNotBlank() }.joinToString("\n") else mms.text
         val at = minOf(mms.dateMs ?: now, now) // never in the future
         // The announcement can be forged by anyone; the sender written in the downloaded message is the better evidence.
         val sender = mms.from
         try {
-            store.completeMms(id, mms.text, at, pictures, sensitive, sender = sender?.let { nameFor(it) }, senderAddress = sender)
+            store.completeMms(id, text, at, pictures, sensitive, sender = sender?.let { nameOf(it) }, senderAddress = sender)
         } catch (e: RuntimeException) {
             files.deletePictures(id) // do not leave pictures that no message points to
             fail(id)
             return
         }
+        if (sender != null) runCatching { store.rememberSim(sender, p.subscription) }
         acknowledge(p)
         val message = store.messages.value.firstOrNull { it.id == id } ?: return
         runCatching { notify(message) }
@@ -127,8 +134,16 @@ class MmsInbox(
         }
     }
 
+    /** The contacts may not answer (just after a restart): the number is then shown. */
+    private fun nameOf(number: String) = runCatching { nameFor(number) }.getOrNull()
+
     private fun startDownload(p: MessageStore.PendingMms) {
-        val file = files.newTransferFile()
+        val file = try {
+            files.newTransferFile()
+        } catch (e: IOException) {
+            fail(p.messageId) // the phone is full: "not received", with a retry
+            return
+        }
         try {
             store.putPending(p.copy(tries = p.tries + 1))
             val done = PendingIntent.getBroadcast(
@@ -141,10 +156,7 @@ class MmsInbox(
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             transport.download(p.location, files.uriFor(file), p.subscription, done)
-        } catch (e: SecurityException) {
-            files.deleteQuietly(file)
-            fail(p.messageId)
-        } catch (e: IllegalArgumentException) {
+        } catch (e: RuntimeException) {
             files.deleteQuietly(file)
             fail(p.messageId)
         }

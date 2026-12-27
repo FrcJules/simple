@@ -56,13 +56,13 @@ class MmsSenderTest {
     @After fun tearDown() { context.deleteDatabase(dbName) }
 
     private fun sender(now: Long = 1_800_000_000_000L) =
-        MmsSender(context, store, files, transport, compress = { compressed }, isDefaultApp = { default }, clock = { now })
+        MmsSender(context, store, files, transport, compress = { compressed }, isDefaultApp = { default }, clock = { now }, simFor = { 3 })
 
     private val photo = Uri.parse("content://media/picker/1")
 
     @Test
     fun sendsOnePictureToOnePersonAndShowsItBeingSent() {
-        val r = sender().send("+33611223344", "Marie", photo, subId = 3) as MmsSendResult.Started
+        val r = sender().send("+33611223344", "Marie", photo) as MmsSendResult.Started
         val m = store.get(r.messageId)!!
         assertTrue(m.mms && m.outgoing)
         assertEquals(MessageStatus.SENDING, m.status)
@@ -71,7 +71,7 @@ class MmsSenderTest {
         assertTrue(m.read)
         assertArrayEquals(jpeg, File(m.attachments.single().path).readBytes()) // kept for a retry
         assertEquals(1, posts.size)
-        assertEquals(3, posts[0].subId)
+        assertEquals(3, posts[0].subId) // the SIM card this person writes to
         assertNotNull(posts[0].sent)
     }
 
@@ -102,12 +102,14 @@ class MmsSenderTest {
     }
 
     @Test
-    fun aLateAnswerNeverOverwritesAFinalStatus() {
+    fun aLateFailureNeverHidesThatItLeftButALateSuccessIsTold() {
         val box = sender()
         val id = (box.send("0611223344", "Marie", photo) as MmsSendResult.Started).messageId
         box.onSent(id, files.writeTransfer(byteArrayOf(1))!!.name, ok = false)
-        box.onSent(id, files.writeTransfer(byteArrayOf(1))!!.name, ok = true)
-        assertEquals(MessageStatus.FAILED, store.get(id)!!.status)
+        box.onSent(id, files.writeTransfer(byteArrayOf(1))!!.name, ok = true) // "not sent" for want of an answer, then the answer comes
+        assertEquals(MessageStatus.SENT, store.get(id)!!.status)
+        box.onSent(id, files.writeTransfer(byteArrayOf(1))!!.name, ok = false)
+        assertEquals(MessageStatus.SENT, store.get(id)!!.status)
     }
 
     @Test
@@ -121,6 +123,15 @@ class MmsSenderTest {
         assertEquals(2, posts.size)
         val req = PduParser(posts[1].bytes, true).parse() as SendReq
         assertArrayEquals(jpeg, req.body.getPart(0).data)
+    }
+
+    @Test
+    fun aPictureSentAgainHasItsFullTimeToLeave() {
+        val id = (sender(now = 1_000L).send("0611223344", "Marie", photo) as MmsSendResult.Started).messageId
+        store.expireStaleSends(olderThanMs = 2_000L)
+        sender(now = 10_000L).retry(id)
+        store.expireStaleSends(olderThanMs = 9_000L)
+        assertEquals(MessageStatus.SENDING, store.get(id)!!.status)
     }
 
     @Test

@@ -22,6 +22,8 @@ object SmsComponents {
             add = store::add,
             nameFor = nameFor(app),
             notify = notifier::notifyIncoming,
+            rememberSim = store::rememberSim,
+            unknownSender = app.getString(R.string.mms_unknown_sender),
         )
     }
 
@@ -35,7 +37,14 @@ object SmsComponents {
             setStatus = store::setStatus,
             maySend = { SmsAccess.canSend(app) },
             transport = SmsManagerTransport(app),
+            simFor = { simInUse(store.simOf(it)) },
         )
+    }
+
+    fun retry(context: Context): SmsRetry {
+        val app = context.applicationContext
+        val sender = sender(app)
+        return SmsRetry(MessageStore.get(app), TelephonyGateway(app.contentResolver), sender::send)
     }
 
     fun progress(context: Context): SendProgress {

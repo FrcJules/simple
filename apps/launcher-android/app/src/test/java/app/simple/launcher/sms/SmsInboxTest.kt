@@ -82,4 +82,26 @@ class SmsInboxTest {
         SmsInbox(refusing, kept::add, { null }, {}).onReceived("0611223344", "Bonjour", 0L, -1)
         assertEquals(1, kept.size)
     }
+
+    @Test
+    fun aMessageIsKeptEvenWhenTheContactsDoNotAnswer() {
+        SmsInbox(gateway, stored::add, { throw IllegalStateException("contacts not ready") }, notified::add).onReceived("0611223344", "Bonjour", 0L, -1)
+        assertEquals(1, gateway.inserted.size)
+        assertEquals("0611223344", stored.single().from)
+        assertEquals(1, notified.size)
+    }
+
+    @Test
+    fun aMessageWithoutASenderIsShownAllTheSame() {
+        SmsInbox(gateway, stored::add, { null }, notified::add, unknownSender = "Numéro inconnu").onReceived(null, "Bonjour", 0L, 1)
+        assertEquals("Numéro inconnu", stored.single().from)
+        assertEquals(null, stored.single().address)
+    }
+
+    @Test
+    fun theSimCardThePersonWroteToIsRemembered() {
+        val sims = mutableMapOf<String, Int>()
+        SmsInbox(gateway, stored::add, { null }, notified::add, rememberSim = { a, sub -> sims[a] = sub }).onReceived("0611223344", "Bonjour", 0L, 2)
+        assertEquals(mapOf("0611223344" to 2), sims)
+    }
 }

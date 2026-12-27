@@ -1,5 +1,6 @@
 package app.simple.launcher.mms
 
+import app.simple.launcher.sms.simInUse
 import app.simple.launcher.sms.SmsRole
 import android.content.Context
 import app.simple.launcher.ContactsRepository
@@ -18,6 +19,7 @@ object MmsComponents {
             transport = SmsManagerMmsTransport(app),
             compress = { uri -> PhotoCompressor.compress(app, uri) },
             isDefaultApp = { SmsRole.isHeld(app) },
+            simFor = { simInUse(MessageStore.get(app).simOf(it)) },
         )
     }
 
@@ -33,6 +35,7 @@ object MmsComponents {
             nameFor = { number -> contacts.byNumber(number)?.name },
             notify = notifier::notifyIncoming,
             unknownSender = app.getString(R.string.mms_unknown_sender),
+            notShown = app.getString(R.string.mms_not_shown),
             imageOk = ::decodesSafely,
         )
     }

@@ -1,5 +1,6 @@
 package app.simple.launcher.notifications
 
+import app.simple.launcher.messages.TextSafety
 import android.app.Notification
 import androidx.core.app.NotificationCompat
 import app.simple.launcher.messages.MessageStore
@@ -20,7 +21,7 @@ object ShownChat {
         val said = n.`when`.takeIf { it > 0 } ?: postedAt
         if (group || lines.isEmpty()) return listOf(message(incoming, incoming.text, lines.lastOrNull()?.timestamp ?: said, nowMs))
         return lines.takeLast(MAX_LINES).mapNotNull { line ->
-            val text = line.text?.toString()?.trim().orEmpty()
+            val text = TextSafety.clean(line.text?.toString().orEmpty()).trim()
             // Without a person: written on this phone (our own answer, which WhatsApp adds to its notification).
             if (line.person == null || text.isEmpty() || SensitiveText.looksSensitive(text)) null
             else message(incoming, text.take(NotificationParser.MAX_TEXT), line.timestamp, nowMs)

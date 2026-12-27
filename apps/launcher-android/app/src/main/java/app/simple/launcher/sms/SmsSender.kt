@@ -1,5 +1,6 @@
 package app.simple.launcher.sms
 
+import android.telephony.SubscriptionManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -29,10 +30,14 @@ interface SmsTransport {
     fun send(address: String, parts: List<String>, sent: List<PendingIntent>, delivered: List<PendingIntent>, subId: Int)
 }
 
+/** [subId] when that SIM card is still in the phone and on, otherwise -1 (the phone's own choice). */
+internal fun simInUse(subId: Int): Int = if (subId >= 0 && SubscriptionManager.getSlotIndex(subId) >= 0) subId else -1
+
 /** The SmsManager of one SIM (or the default one when [subId] is -1), shared by SMS and MMS. */
 internal fun smsManagerFor(context: Context, subId: Int): SmsManager {
+    if (subId >= 0 && Build.VERSION.SDK_INT < 31) @Suppress("DEPRECATION") return SmsManager.getSmsManagerForSubscriptionId(subId)
     val default = if (Build.VERSION.SDK_INT >= 31) context.getSystemService(SmsManager::class.java) else @Suppress("DEPRECATION") SmsManager.getDefault()
-    return if (subId >= 0 && Build.VERSION.SDK_INT >= 31) default.createForSubscriptionId(subId) else default
+    return if (subId >= 0) default.createForSubscriptionId(subId) else default
 }
 
 class SmsManagerTransport(private val context: Context) : SmsTransport {
@@ -56,8 +61,10 @@ class SmsSender(
     private val maySend: () -> Boolean,
     private val transport: SmsTransport,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** The SIM card a person last wrote to (two cards in one phone), or -1 for the phone's own choice. */
+    private val simFor: (String) -> Int = { -1 },
 ) {
-    fun send(address: String, text: String, name: String, subId: Int = -1): SendResult {
+    fun send(address: String, text: String, name: String): SendResult {
         if (!maySend()) return SendResult.NotDefaultApp // "not allowed": neither the default SMS app nor holder of SEND_SMS
         if (!isDialable(address)) return SendResult.InvalidNumber
         val body = text.trim()
@@ -65,6 +72,7 @@ class SmsSender(
         if (body.length > MAX_CHARS) return SendResult.TooLong
 
         val now = clock()
+        val subId = simFor(address)
         val providerId = gateway.insertOutgoing(address, body, now, subId)
         val id = providerId?.let { "sms-$it" } ?: "out-${UUID.randomUUID()}" // same id as the history copy when the system has a row
         addMessage(StoredMessage(id, name, Channel.SMS, body, now, read = true, outgoing = true, address = address, status = MessageStatus.SENDING))
@@ -77,10 +85,8 @@ class SmsSender(
         }
         try {
             transport.send(address, parts, parts.indices.map { pending(ACTION_SENT, id, providerId, it, parts.size) }, parts.indices.map { pending(ACTION_DELIVERED, id, providerId, it, parts.size) }, subId)
-        } catch (e: SecurityException) {
-            fail(id, providerId)
-        } catch (e: IllegalArgumentException) {
-            fail(id, providerId)
+        } catch (e: RuntimeException) {
+            fail(id, providerId) // whatever the platform refuses with, the home screen must not crash
         }
         return SendResult.Started(id)
     }

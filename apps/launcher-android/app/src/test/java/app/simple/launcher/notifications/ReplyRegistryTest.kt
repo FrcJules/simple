@@ -58,7 +58,7 @@ class ReplyRegistryTest {
     fun repliesThroughTheNotificationWithTheTextInTheRightField() {
         val (action, inputs) = ReplyRegistry.findReplyAction(notification())!!
         ReplyRegistry.put("key1", "whatsapp:name:marie", "com.whatsapp", null, action, inputs)
-        assertTrue(ReplyRegistry.reply(context, "whatsapp:name:marie", "  Oui, à demain !  "))
+        assertTrue(ReplyRegistry.reply(context, "whatsapp:name:marie", "  Oui, à demain !  ", ReplyRegistry.currentKey("whatsapp:name:marie")))
 
         val sent = shadowOf(context as Application).broadcastIntents.last()
         assertEquals("app.simple.test.REPLY", sent.action)
@@ -91,10 +91,10 @@ class ReplyRegistryTest {
 
     @Test
     fun refusesWhenThereIsNothingToAnswerThroughOrNothingToSay() {
-        assertFalse(ReplyRegistry.reply(context, "whatsapp:name:nobody", "Bonjour"))
+        assertFalse(ReplyRegistry.reply(context, "whatsapp:name:nobody", "Bonjour", ReplyRegistry.currentKey("whatsapp:name:nobody")))
         val (action, inputs) = ReplyRegistry.findReplyAction(notification())!!
         ReplyRegistry.put("k", "whatsapp:name:marie", "com.whatsapp", null, action, inputs)
-        assertFalse(ReplyRegistry.reply(context, "whatsapp:name:marie", "   "))
+        assertFalse(ReplyRegistry.reply(context, "whatsapp:name:marie", "   ", ReplyRegistry.currentKey("whatsapp:name:marie")))
     }
 
     @Test
@@ -106,7 +106,7 @@ class ReplyRegistryTest {
         val (action, inputs) = ReplyRegistry.findReplyAction(n)!!
         ReplyRegistry.put("k", "whatsapp:name:marie", "com.whatsapp", null, action, inputs)
         pi.cancel()
-        assertFalse(ReplyRegistry.reply(context, "whatsapp:name:marie", "Bonjour"))
+        assertFalse(ReplyRegistry.reply(context, "whatsapp:name:marie", "Bonjour", ReplyRegistry.currentKey("whatsapp:name:marie")))
         assertFalse(ReplyRegistry.canReply("whatsapp:name:marie"))
     }
 
@@ -121,7 +121,7 @@ class ReplyRegistryTest {
         val (a3, i3) = ReplyRegistry.findReplyAction(notification())!!
         ReplyRegistry.put("k3", "whatsapp:name:marie", "com.whatsapp", "chat-1", a3, i3)
         assertFalse(ReplyRegistry.canReply("whatsapp:name:marie"))
-        assertFalse(ReplyRegistry.reply(context, "whatsapp:name:marie", "Bonjour"))
+        assertFalse(ReplyRegistry.reply(context, "whatsapp:name:marie", "Bonjour", ReplyRegistry.currentKey("whatsapp:name:marie")))
         ReplyRegistry.clear() // Simple stopped listening for a moment: the two people still share a name
         ReplyRegistry.put("k3", "whatsapp:name:marie", "com.whatsapp", "chat-1", a3, i3)
         assertFalse(ReplyRegistry.canReply("whatsapp:name:marie"))

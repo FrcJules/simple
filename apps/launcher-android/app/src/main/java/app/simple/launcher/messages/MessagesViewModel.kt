@@ -100,13 +100,17 @@ class MessagesViewModel(app: Application) : AndroidViewModel(app) {
         val key = m.address ?: "name:${m.from}"
         if (key in faces) return faces[key]
         val repo = ContactsRepository(getApplication<Application>().contentResolver)
+        var answered = true
         val found = try {
             val c = if (m.address != null) repo.byNumber(m.address) else repo.byName(m.from)
             c?.let { it.copy(photoUri = photos.uriFor(it.id) ?: it.photoUri) }
         } catch (e: SecurityException) {
             null // contacts permission not granted: show the initial instead
+        } catch (e: RuntimeException) {
+            answered = false // the contacts failed: the messages are shown all the same
+            null
         }
-        if (repo.unavailable) seenVersion = -1 else faces[key] = found // no answer is not "unknown": asked again next time
+        if (repo.unavailable || !answered) seenVersion = -1 else faces[key] = found // no answer is not "unknown": asked again next time
         return found
     }
 }
