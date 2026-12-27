@@ -120,8 +120,11 @@ fun HomeScreen(
 
 private val MIN_PICTURE = 28.dp
 
+/** "2 nouveaux" is written only when the picture above it keeps this size: the count is on it already. */
+private val PICTURE_WITH_COUNT = 48.dp
+
 /** The count sticks out above the picture, more so in a large font. */
-private val BADGE_ROOM = 12.sp
+private val BADGE_ROOM = 16.sp
 
 /** Below this height left to the home screen, everything is closer together. */
 private val TIGHT_HEIGHT = 700.dp
@@ -146,14 +149,15 @@ private fun RowScope.Tile(tile: TileConfig, badge: Int, app: AppInfo?, pictureSi
             // The words come first: the picture shrinks before the name is cut, and "2 nouveaux" (already on the picture) goes before that.
             val line = with(LocalDensity.current) { 32.sp.toDp() }
             val badgeRoom = with(LocalDensity.current) { BADGE_ROOM.toDp() }
-            val newLine = badge > 0 && maxHeight >= line * 3 + MIN_PICTURE + badgeRoom // "2 nouveaux" may take two lines
+            val newLine = badge > 0 && maxHeight >= line * 3 + PICTURE_WITH_COUNT + badgeRoom // "2 nouveaux" may take two lines
             val label = if (gone) stringResource(R.string.tile_app_gone) else (if (tile.action == TileAction.APP) app?.label?.ifEmpty { null } else tile.label) ?: stringResource(tile.action.defaultLabel)
             // In large letters "Mes photos" takes two lines: the picture leaves room for both.
             val labelLines = if (LocalDensity.current.fontScale >= 1.3f && label.contains(' ')) 2 else 1
             val room = maxHeight - line * (if (newLine) labelLines + 2 else labelLines) - (if (labelLines > 1) 12.dp else 0.dp) - (if (badge > 0) badgeRoom else 0.dp)
             val shown = room.coerceIn(MIN_PICTURE, pictureSize)
+            val pictured = badge > 0 || room >= MIN_PICTURE // no room for both: the name alone is better than half a name (the count needs its picture)
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = if (badge > 0) badgeRoom else 0.dp)) {
-                BadgedBox(badge = {
+                if (pictured) BadgedBox(badge = {
                     if (badge > 0) Badge(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Text("$badge", fontSize = SimpleType.Body, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp)) }
                 }) {
                     val picture = app?.icon
@@ -188,10 +192,10 @@ private fun StatusBar(status: HomeStatus, onSecretTap: () -> Unit, brief: Boolea
     val counter = remember { SecretTapCounter() }
     val alert = status.batteryLow && !status.charging
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        // Both halves may shrink and wrap (large system font, narrow screen): nothing is clipped or pushed off screen.
+        // The date may wrap (large system font, narrow screen); the battery keeps its few characters whole.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(
-                Modifier.weight(1f, fill = false).heightIn(min = 64.dp).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
+                Modifier.weight(1f).heightIn(min = 64.dp).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
                     if (counter.tap(System.currentTimeMillis())) onSecretTap()
                 },
             ) {
@@ -200,12 +204,11 @@ private fun StatusBar(status: HomeStatus, onSecretTap: () -> Unit, brief: Boolea
             }
             val pct = status.batteryPercent
             if (pct != null && !alert) {
-                Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(if (status.charging) Icons.Filled.BatteryChargingFull else Icons.Filled.BatteryFull, contentDescription = null, modifier = Modifier.size(40.dp))
                     val full = stringResource(if (status.charging) R.string.battery_charging else R.string.battery_level, pct)
-                    // In large letters the word does not fit beside the date and was cut in two: the picture of the battery says it.
-                    if (LocalDensity.current.fontScale >= 1.3f) Text(stringResource(R.string.battery_percent, pct), fontSize = 24.sp, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { contentDescription = full })
-                    else Text(full, fontSize = 24.sp, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
+                    // The word took the room of the date, and was cut in two in large letters: the picture of the battery says it.
+                    Text(stringResource(R.string.battery_percent, pct), fontSize = 24.sp, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { contentDescription = full })
                 }
             }
         }

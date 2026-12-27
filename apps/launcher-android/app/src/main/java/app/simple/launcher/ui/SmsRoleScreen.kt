@@ -27,13 +27,20 @@ import app.simple.launcher.R
 @Composable
 fun SmsRoleScreen(onContinue: () -> Unit, onLater: () -> Unit) {
     SimpleTheme {
+        // As on the other explanations: the words scroll, both answers stay in view.
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+            Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(Icons.Filled.Sms, contentDescription = null, modifier = Modifier.size(96.dp))
-            Text(stringResource(R.string.sms_role_text), fontSize = 28.sp, textAlign = TextAlign.Center)
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(Icons.Filled.Sms, contentDescription = null, modifier = Modifier.size(96.dp))
+                Text(stringResource(R.string.sms_role_text), fontSize = 28.sp, textAlign = TextAlign.Center)
+            }
             Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                 Text(stringResource(R.string.sms_role_continue), fontSize = 28.sp)
             }

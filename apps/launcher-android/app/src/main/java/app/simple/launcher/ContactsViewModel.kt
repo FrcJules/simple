@@ -66,6 +66,8 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
                     if (repo.unavailable) null else list.map { c -> c.copy(photoUri = photos.uriFor(c.id) ?: c.photoUri) } to ids
                 } catch (e: SecurityException) {
                     emptyList<Contact>() to emptySet() // permission refused: show the empty state, never a technical error
+                } catch (e: RuntimeException) {
+                    null // the contacts failed: the same as no answer
                 }
             }
             if (read == null) {
@@ -85,8 +87,8 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
                 try {
                     val photos = ContactPhotoStore(getApplication())
                     ContactsRepository(getApplication<Application>().contentResolver).all().map { c -> c.copy(photoUri = photos.uriFor(c.id) ?: c.photoUri) }
-                } catch (e: SecurityException) {
-                    emptyList()
+                } catch (e: RuntimeException) {
+                    emptyList() // permission refused, or the contacts do not answer
                 }
             }
             _all.value = list

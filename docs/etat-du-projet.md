@@ -1,10 +1,11 @@
 # État du projet (pour reprendre le travail)
 
-*Mis à jour le 24 décembre 2026. À tenir à jour à la fin de chaque session de travail (humaine ou Claude).*
+*Mis à jour le 27 décembre 2026. À tenir à jour à la fin de chaque session de travail (humaine ou Claude).*
 
 ## Où en est l'application
 - **v0.3.0** (23 décembre 2026) publiée sur la piste **test interne** de Google Play : c'est la version à installer pour l'essai réel. Simple est proposé comme **application SMS par défaut** ; l'application n'a **aucun accès à Internet** (vérifié en CI).
 - **Fusionné, pas encore publié (future v0.4.0)** : téléphone injoignable ([ADR 0010](adr/0010-telephone-joignable.md)), case « À l'aide » ([ADR 0011](adr/0011-case-a-l-aide.md)), rappels quotidiens ([ADR 0012](adr/0012-rappels.md)), installation guidée, code famille facultatif, derniers appels et très grandes lettres ([ADR 0013](adr/0013-installation-guidee-et-historique-d-appels.md)). Notes de version prêtes dans `distribution/whatsnew/`.
+- **Relecture complète du 2026-12-27** (sécurité, fiabilité, interface, très grandes lettres), aussi à fusionner dans la v0.4.0 : « Réessayer » sans doublon, « Non envoyé » visible dans la liste, SMS jamais perdu, historique endommagé recopié, mobile préféré au fixe pour écrire, 15/17/18, flèches sur les listes longues.
 - L'écran maison Raspberry Pi est **abandonné** (2026-11-28) : code retiré du dépôt, documents et ADR marqués caducs.
 - **Essais sur un vrai téléphone** (Galaxy S21, 2026-12-23 et 24) : accueil, son coupé, rappels, « À l'aide », installation guidée, derniers appels, très grandes lettres ; résultats et corrections dans [real-phone-test.md](real-phone-test.md).
 - **Jamais essayé sur un vrai téléphone** : SMS envoyé et reçu par le réseau, **MMS avec un vrai opérateur**, dictée, réponse WhatsApp ([real-phone-test.md](real-phone-test.md)). C'est la priorité avant toute promotion au-delà du test interne.
@@ -22,6 +23,7 @@
 - Revue UI (fait le 2026-12-10) : bouton secondaire commun `SecondaryButton` (bordure épaisse couleur du texte du thème), échelle `SimpleType`, bouton Retour / Annuler toujours en bas, pastille aux couleurs du thème. Reste : passer les tailles écrites en dur restantes sur `SimpleType` au fil des modifications.
 - v0.3 (2026-12-23, [conception](superpowers/specs/2026-12-23-v0.3-design.md)) : accueil plus rapide (rien sur le disque depuis le fil principal), appels manqués sur l'accueil ([ADR 0009](adr/0009-appels-manques.md)), écran « Répondre à … » refait, boutons « Plus anciens / Plus récents », code famille de 6 chiffres. Reste : essai réel des notifications d'appel manqué selon les fabricants et WhatsApp, mesure du démarrage sur un vrai téléphone. Plus tard : proposer à une famille dont le code a 4 ou 5 chiffres d'en choisir un plus long.
 - v0.4 (2026-12-23) : à observer sur d'autres marques que Samsung : retard des rappels, réparation du son depuis le silencieux, mots exacts des réglages d'Android. Idées gardées pour plus tard : « Écouter » sur le bandeau d'un rappel, une image par rappel, les jours de la semaine.
+- Relecture du 2026-12-27, gardé pour plus tard : regrouper les conversations par numéro international et non par les 9 derniers chiffres (migration) ; retrouver un proche par sa clé Android stable plutôt que son numéro interne ; masquer les fenêtres superposées dans les réglages (`HIDE_OVERLAY_WINDOWS`) ; touches de recherche de 48 dp ; expression « revenez à l'accueil » quand le téléphone est en navigation par gestes.
 - CI : elle ne vérifie que l'absence d'`INTERNET` ; comparer toute la liste des permissions de l'APK à une liste versionnée.
 - `MmsFileProvider` non exporté depuis v0.2.0 : à confirmer pendant l'essai MMS réel.
 

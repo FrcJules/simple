@@ -270,4 +270,32 @@ class MmsInboxTest {
         assertEquals("0.jpg", f.name)
         assertTrue(f.parentFile!!.listFiles()!!.none { it.name.endsWith(".tmp") })
     }
+
+    @Test
+    fun whatCannotBeShownIsSaidInsteadOfAnEmptyBubble() {
+        val box = MmsInbox(context, store, files, transport, { null }, notified::add, unknownSender = "?", clock = { now }, notShown = "Pas montrable")
+        box.onNotification(notification(), subId = 2)
+        val id = message().id
+        box.onDownloaded(id, platformDownloads(MmsTestPdus.retrieveConf(parts = listOf(MmsTestPdus.typedPart("video/mp4", byteArrayOf(1, 2, 3))))), ok = true)
+        assertEquals("Pas montrable", message().text)
+        assertEquals(2, store.simOf("+33611223344"))
+    }
+
+    @Test
+    fun theContactsNotAnsweringDoesNotLoseAPicture() {
+        val box = MmsInbox(context, store, files, transport, { throw IllegalStateException("contacts not ready") }, notified::add, unknownSender = "?", clock = { now })
+        box.onNotification(notification(), subId = 2)
+        box.onDownloaded(message().id, platformDownloads(retrieveWithPhoto), ok = true)
+        assertEquals("Regarde !", message().text)
+    }
+
+    @Test
+    fun aSecondTouchOnReceiveAgainDownloadsOnce() {
+        val box = inbox()
+        box.onNotification(notification(), subId = 2)
+        box.onDownloaded(message().id, "x", ok = false)
+        box.retry(message().id)
+        box.retry(message().id)
+        assertEquals(2, transport.downloads.size) // the first, and one more
+    }
 }

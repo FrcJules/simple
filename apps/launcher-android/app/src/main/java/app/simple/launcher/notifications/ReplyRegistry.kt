@@ -98,10 +98,10 @@ object ReplyRegistry {
      * Sends [text] through the conversation's reply action. False if there is none (any more), WhatsApp refused it, or the action
      * is no longer the one the person confirmed ([expectedKey]): a message that arrived meanwhile must not redirect the answer.
      */
-    fun reply(context: Context, threadKey: String, text: String, expectedKey: String? = null): Boolean {
+    fun reply(context: Context, threadKey: String, text: String, expectedKey: String?): Boolean {
         val entry = synchronized(this) { entries[threadKey] } ?: return false
         if (text.isBlank()) return false
-        if (expectedKey != null && entry.notificationKey != expectedKey) return false
+        if (entry.notificationKey != expectedKey) return false // also when there was no notification at the time of the confirmation
         val results = Bundle().also { b -> entry.inputs.forEach { b.putCharSequence(it.resultKey, text.trim()) } }
         val intent = Intent()
         RemoteInput.addResultsToIntent(entry.inputs, intent, results)

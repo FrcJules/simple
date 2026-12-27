@@ -20,6 +20,9 @@ interface SmsProviderGateway {
 
     fun setType(providerId: Long, type: Int)
 
+    /** Removes the record of a message that failed, replaced by the one just sent again. */
+    fun delete(providerId: Long)
+
     /** Everything in the system SMS database, oldest first. */
     fun readAll(): List<ProviderSms>
 
@@ -59,6 +62,16 @@ class TelephonyGateway(private val resolver: ContentResolver) : SmsProviderGatew
             )
         } catch (e: SecurityException) {
             // Not the default SMS app any more: the system record is no longer ours to update.
+        }
+    }
+
+    override fun delete(providerId: Long) {
+        try {
+            // Only one that did not leave: were the number of the row used again by the phone, a received SMS must never go.
+            val notSent = listOf(Telephony.Sms.MESSAGE_TYPE_OUTBOX, Telephony.Sms.MESSAGE_TYPE_FAILED, Telephony.Sms.MESSAGE_TYPE_QUEUED).joinToString(",")
+            resolver.delete(Telephony.Sms.CONTENT_URI, "${Telephony.Sms._ID} = ? AND ${Telephony.Sms.TYPE} IN ($notSent)", arrayOf(providerId.toString()))
+        } catch (e: SecurityException) {
+            // Not the default SMS app any more: the system record is no longer ours.
         }
     }
 

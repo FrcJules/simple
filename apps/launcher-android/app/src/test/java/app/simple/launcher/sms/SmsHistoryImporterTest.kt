@@ -127,5 +127,12 @@ class SmsHistoryImporterTest {
         SmsHistoryImporter(FakeGateway(rows), { out += it }, { null }, sentSince = { listOf(mine("out-a", 5_000L), mine("out-b", 6_000L)) }).syncSince(0, keepReadFlag = true)
         assertEquals(listOf("sms-3"), out.map { it.id }) // two of the three rows are our own two sends
     }
-}
 
+    @Test
+    fun whatTheFamilyErasedDoesNotComeBack() {
+        val out = mutableListOf<StoredMessage>()
+        val rows = listOf(1L to 1_000L, 2L to 9_000L).map { (id, at) -> ProviderSms(id, "0611223344", "Bonjour", at, android.provider.Telephony.Sms.MESSAGE_TYPE_INBOX, true) }
+        SmsHistoryImporter(FakeGateway(rows), { out += it }, { null }, erasedAt = { 5_000L }).importAll()
+        assertEquals(listOf("sms-2"), out.map { it.id })
+    }
+}

@@ -22,7 +22,7 @@ class SmsDeliverReceiver : BroadcastReceiver() {
         if (intent.action != Telephony.Sms.Intents.SMS_DELIVER_ACTION) return
         val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent)?.filterNotNull().orEmpty()
         val first = parts.firstOrNull() ?: return
-        val address = first.originatingAddress ?: return
+        val address = first.originatingAddress?.takeIf { it.isNotBlank() }
         val body = parts.joinToString("") { it.messageBody.orEmpty() }
         if (body.isEmpty()) return
         val subId = intent.getIntExtra("subscription", -1)
@@ -74,10 +74,14 @@ class SmsStatusReceiver : BroadcastReceiver() {
         val part = intent.getIntExtra(EXTRA_PART, 0)
         val parts = intent.getIntExtra(EXTRA_PARTS, 1)
         val ok = resultCode == Activity.RESULT_OK
-        val progress = SmsComponents.progress(context)
-        when (intent.action) {
-            SmsSender.ACTION_SENT -> progress.onSent(id, providerId, part, parts, ok)
-            SmsSender.ACTION_DELIVERED -> progress.onDelivered(id, part, parts, ok)
+        try {
+            val progress = SmsComponents.progress(context)
+            when (intent.action) {
+                SmsSender.ACTION_SENT -> progress.onSent(id, providerId, part, parts, ok)
+                SmsSender.ACTION_DELIVERED -> progress.onDelivered(id, part, parts, ok)
+            }
+        } catch (e: RuntimeException) {
+            // The storage refused: without an answer the message is told "not sent" after a while, and the home screen goes on.
         }
     }
 

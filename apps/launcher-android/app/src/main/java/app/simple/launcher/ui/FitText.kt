@@ -32,6 +32,9 @@ fun FitText(
     fontWeight: FontWeight? = null,
     textAlign: TextAlign = TextAlign.Center,
     minFontSize: TextUnit = 24.sp,
+    maxLines: Int = MAX_LINES,
+    /** What a screen reader says, when it needs more words than the eye ("Appeler Marie" beside a telephone). */
+    spoken: String = text,
     onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     BoxWithConstraints(modifier) {
@@ -50,8 +53,8 @@ fun FitText(
         // A zero-width space after each hyphen lets the line break there; screen readers and tests still get the plain text.
         Text(
             text.replace("-", "-\u200B"),
-            fontSize = size, fontWeight = fontWeight, textAlign = textAlign, maxLines = MAX_LINES, overflow = TextOverflow.Ellipsis, onTextLayout = onTextLayout,
-            modifier = Modifier.clearAndSetSemantics { this.text = AnnotatedString(text) },
+            fontSize = size, fontWeight = fontWeight, textAlign = textAlign, maxLines = maxLines, overflow = TextOverflow.Ellipsis, onTextLayout = onTextLayout,
+            modifier = Modifier.clearAndSetSemantics { this.text = AnnotatedString(spoken) },
         )
     }
 }

@@ -23,7 +23,7 @@ object LauncherActions {
 
     /** [direct] = true places the call immediately (needs CALL_PHONE); otherwise opens the dialer. */
     fun call(c: Context, number: String, direct: Boolean) {
-        if (!isDialable(number)) {
+        if (!isCallable(number)) {
             Toast.makeText(c, R.string.number_invalid, Toast.LENGTH_LONG).show()
             return
         }
@@ -58,7 +58,7 @@ object LauncherActions {
         return false
     }
 
-    private fun country(c: Context): String {
+    internal fun country(c: Context): String {
         val phone = c.getSystemService(TelephonyManager::class.java)
         return listOf(phone?.simCountryIso, phone?.networkCountryIso, Locale.getDefault().country).firstOrNull { !it.isNullOrBlank() }.orEmpty().uppercase(Locale.ROOT)
     }

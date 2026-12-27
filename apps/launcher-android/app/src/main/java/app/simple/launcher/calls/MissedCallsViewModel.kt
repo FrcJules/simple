@@ -1,5 +1,6 @@
 package app.simple.launcher.calls
 
+import app.simple.launcher.isCallable
 import android.app.Application
 import android.telephony.TelephonyManager
 import androidx.lifecycle.AndroidViewModel
@@ -114,9 +115,9 @@ class MissedCallsViewModel(private val app: Application) : AndroidViewModel(app)
     private fun contactOf(from: String): Contact? = try {
         val repo = ContactsRepository(app.contentResolver)
         val found = if (isDialable(from)) repo.ownerOf(from, country()) else repo.byName(from)
-        found?.takeIf { isDialable(it.number) }?.let { it.copy(photoUri = ContactPhotoStore(app).uriFor(it.id) ?: it.photoUri) }
-    } catch (e: SecurityException) {
-        null // no contacts permission: the name alone
+        found?.takeIf { isCallable(it.number) }?.let { it.copy(photoUri = ContactPhotoStore(app).uriFor(it.id) ?: it.photoUri) }
+    } catch (e: RuntimeException) {
+        null // no contacts permission, or the contacts do not answer: the name alone
     }
 
     /** To compare "06…" with "+33 6…". */

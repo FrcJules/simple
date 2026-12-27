@@ -75,9 +75,9 @@ internal fun UnreachableBanner(problem: Unreachable, compact: Boolean, onRepair:
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(if (muted) R.string.muted_title else R.string.airplane_title), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    fontSize = if (compact) SimpleType.Body else SimpleType.Button, fontWeight = FontWeight.Bold,
+                    fontSize = if (compact) SimpleType.Body else SimpleType.Button, fontWeight = if (compact) null else FontWeight.Bold,
                 )
-                // Little room: what the touch does matters more than the reason.
+                // Little room: what the touch does matters more than the reason, and only that is in bold.
                 Text(if (compact) action else stringResource(if (muted) R.string.muted_why else R.string.airplane_why), fontSize = SimpleType.Body, fontWeight = if (compact) FontWeight.Bold else null)
             }
             if (compact) RoundSign(if (here) Icons.Filled.NotificationsActive else Icons.AutoMirrored.Filled.KeyboardArrowRight)

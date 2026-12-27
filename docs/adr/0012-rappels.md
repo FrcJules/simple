@@ -19,6 +19,7 @@ Les rappels de médicaments sont courants dans les applications pour personnes �
 ## Conséquences
 - Play Console : répondre à la **déclaration « Applications de santé »** avant de promouvoir cette version, et ne pas présenter Simple comme une application de suivi de traitement.
 - Un constructeur qui bloque les applications en arrière-plan peut retarder la sonnerie : à essayer sur de vrais téléphones. Le bandeau de l'accueil ne dépend pas de l'alarme.
+- Après un redémarrage (panne de batterie, mise à jour de nuit), rien ne sonne **tant que le téléphone n'a pas été déverrouillé une fois** si un code le protège : Android ne donne pas les données des applications avant.
 
 ## Alternatives écartées
 Prévenir la famille d'un oubli (envoi de SMS automatique, donnée de santé) ; doses, stocks, ordonnances (application médicale) ; jours de la semaine (à ajouter si une famille le demande).

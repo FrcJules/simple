@@ -1,5 +1,9 @@
 package app.simple.launcher
 
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.first
+import app.simple.launcher.messages.ReadAloud
 import java.lang.ref.WeakReference
 import app.simple.launcher.notifications.SimpleNotificationListener
 import app.simple.launcher.ui.CallHistoryScreen
@@ -450,7 +454,7 @@ class MainActivity : ComponentActivity() {
                                 speaking = speaking.collectAsStateWithLifecycle().value,
                                 onReply = { dictate() },
                                 onBack = { closeConversation() },
-                                onRetry = { failed -> if (failed.mms) retryMms(failed) else sendReply(open, failed.text) },
+                                onRetry = { failed -> if (failed.mms) retryMms(failed) else retrySms(failed) },
                                 onImage = { viewingImage = it },
                                 onSendPhoto = if (open.message.channel == Channel.SMS && open.canReply && SmsRole.isHeld(this)) ({ notice = null; screen = Screen.PHOTO_CHOICE }) else null,
                                 onOpenWhatsApp = if (open.message.channel == Channel.WHATSAPP && !open.canReply) ({ openWhatsApp(open) }) else null,
@@ -535,7 +539,7 @@ class MainActivity : ComponentActivity() {
         val key = state.getString(STATE_THREAD)
         val number = state.getString(STATE_COMPOSE_NUMBER)
         if (number != null && NUMBER_FORMAT.matches(number)) {
-            val contact = try { ContactsRepository(contentResolver).byNumber(number) } catch (e: SecurityException) { null }
+            val contact = try { ContactsRepository(contentResolver).ownerOf(number, LauncherActions.country(this)) } catch (e: RuntimeException) { null }
             val first = StoredMessage("new", contact?.name ?: number, Channel.SMS, "", System.currentTimeMillis(), address = number)
             composeItem = MessageItem(first, contact)
         }
@@ -563,7 +567,11 @@ class MainActivity : ComponentActivity() {
         needsSetup = profile.setupHintVisible(System.currentTimeMillis(), allDone = SetupStep.states(this).values.all { it })
         SimpleNotificationListener.wake(this)
         // Made the SMS app from "Réglages famille" or from Android's own settings: the old messages are copied all the same.
-        if (SmsRole.isHeld(this)) becameSmsApp()
+        // The history is opened first: should its file be damaged, the copy must start again now, not at the next visit.
+        if (SmsRole.isHeld(this)) lifecycleScope.launch {
+            withContext(Dispatchers.IO) { runCatching { MessageStore.get(this@MainActivity) } }
+            becameSmsApp()
+        }
         loadUiConfig()
         refreshTileApps()
         missedCallsVm.refresh()
@@ -577,11 +585,15 @@ class MainActivity : ComponentActivity() {
         val inUse = setOfNotNull(cameraTarget?.lastPathSegment, photoToSend?.lastPathSegment)
         // A picture message whose download never finished becomes "not received", with a retry, instead of waiting forever.
         lifecycleScope.launch(Dispatchers.IO) {
-            // Here and not only at the start: the home screen may live for weeks, and a camera original must not.
-            MmsFiles(this@MainActivity).cleanOldTransfers(System.currentTimeMillis() - STALE_TRANSFER_MS, keep = inUse)
-            MessageStore.get(this@MainActivity).apply {
-                expireStaleDownloads(System.currentTimeMillis() - STALE_DOWNLOAD_MS)
-                expireStaleSends(System.currentTimeMillis() - STALE_DOWNLOAD_MS)
+            val now = System.currentTimeMillis()
+            // Tidying up: a phone with no room left refuses it, and the home screen must open all the same.
+            runCatching {
+                // Here and not only at the start: the home screen may live for weeks, and a camera original must not.
+                MmsFiles(this@MainActivity).cleanOldTransfers(now - STALE_TRANSFER_MS, keep = inUse)
+                MessageStore.get(this@MainActivity).apply {
+                    expireStaleDownloads(now - STALE_DOWNLOAD_MS)
+                    expireStaleSends(now - STALE_DOWNLOAD_MS, smsOlderThanMs = now - STALE_SMS_MS)
+                }
             }
         }
     }
@@ -633,12 +645,12 @@ class MainActivity : ComponentActivity() {
             val number = Uri.decode(uri.schemeSpecificPart).substringBefore('?').trim()
             if (number.isBlank() || !NUMBER_FORMAT.matches(number) || !isDialable(number)) return false
             val known = try {
-                ContactsRepository(contentResolver).byNumber(number)
-            } catch (e: SecurityException) {
+                ContactsRepository(contentResolver).ownerOf(number, LauncherActions.country(this)) // exactly theirs, not one that ends the same way
+            } catch (e: RuntimeException) {
                 null
             }
             val body = if (known == null) "" else (intent.getStringExtra("sms_body") ?: intent.getStringExtra(Intent.EXTRA_TEXT))?.trim().orEmpty().take(SmsSender.MAX_CHARS)
-            startConversationWithNumber(number, body, known)
+            startConversationWithNumber(number, body, known) // a stranger whose number looks like a relative's never gets their face
             return true
         }
         return false
@@ -830,14 +842,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun startNewConversation(contact: Contact) = startConversationWithNumber(contact.number, "", contact)
+    private fun startNewConversation(contact: Contact) = startConversationWithNumber(contact.textNumber, "", contact)
 
-    private fun startConversationWithNumber(number: String, body: String, known: Contact? = null) {
-        val contact = known ?: try {
-            ContactsRepository(contentResolver).byNumber(number)
-        } catch (e: SecurityException) {
-            null
-        }
+    private fun startConversationWithNumber(number: String, body: String, contact: Contact?) {
         val name = contact?.name ?: number
         val first = StoredMessage("new", name, Channel.SMS, "", System.currentTimeMillis(), address = number)
         val item = MessageItem(first, contact)
@@ -882,7 +889,7 @@ class MainActivity : ComponentActivity() {
 
     /** On the conversation with this very person when their number is known: nobody has to look for it in WhatsApp's list. */
     private fun openWhatsApp(item: MessageItem) {
-        if (!LauncherActions.whatsApp(this, item.contact?.number)) notice = R.string.whatsapp_missing
+        if (!LauncherActions.whatsApp(this, item.contact?.textNumber)) notice = R.string.whatsapp_missing
     }
 
     private fun sendReply(item: MessageItem, text: String) {
@@ -904,9 +911,14 @@ class MainActivity : ComponentActivity() {
         notice = null
         screen = Screen.MESSAGE
         lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) { SmsComponents.sender(this@MainActivity).send(number, text, item.message.from) }
-            if (result is SendResult.Started) feedback.sent()
-            if (result !is SendResult.Started) {
+            val result = try {
+                withContext(Dispatchers.IO) { SmsComponents.sender(this@MainActivity).send(number, text, item.message.from) }
+            } catch (e: RuntimeException) {
+                null // the storage refused (no room left): nothing was sent
+            }
+            if (result is SendResult.Started) {
+                tellOutcome(result.messageId)
+            } else {
                 // Nothing was stored: go back to the confirmation with the text, instead of losing what was dictated.
                 replyText = text
                 failure(R.string.send_failed)
@@ -915,10 +927,42 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Reads the newest message received in the open conversation. Only ever from a button press: nothing is read aloud on its own. */
+    /** "Réessayer" under a text that did not leave: to the number it was meant for, in place of the one that failed. */
+    private fun retrySms(message: StoredMessage) {
+        val number = message.address
+        if (number == null || !SmsAccess.canSend(this)) {
+            if (number != null) LauncherActions.smsDraft(this, number, message.text)
+            return
+        }
+        notice = null
+        lifecycleScope.launch {
+            // The storage may refuse (no room left): the message then stays "not sent".
+            val result = withContext(Dispatchers.IO) { runCatching { SmsComponents.retry(this@MainActivity).retry(message.id) } }
+            val started = result.getOrNull() as? SendResult.Started
+            if (started != null) tellOutcome(started.messageId) else if (result.isFailure || result.getOrNull() != null) failure(R.string.send_failed)
+        }
+    }
+
+    /** The tone and the vibration say what really happened: "sent" only once the phone network took the message, not when it is handed over. */
+    private fun tellOutcome(messageId: String) {
+        lifecycleScope.launch {
+            val status = withTimeoutOrNull(OUTCOME_WAIT_MS) {
+                withContext(Dispatchers.IO) { MessageStore.get(this@MainActivity) }.messages
+                    .mapNotNull { list -> list.firstOrNull { it.id == messageId }?.status }
+                    .first { it != MessageStatus.SENDING }
+            }
+            if (status == MessageStatus.FAILED || status == null) if (notice == R.string.photo_on_the_way) notice = null // the message itself says how it goes
+            if (status == MessageStatus.FAILED) feedback.failed() else if (status != null) feedback.sent()
+        }
+    }
+
+    /** Reads what was received and not opened yet in the open conversation. Only ever from a button press: nothing is read aloud on its own. */
     private fun listen(thread: List<StoredMessage>) {
-        val last = thread.lastOrNull { !it.outgoing && !it.sensitive && it.text.isNotBlank() } ?: return
-        speakText("${last.from}. ${last.text}")
+        val words = ReadAloud.Words(
+            photo = getString(R.string.message_photo), sensitive = getString(R.string.message_sensitive),
+            receiving = getString(R.string.mms_receiving), notReceived = getString(R.string.mms_failed),
+        )
+        ReadAloud.text(thread, words)?.let(::speakText)
     }
 
     private fun speakText(text: String) {
@@ -944,8 +988,12 @@ class MainActivity : ComponentActivity() {
 
     /** A picture we could not receive is downloaded again; one we could not send is sent again from the copy we kept. */
     private fun retryMms(message: StoredMessage) {
-        lifecycleScope.launch(Dispatchers.IO) {
-            if (message.outgoing) MmsComponents.sender(this@MainActivity).retry(message.id) else MmsComponents.inbox(this@MainActivity).retry(message.id)
+        notice = null
+        lifecycleScope.launch {
+            val asked = withContext(Dispatchers.IO) {
+                runCatching { if (message.outgoing) MmsComponents.sender(this@MainActivity).retry(message.id) else MmsComponents.inbox(this@MainActivity).retry(message.id) }
+            }
+            if (asked.isFailure) feedback.failed() else if (message.outgoing) tellOutcome(message.id)
         }
     }
 
@@ -1009,7 +1057,7 @@ class MainActivity : ComponentActivity() {
                 discardTransferPhoto(photo)
                 photoToSend = null
                 notice = R.string.photo_on_the_way
-                feedback.sent()
+                tellOutcome(result.messageId)
                 screen = Screen.MESSAGE // the picture appears in the conversation, "Envoi en cours…"
             } else {
                 failure(R.string.photo_send_failed) // stay on the confirmation: send again, or choose another picture
@@ -1043,6 +1091,10 @@ class MainActivity : ComponentActivity() {
         const val STALE_TRANSFER_MS = 20 * 60 * 1000L
         const val PEOPLE_CHANGES_PAUSE_MS = 500L
         const val STALE_DOWNLOAD_MS = 10 * 60 * 1000L
+
+        /** A text may wait for the network much longer than a picture. */
+        const val STALE_SMS_MS = 60 * 60 * 1000L
+        const val OUTCOME_WAIT_MS = 2 * 60 * 1000L
         val SMS_SCHEMES = setOf("sms", "smsto") // mms:/mmsto: once MMS are handled
     }
 }

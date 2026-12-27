@@ -111,4 +111,10 @@ class SmsSenderTest {
         val b = s.send("0611223344", "deux", "M") as SendResult.Started
         assertNotEquals(a.messageId, b.messageId)
     }
+
+    @Test
+    fun anyRefusalByThePlatformIsAFailureNotACrash() {
+        val r = sender(FakeTransport(failWith = IllegalStateException("telephony died"))).send("0611223344", "Salut", "Marie") as SendResult.Started
+        assertEquals(MessageStatus.FAILED, statuses[r.messageId])
+    }
 }

@@ -21,22 +21,7 @@ class ContactsRepository(private val resolver: ContentResolver) {
      */
     fun byName(name: String): Contact? {
         if (name.isBlank()) return null
-        val found = LinkedHashMap<Long, Contact>()
-        resolver.query(
-            Phone.CONTENT_URI,
-            arrayOf(Phone.CONTACT_ID, Phone.DISPLAY_NAME, Phone.NUMBER, Phone.PHOTO_URI),
-            "${Phone.DISPLAY_NAME} = ? COLLATE NOCASE",
-            arrayOf(name.trim()),
-            null,
-        ).answered()?.use { c ->
-            while (c.moveToNext()) {
-                val id = c.getLong(0)
-                if (id !in found) {
-                    found[id] = Contact(id, c.getString(1).orEmpty(), c.getString(2).orEmpty(), c.getString(3)?.takeIf { it.startsWith("content://") })
-                }
-            }
-        }
-        return found.values.singleOrNull()
+        return people(resolver.query(Phone.CONTENT_URI, COLUMNS, "${Phone.DISPLAY_NAME} = ? COLLATE NOCASE", arrayOf(name.trim()), null)).singleOrNull()
     }
 
     /** The contact owning [number] (the system matches the different ways of writing it), or null. */
@@ -47,8 +32,8 @@ class ContactsRepository(private val resolver: ContentResolver) {
             resolver.query(uri, arrayOf(PhoneLookup.CONTACT_ID, PhoneLookup.DISPLAY_NAME, PhoneLookup.PHOTO_URI), null, null, null).answered()?.use { c ->
                 if (c.moveToFirst()) Contact(c.getLong(0), c.getString(1).orEmpty(), number, c.getString(2)?.takeIf { it.startsWith("content://") }) else null
             }
-        } catch (e: SecurityException) {
-            null // contacts permission not granted: the number will be shown instead of a name
+        } catch (e: RuntimeException) {
+            null // no contacts permission, or the contacts do not answer: the number will be shown instead of a name
         }
     }
 
@@ -90,7 +75,7 @@ class ContactsRepository(private val resolver: ContentResolver) {
 
     fun starred(): List<Contact> = query("${Contacts.STARRED} = 1")
 
-    /** Every contact with a phone number, once each (first number), sorted by name: the pool the family picks from. */
+    /** Every contact with a phone number, once each, sorted by name: the pool the family picks from. */
     fun all(): List<Contact> = query(null).sortedBy { it.isService } // stable: the phone's order otherwise
 
     /** The contacts with these ids, sorted by name. */
@@ -99,17 +84,36 @@ class ContactsRepository(private val resolver: ContentResolver) {
         return query("${Phone.CONTACT_ID} IN (${ids.joinToString(",")})") // ids are numbers from our own store, never free text
     }
 
-    private fun query(selection: String?): List<Contact> {
-        val projection = arrayOf(Phone.CONTACT_ID, Phone.DISPLAY_NAME, Phone.NUMBER, Phone.PHOTO_URI)
-        val seen = LinkedHashMap<Long, Contact>()
-        resolver.query(Phone.CONTENT_URI, projection, selection, null, "${Phone.DISPLAY_NAME} COLLATE LOCALIZED ASC").answered()?.use { c ->
+    private fun query(selection: String?): List<Contact> =
+        people(resolver.query(Phone.CONTENT_URI, COLUMNS, selection, null, "${Phone.DISPLAY_NAME} COLLATE LOCALIZED ASC"))
+
+    private class Numbers(val name: String, val photoUri: String?) {
+        class One(val number: String, val chosen: Boolean, val mobile: Boolean)
+
+        val all = ArrayList<One>()
+    }
+
+    /** One line per number in, one person out, in the same order. */
+    private fun people(cursor: Cursor?): List<Contact> {
+        val found = LinkedHashMap<Long, Numbers>()
+        cursor.answered()?.use { c ->
             while (c.moveToNext()) {
-                val id = c.getLong(0)
-                if (id !in seen) {
-                    seen[id] = Contact(id, c.getString(1).orEmpty(), c.getString(2).orEmpty(), c.getString(3)?.takeIf { it.startsWith("content://") })
-                }
+                val person = found.getOrPut(c.getLong(0)) { Numbers(c.getString(1).orEmpty(), c.getString(3)?.takeIf { it.startsWith("content://") }) }
+                val number = c.getString(2).orEmpty()
+                if (number.isNotBlank()) person.all += Numbers.One(number, chosen = c.getInt(5) != 0, mobile = c.getInt(4) in MOBILE)
             }
         }
-        return seen.values.toList()
+        return found.map { (id, p) ->
+            // To call: the number the family made the default one, else the mobile (it is with the person), else the first.
+            val call = p.all.firstOrNull { it.chosen } ?: p.all.firstOrNull { it.mobile } ?: p.all.firstOrNull()
+            // To write: a landline receives no SMS, whatever the default number for calls.
+            val write = if (call?.mobile == true) call else p.all.firstOrNull { it.mobile } ?: call
+            Contact(id, p.name, call?.number.orEmpty(), p.photoUri, mobile = write?.number?.takeIf { it != call?.number })
+        }
+    }
+
+    private companion object {
+        val COLUMNS = arrayOf(Phone.CONTACT_ID, Phone.DISPLAY_NAME, Phone.NUMBER, Phone.PHOTO_URI, Phone.TYPE, Phone.IS_SUPER_PRIMARY)
+        val MOBILE = setOf(Phone.TYPE_MOBILE, Phone.TYPE_WORK_MOBILE)
     }
 }

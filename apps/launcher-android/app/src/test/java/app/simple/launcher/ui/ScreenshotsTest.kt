@@ -210,6 +210,13 @@ class ScreenshotsTest {
 
     @Test fun messagesList() = shoot("20_messages_list") { MessagesScreen(items, now, onOpen = {}, onWrite = {}, onBack = {}) }
 
+    /** More than fits: the arrows under the list; and a message that did not leave says so here already. */
+    @Test fun messagesListLong() = shoot("20_messages_list_long") {
+        val failed = MessageItem(StoredMessage("0", "Jules", Channel.SMS, "À demain", now - 60_000, true, outgoing = true, address = "0600000002", status = MessageStatus.FAILED), jules)
+        val others = List(6) { MessageItem(StoredMessage("o$it", "Personne $it", Channel.SMS, "Bonjour", now - (it + 5) * 3_600_000L, true, address = "060000010$it"), null) }
+        MessagesScreen(listOf(failed) + items + others, now, onOpen = {}, onWrite = {}, onBack = {})
+    }
+
     @Test fun messagesEmpty() = shoot("21_messages_empty") { MessagesScreen(emptyList(), now, onOpen = {}, onWrite = {}, onBack = {}) }
 
     @Test fun conversation() {

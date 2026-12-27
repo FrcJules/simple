@@ -283,6 +283,9 @@ class SetupActivity : ComponentActivity() {
         window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
         super.onCreate(savedInstanceState)
         applyWindowTheme(ThemeConfig.Default)
+        // Another app drawn over these settings must not get "Effacer" or the code touched. Not on the home screen: a blue-light filter
+        // covers it all, and nothing could be touched any more.
+        window.decorView.filterTouchesWhenObscured = true
         codeSet = lock.isSet()
         // The family may open only the settings after an update (Simple not yet the home app): the old pairing is erased here too.
         if (savedInstanceState == null) Thread { LegacyHubCleanup(applicationContext).runOnce() }.start()
@@ -654,7 +657,7 @@ class SetupActivity : ComponentActivity() {
 
     companion object {
         /** Long enough to change a setting of Android or pick a photo. */
-        private const val AWAY_MS = 5 * 60_000L
+        private const val AWAY_MS = 2 * 60_000L
     }
 
 }

@@ -52,6 +52,6 @@ class FavoritesStore(context: Context) {
 
         /** Who "À l'aide" shows: the family's choice, otherwise the first people of "Appeler", so that the tile is never a dead end. */
         fun toCall(people: List<Contact>, helpers: Set<Long>): List<Contact> =
-            people.filter { isDialable(it.number) }.let { all -> all.filter { it.id in helpers }.ifEmpty { all } }.take(MAX_HELPERS)
+            people.filter { isCallable(it.number) }.let { all -> all.filter { it.id in helpers }.ifEmpty { all } }.take(MAX_HELPERS)
     }
 }

@@ -1,5 +1,6 @@
 package app.simple.launcher.ui
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -37,12 +38,16 @@ object SimpleType {
 @Composable
 internal fun iconSizeFor(fontSize: TextUnit) = with(LocalDensity.current) { fontSize.toDp() }.coerceAtLeast(24.dp)
 
+/** Two stacked buttons side by side have the same height, with room for a label on two lines (which very large letters get smaller for). */
+@Composable
+internal fun pairHeight() = iconSizeFor(SimpleType.Body) + minOf(with(LocalDensity.current) { SimpleType.Body.toDp() }, 36.dp) * 2.8f + 16.dp
+
 /** Icon then label, side by side; a label on two lines stays centred next to its icon and never breaks inside a word. */
 @Composable
 fun RowScope.IconLabel(icon: ImageVector, label: String, fontSize: TextUnit = SimpleType.Body) {
     Icon(icon, contentDescription = null, modifier = Modifier.size(iconSizeFor(fontSize)))
     Spacer(Modifier.width(8.dp))
-    FitText(label, fontSize = fontSize, modifier = Modifier.weight(1f, fill = false))
+    FitText(label, fontSize = fontSize, textAlign = TextAlign.Start, modifier = Modifier.weight(1f, fill = false))
 }
 
 /**

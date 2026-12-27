@@ -42,7 +42,7 @@ import kotlinx.coroutines.delay
 const val HELP_WAIT_MS = 4_000L
 
 /**
- * "Qui appeler ?": at most three relatives, a face and "Appeler Marie" on one big button each. Touching it is the confirmation (the
+ * "Qui appeler ?": at most three relatives, a face, a name and a telephone on one big button each ("Appeler Marie" for TalkBack). Touching it is the confirmation (the
  * tile only opened this screen), then "J'appelle Marie…" can still be cancelled. If nobody answers, the others are one touch away.
  */
 @Composable
@@ -68,7 +68,7 @@ fun HelpScreen(people: List<Contact>, onCall: (Contact) -> Unit, onBack: () -> U
                         Avatar(c, Modifier.size(80.dp).border(2.dp, MaterialTheme.colorScheme.onPrimary, RoundedCornerShape(16.dp)), initialSize = 40.sp)
                         // Never cut inside a first name: this is where the person must be recognised at once.
                         FitText(
-                            stringResource(R.string.help_call, c.name), fontSize = SimpleType.Button, fontWeight = FontWeight.Bold,
+                            c.name, spoken = stringResource(R.string.help_call, c.name), fontSize = SimpleType.Button, fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Start, modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
                         )
                         Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(36.dp))

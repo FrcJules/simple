@@ -164,5 +164,55 @@ class MessageStoreTest {
         s.add(StoredMessage("x", "M", Channel.SMS, "d", 7_000))
         assertEquals(listOf("out-2"), s.sentSince(2_000).map { it.id })
     }
-}
 
+    @Test
+    fun aTextWithoutAnyAnswerBecomesNotSentButLaterThanAPicture() {
+        val s = store()
+        s.add(msg("sms-1", 1_000, address = "0611223344", outgoing = true).copy(status = MessageStatus.SENDING))
+        s.expireStaleSends(olderThanMs = 5_000, smsOlderThanMs = 500)
+        assertEquals(MessageStatus.SENDING, s.status("sms-1"))
+        s.expireStaleSends(olderThanMs = 5_000, smsOlderThanMs = 2_000)
+        assertEquals(MessageStatus.FAILED, s.status("sms-1"))
+    }
+
+    @Test
+    fun theSimCardOfAConversationIsTheLastOneHoweverTheNumberIsWritten() {
+        val s = store()
+        assertEquals(-1, s.simOf("0611223344"))
+        s.rememberSim("0611223344", 1)
+        s.rememberSim("+33611223344", 2)
+        s.rememberSim("0611223344", -1) // not told by the phone: nothing learnt
+        assertEquals(2, store().simOf("06 11 22 33 44"))
+        s.clear()
+        assertEquals(-1, s.simOf("0611223344"))
+    }
+
+    /** A phone switched off at the wrong moment: the history is damaged and Android starts an empty one. */
+    @Test
+    fun aDamagedHistoryIsCopiedAgainFromThePhone() {
+        val profile = context.getSharedPreferences("profile", Context.MODE_PRIVATE)
+        context.deleteDatabase("messages.db")
+        profile.edit().putBoolean("sms_imported", true).putLong("sms_synced_up_to", 50L).commit()
+        MessageStore(context).add(msg("a", 1_000))
+        assertTrue(profile.getBoolean("sms_imported", false)) // the very first start is not a loss
+        context.deleteDatabase("messages.db")
+        MessageStore(context)
+        assertFalse(profile.contains("sms_imported"))
+        assertFalse(profile.contains("sms_synced_up_to"))
+        context.deleteDatabase("messages.db")
+    }
+
+    /** The version before the SIM cards were remembered (v0.3). */
+    @Test
+    fun anOlderHistoryIsKeptWhenTheAppIsUpdated() {
+        store().add(msg("a", 1_000, address = "0611223344"))
+        context.openOrCreateDatabase(dbName, Context.MODE_PRIVATE, null).use {
+            it.execSQL("DROP TABLE sims")
+            it.version = 3
+        }
+        val s = store()
+        assertEquals("a", s.messages.value.single().id)
+        s.rememberSim("0611223344", 1)
+        assertEquals(1, s.simOf("0611223344"))
+    }
+}

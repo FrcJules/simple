@@ -45,4 +45,11 @@ class SendProgressTest {
 
     @Test
     fun unknownMessagesAreIgnored() = progress.onSent("zzz", null, 0, 1, ok = false)
+
+    @Test
+    fun anAnswerThatComesAfterWeGaveUpIsStillTold() {
+        statuses["m"] = MessageStatus.FAILED // no answer for an hour
+        progress.onSent("m", 7L, 0, 1, ok = true)
+        assertEquals(MessageStatus.SENT, statuses["m"])
+    }
 }

@@ -1,5 +1,8 @@
 package app.simple.launcher.ui
 
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.activity.compose.BackHandler
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material.icons.filled.History
@@ -45,7 +48,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -114,7 +116,7 @@ fun PersonPicker(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                     val padding = PaddingValues(8.dp)
                     // The same height for both, with room for "Derniers appels" on two lines.
-                    val height = if (onHistory == null) 72.dp else iconSizeFor(SimpleType.Body) + with(LocalDensity.current) { (SimpleType.Body * 2.6f).toDp() } + 16.dp
+                    val height = if (onHistory == null) 72.dp else pairHeight()
                     SecondaryButton(onClick = { searching = true }, modifier = Modifier.weight(1f).heightIn(min = height), contentPadding = padding) { if (onHistory == null) IconLabel(Icons.Filled.Search, stringResource(R.string.call_search), SimpleType.Button) else StackedLabel(Icons.Filled.Search, stringResource(R.string.call_search)) }
                     if (onHistory != null) SecondaryButton(onClick = onHistory, modifier = Modifier.weight(1f).heightIn(min = height), contentPadding = padding) { StackedLabel(Icons.Filled.History, stringResource(R.string.call_history)) }
                 }
@@ -126,14 +128,17 @@ fun PersonPicker(
                         )
                     }
                 } else {
+                    val grid = remember(tab) { LazyGridState() }
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(2),
                         modifier = Modifier.weight(1f),
+                        state = grid,
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         items(shown, key = { it.id }) { c -> ContactCard(c) { onPick(c) } }
                     }
+                    ScrollArrows(grid) { grid.layoutInfo.viewportSize.height }
                 }
                 BackButton(onBack)
             }
@@ -217,6 +222,7 @@ private val SEARCH_KEY_HEIGHT = 48.dp
 @Composable
 private fun SearchPanel(all: List<Contact>, allLoaded: Boolean, query: String, onQuery: (String) -> Unit, onPick: (Contact) -> Unit, onClose: () -> Unit) {
     val matches = remember(all, query) { if (query.isEmpty()) emptyList() else ContactSearch.filter(all, query) }
+    BackHandler(onBack = onClose) // back to the faces, not out of the screen
     val haptic = LocalHapticFeedback.current
     val type: (String) -> Unit = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onQuery(it) }
     Column(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -242,7 +248,7 @@ private fun SearchPanel(all: List<Contact>, allLoaded: Boolean, query: String, o
             Spacer(Modifier.width(12.dp))
             EditKey(Icons.AutoMirrored.Filled.Backspace, stringResource(R.string.call_search_erase), filled = true) { type(query.dropLast(1)) }
             Spacer(Modifier.width(24.dp)) // wide gap: "one letter back" and "start again" are never confused
-            EditKey(Icons.Filled.Delete, stringResource(R.string.call_search_clear), filled = false) { type("") }
+            EditKey(Icons.Filled.RestartAlt, stringResource(R.string.call_search_clear), filled = false) { type("") }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {

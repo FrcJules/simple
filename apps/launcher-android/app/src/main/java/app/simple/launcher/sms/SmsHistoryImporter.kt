@@ -18,6 +18,9 @@ class SmsHistoryImporter(
     private val nameFor: (String) -> String?,
     /** Messages we sent ourselves since this time (direct mode): the system's own record of the same SMS must not be added again. */
     private val sentSince: (Long) -> List<StoredMessage> = { emptyList() },
+    /** What the family erased before this time stays erased, even when the phone's own SMS are copied again. */
+    private val erasedAt: () -> Long = { 0L },
+    private val unknownSender: String = "",
 ) {
     /** Each message we sent ourselves hides one system row for it (one to one, so two identical sends stay two). */
     private fun withoutOurOwnSent(messages: List<StoredMessage>): List<StoredMessage> {
@@ -43,14 +46,15 @@ class SmsHistoryImporter(
     fun syncSince(afterId: Long, keepReadFlag: Boolean): Synced {
         val rows = gateway.readSince(afterId)
         val names = HashMap<String, String>()
+        val erased = erasedAt()
         val messages = rows.mapNotNull { sms ->
-            if (sms.address.isBlank() || sms.body.isBlank() || sms.type == Telephony.Sms.MESSAGE_TYPE_DRAFT) return@mapNotNull null
+            if (sms.dateMs <= erased || (sms.address.isBlank() && (unknownSender.isEmpty() || sms.type != Telephony.Sms.MESSAGE_TYPE_INBOX)) || sms.body.isBlank() || sms.type == Telephony.Sms.MESSAGE_TYPE_DRAFT) return@mapNotNull null
             val text = TextSafety.clean(sms.body) // control and bidirectional-override characters could make a text read differently from what it says
             val outgoing = sms.type != Telephony.Sms.MESSAGE_TYPE_INBOX
-            val name = names.getOrPut(sms.address) { nameFor(sms.address)?.takeIf { it.isNotBlank() } ?: sms.address }
+            val name = names.getOrPut(sms.address) { nameFor(sms.address)?.takeIf { it.isNotBlank() } ?: sms.address.ifBlank { unknownSender } }
             StoredMessage(
                 id = "sms-${sms.id}", from = name, channel = Channel.SMS, text = text, receivedAtMs = sms.dateMs,
-                read = if (keepReadFlag && !outgoing) sms.read else true, outgoing = outgoing, address = sms.address,
+                read = if (keepReadFlag && !outgoing) sms.read else true, outgoing = outgoing, address = sms.address.ifBlank { null }, // the operator may hide who wrote
                 status = when (sms.type) {
                     Telephony.Sms.MESSAGE_TYPE_SENT -> MessageStatus.SENT
                     Telephony.Sms.MESSAGE_TYPE_INBOX -> MessageStatus.NONE

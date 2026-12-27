@@ -14,7 +14,7 @@ data class MessageItem(val message: StoredMessage, val contact: Contact?, val un
     val displayContact: Contact get() = contact ?: Contact(-1, message.from, "", null)
 
     /** The number to answer: the one the SMS came from, else the matched contact's. Never guessed from a name alone. */
-    val replyNumber: String? get() = (message.address ?: contact?.number)?.takeIf { it.isNotBlank() }
+    val replyNumber: String? get() = (message.address ?: contact?.textNumber)?.takeIf { it.isNotBlank() }
 
     /**
      * A reply stays in the channel of the message (SMS to SMS, WhatsApp to WhatsApp): it never silently changes channel.

@@ -1,8 +1,10 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("io.github.takahirom.roborazzi")
 }
+
+// Screenshots for the tests: not even started while the signed bundle is built (release.yml), next to the keystore.
+if (gradle.startParameter.taskNames.none { it.contains("bundleRelease") }) apply(plugin = "io.github.takahirom.roborazzi")
 
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }

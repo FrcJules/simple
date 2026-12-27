@@ -191,5 +191,5 @@ object MmsPdu {
     }
 
     /** `+33611223344/TYPE=PLMN` → `+33611223344`; an e-mail style address is kept as it is. */
-    internal fun cleanAddress(raw: String): String = raw.substringBefore("/TYPE=").trim().take(60)
+    internal fun cleanAddress(raw: String): String = TextSafety.clean(raw.substringBefore("/TYPE=")).trim().take(60)
 }

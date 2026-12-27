@@ -1,5 +1,9 @@
 package app.simple.launcher.ui
 
+import androidx.compose.runtime.LaunchedEffect
+import app.simple.launcher.messages.ReadAloud
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.contentDescription
@@ -115,14 +119,14 @@ fun MessagesScreen(
                     Text(stringResource(R.string.messages_empty), fontSize = 28.sp, textAlign = TextAlign.Center)
                 }
             } else {
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val list = rememberLazyListState()
+                LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(items, key = { it.message.id }) { MessageRow(it, nowMs, onOpen) }
                 }
+                ScrollArrows(list) { list.layoutInfo.viewportSize.height }
             }
             SecondaryButton(onClick = onWrite, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                Icon(Icons.Filled.Sms, contentDescription = null)
-                Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.messages_write), fontSize = SimpleType.Button, textAlign = TextAlign.Center)
+                IconLabel(Icons.Filled.Sms, stringResource(R.string.messages_write), SimpleType.Button)
             }
             BackButton(onBack)
         }
@@ -155,7 +159,7 @@ private fun MessageRow(item: MessageItem, nowMs: Long, onOpen: (MessageItem) -> 
         Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(item) }.semantics(mergeDescendants = true) {},
         colors = if (unread) CardDefaults.cardColors(containerColor = scheme.primary, contentColor = scheme.onPrimary)
         else CardDefaults.cardColors(containerColor = scheme.surface, contentColor = scheme.onSurface),
-        border = if (unread) null else BorderStroke(1.dp, scheme.outline),
+        border = if (unread) null else BorderStroke(2.dp, scheme.outline),
     ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box {
@@ -175,6 +179,13 @@ private fun MessageRow(item: MessageItem, nowMs: Long, onOpen: (MessageItem) -> 
                 val large = LocalDensity.current.fontScale >= 1.3f
                 if (unread) Text(if (large) stringResource(R.string.message_new) else pluralStringResource(R.plurals.message_new_count, item.unread, item.unread), fontSize = 28.sp, fontWeight = FontWeight.Bold)
                 Text(preview(item), fontSize = 24.sp, maxLines = if (large) 2 else 3, overflow = TextOverflow.Ellipsis)
+                // Without this, a message that never left looks sent.
+                if (item.message.outgoing && item.message.status == MessageStatus.FAILED) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.ErrorOutline, contentDescription = null, modifier = Modifier.size(iconSizeFor(SimpleType.Body)))
+                        Text(stringResource(R.string.status_failed), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 Text(agoText(item.message.receivedAtMs, nowMs), fontSize = 24.sp)
             }
         }
@@ -205,6 +216,9 @@ fun ConversationScreen(
             val short = maxHeight < SHORT_SCREEN || LocalDensity.current.fontScale >= 1.5f
             val actionHeight = if (short) 72.dp else 88.dp
             val list = remember(item.threadKey) { LazyListState() }
+            // The list keeps its place when a message is added, which left it out of view: ours is shown at once, theirs unless older ones are being read.
+            val newest = messages.lastOrNull()
+            LaunchedEffect(newest?.id) { if (newest != null && (newest.outgoing || list.firstVisibleItemIndex <= 1)) list.scrollToItem(0) }
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Compact on purpose: the messages need the height (a 360 × 640 dp phone showed only one and a half).
@@ -226,12 +240,10 @@ fun ConversationScreen(
                     Text(stringResource(R.string.whatsapp_open_hint), fontSize = 24.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     // The only action that works here: a filled button, with an "opens another app" icon (not an SMS icon).
                     Button(onClick = onOpenWhatsApp, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-                        Spacer(Modifier.width(12.dp))
-                        Text(stringResource(R.string.whatsapp_open), fontSize = 24.sp)
+                        IconLabel(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.whatsapp_open))
                     }
                 }
-                val canListen = messages.any { !it.outgoing && !it.sensitive && it.text.isNotBlank() } // a picture alone has nothing to read
+                val canListen = ReadAloud.possible(messages) // a picture alone has nothing to read
                 val canWrite = item.canReply && canDictate
                 var heard by remember { mutableStateOf(false) }
                 // Fixed places (Écouter left, Répondre right); only the emphasis moves: listen first while something new waits.
@@ -304,7 +316,7 @@ private suspend fun LazyListState.showNewest() = animateScrollToItem(0)
 
 /**
  * One message. Direction is not carried by colour alone: ours sit on the right, theirs on the left, and the author's name is
- * written in bold on the time line of every bubble ("Marie · il y a 40 minutes", "Vous · il y a 5 minutes · Bien arrivé").
+ * written in bold on the time line of every bubble ("Marie il y a 40 minutes", "Vous il y a 5 minutes", then "Bien arrivé").
  * The whole bubble is one stop for TalkBack; its buttons and pictures stay separate.
  */
 @Composable
@@ -349,22 +361,18 @@ private fun Bubble(m: StoredMessage, otherName: String, nowMs: Long, onRetry: (S
                     }
                     if (total > 0) Text(stringResource(R.string.photo_tap_to_enlarge), fontSize = 24.sp)
                 }
-                // Who, when, and (ours) how it went: the same place for both directions, the author in bold. Each part is a block of
-                // its own, so a line only ever breaks between them ("Non envoyé" is never split in two).
-                val failed = m.outgoing && m.status == MessageStatus.FAILED
-                // The "·" ends a block, so a wrapped line never starts with it.
-                val status = if (m.outgoing) statusText(m.status) else null
+                // Who and when: the same place for both directions, the author in bold. Each part is a block of its own, so a line only
+                // ever breaks between them; then, for ours, how it went on its own line.
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text((if (m.outgoing) stringResource(R.string.message_you_label) else otherName) + " ·", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    Text(agoText(m.receivedAtMs, nowMs) + if (status != null) " ·" else "", fontSize = 24.sp)
-                    if (status != null) Text(status, fontSize = 24.sp, fontWeight = if (failed) FontWeight.Bold else FontWeight.Normal)
+                    Text(if (m.outgoing) stringResource(R.string.message_you_label) else otherName, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text(agoText(m.receivedAtMs, nowMs), fontSize = 24.sp)
                 }
+                val status = if (m.outgoing) statusText(m.status) else null
+                if (status != null) Text(status, fontSize = 24.sp, fontWeight = if (m.status == MessageStatus.FAILED) FontWeight.Bold else FontWeight.Normal)
                 if ((m.outgoing && m.status == MessageStatus.FAILED) || notArrived) {
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { onRetry(m) }, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                        Icon(Icons.Filled.Refresh, contentDescription = null)
-                        Spacer(Modifier.width(12.dp))
-                        Text(stringResource(if (notArrived) R.string.mms_retry else R.string.message_retry), fontSize = 24.sp)
+                        IconLabel(Icons.Filled.Refresh, stringResource(if (notArrived) R.string.mms_retry else R.string.message_retry))
                     }
                 }
             }
@@ -437,17 +445,10 @@ fun ReplyConfirmScreen(
     speaking: Boolean = false,
 ) {
     SimpleTheme {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-        // On a small screen the words to check need all the room: the hint then follows them in the scrolling part.
-        val short = maxHeight < SHORT_SCREEN
-        val hint: @Composable () -> Unit = {
-            // What the button will do, when it is not simply sending.
-            if (whatsapp || !directSend) Text(stringResource(if (whatsapp) R.string.reply_hint_whatsapp else R.string.reply_hint), fontSize = SimpleType.Body, textAlign = TextAlign.Center)
-        }
         // The text to check scrolls; "Envoyer" and "Annuler" stay pinned below it, so the main action is never hidden off screen.
         Column(
             Modifier.fillMaxSize().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (LocalDensity.current.fontScale >= 1.3f) 8.dp else 12.dp), // the words to check need every line
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // One line for who it goes to: the height belongs to the words to check.
@@ -465,7 +466,6 @@ fun ReplyConfirmScreen(
             ) {
                 if (notice != null) Text(notice, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Text(text, fontSize = SimpleType.Title, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                if (short) hint()
                 if (onOpenWhatsApp != null) {
                     Button(onClick = onOpenWhatsApp, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                         IconLabel(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.whatsapp_open), SimpleType.Button)
@@ -476,17 +476,19 @@ fun ReplyConfirmScreen(
                 SecondaryButton(settled(speaking, onListen), Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { ListenLabel(speaking) }
                 SecondaryButton(onRedo, Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { StackedLabel(Icons.Filled.Mic, stringResource(R.string.reply_redo)) }
             }
-            if (!short) hint()
-            Button(onClick = onSend, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+            // What the button will do, when it is not simply sending: always in view, just above it.
+            if (whatsapp || !directSend) Text(stringResource(if (whatsapp) R.string.reply_hint_whatsapp else R.string.reply_hint), fontSize = SimpleType.Body, textAlign = TextAlign.Center)
+            // On one line in large letters too: the line saved shows the end of the message.
+            Button(onClick = onSend, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) {
                 IconLabel(
                     if (whatsapp || directSend) Icons.AutoMirrored.Filled.Send else Icons.AutoMirrored.Filled.OpenInNew, // the arrow is Messages' own, on the next screen
-                    stringResource(if (whatsapp) R.string.reply_send_whatsapp else if (directSend) R.string.reply_send_direct else R.string.reply_send), SimpleType.Button,
+                    stringResource(if (whatsapp) R.string.reply_send_whatsapp else if (directSend) R.string.reply_send_direct else R.string.reply_send),
+                    if (LocalDensity.current.fontScale >= 1.3f) SimpleType.Body else SimpleType.Button,
                 )
             }
             SecondaryButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                 IconLabel(Icons.Filled.Close, stringResource(R.string.reply_cancel), SimpleType.Button)
             }
-        }
         }
     }
 }
