@@ -17,7 +17,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with: { gradle-version: 9.6.0, cache-disabled: true }
       - run: gradle --no-daemon :app:testDebugUnitTest
 
@@ -38,7 +38,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with: { gradle-version: 9.6.0, cache-disabled: true }
       # Secrets are given to the single step that needs each of them, never to the whole job.
       - name: Decode keystore
