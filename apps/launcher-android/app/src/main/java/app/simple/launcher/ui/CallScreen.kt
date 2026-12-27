@@ -129,18 +129,16 @@ fun PersonPicker(
                     }
                 } else {
                     val grid = remember(tab) { LazyGridState() }
-                    Box(Modifier.weight(1f)) {
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(2),
-                            modifier = Modifier.fillMaxSize(),
-                            state = grid,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            items(shown, key = { it.id }) { c -> ContactCard(c) { onPick(c) } }
-                        }
-                        ScrollArrows(grid) { grid.layoutInfo.viewportSize.height }
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        modifier = Modifier.weight(1f),
+                        state = grid,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        items(shown, key = { it.id }) { c -> ContactCard(c) { onPick(c) } }
                     }
+                    ScrollArrows(grid) { grid.layoutInfo.viewportSize.height }
                 }
                 BackButton(onBack)
             }

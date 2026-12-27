@@ -281,7 +281,7 @@
     <string name="message_reply">Reply</string>
     <string name="reply_to">Reply to %1$s</string>
     <string name="reply_send">Open Messages</string>
-    <string name="reply_redo">Say something else</string>
+    <string name="reply_redo">Say again</string>
     <string name="dictate_prompt">Speak now</string>
     <string name="dictate_unavailable">I cannot listen to your voice on this phone. Ask a relative.</string>
     <string name="listen_unavailable">I cannot read aloud on this phone.</string>
@@ -307,7 +307,7 @@
     <string name="setup_photo_choose">Choose a photo</string>
     <string name="setup_photo_remove">Remove the photo</string>
     <string name="setup_photo_failed">This photo could not be used.</string>
-    <string name="reply_hint">Messages opens: tap the arrow.</string>
+    <string name="reply_hint">Then tap the arrow to send.</string>
     <string name="reply_cancel">Do not send</string>
     <string name="dictate_empty">I did not hear anything. Tap “Reply” to try again.</string>
     <string name="tile_new_count">%1$d new</string>

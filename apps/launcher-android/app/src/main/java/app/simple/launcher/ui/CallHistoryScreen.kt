@@ -71,12 +71,10 @@ fun CallHistoryScreen(items: List<PastCallItem>?, nowMs: Long, onAll: () -> Unit
                 }
             } else {
                 val list = rememberLazyListState()
-                Box(Modifier.weight(1f)) {
-                    LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(items) { item -> PastCallRow(item, nowMs) { selected = it } }
-                    }
-                    ScrollArrows(list) { list.layoutInfo.viewportSize.height }
+                LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(items) { item -> PastCallRow(item, nowMs) { selected = it } }
                 }
+                ScrollArrows(list) { list.layoutInfo.viewportSize.height }
             }
             SecondaryButton(onClick = { leaving = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp), contentPadding = PaddingValues(12.dp)) { IconLabel(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.call_history_all), SimpleType.Button) }
             BackButton(onBack)

@@ -119,12 +119,10 @@ fun MessagesScreen(
                 }
             } else {
                 val list = rememberLazyListState()
-                Box(Modifier.weight(1f)) {
-                    LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(items, key = { it.message.id }) { MessageRow(it, nowMs, onOpen) }
-                    }
-                    ScrollArrows(list) { list.layoutInfo.viewportSize.height }
+                LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(items, key = { it.message.id }) { MessageRow(it, nowMs, onOpen) }
                 }
+                ScrollArrows(list) { list.layoutInfo.viewportSize.height }
             }
             SecondaryButton(onClick = onWrite, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                 IconLabel(Icons.Filled.Sms, stringResource(R.string.messages_write), SimpleType.Button)
@@ -238,9 +236,7 @@ fun ConversationScreen(
                     Text(stringResource(R.string.whatsapp_open_hint), fontSize = 24.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     // The only action that works here: a filled button, with an "opens another app" icon (not an SMS icon).
                     Button(onClick = onOpenWhatsApp, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-                        Spacer(Modifier.width(12.dp))
-                        Text(stringResource(R.string.whatsapp_open), fontSize = 24.sp)
+                        IconLabel(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.whatsapp_open))
                     }
                 }
                 val canListen = ReadAloud.possible(messages) // a picture alone has nothing to read
@@ -372,9 +368,7 @@ private fun Bubble(m: StoredMessage, otherName: String, nowMs: Long, onRetry: (S
                 if ((m.outgoing && m.status == MessageStatus.FAILED) || notArrived) {
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { onRetry(m) }, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
-                        Icon(Icons.Filled.Refresh, contentDescription = null)
-                        Spacer(Modifier.width(12.dp))
-                        Text(stringResource(if (notArrived) R.string.mms_retry else R.string.message_retry), fontSize = 24.sp)
+                        IconLabel(Icons.Filled.Refresh, stringResource(if (notArrived) R.string.mms_retry else R.string.message_retry))
                     }
                 }
             }
@@ -450,7 +444,7 @@ fun ReplyConfirmScreen(
         // The text to check scrolls; "Envoyer" and "Annuler" stay pinned below it, so the main action is never hidden off screen.
         Column(
             Modifier.fillMaxSize().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (LocalDensity.current.fontScale >= 1.3f) 8.dp else 12.dp), // the words to check need every line
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // One line for who it goes to: the height belongs to the words to check.
@@ -475,8 +469,8 @@ fun ReplyConfirmScreen(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                SecondaryButton(settled(speaking, onListen), Modifier.weight(1f).heightIn(min = pairHeight()), contentPadding = PAIR_BUTTON_PADDING) { ListenLabel(speaking) }
-                SecondaryButton(onRedo, Modifier.weight(1f).heightIn(min = pairHeight()), contentPadding = PAIR_BUTTON_PADDING) { StackedLabel(Icons.Filled.Mic, stringResource(R.string.reply_redo)) }
+                SecondaryButton(settled(speaking, onListen), Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { ListenLabel(speaking) }
+                SecondaryButton(onRedo, Modifier.weight(1f).heightIn(min = 72.dp), contentPadding = PAIR_BUTTON_PADDING) { StackedLabel(Icons.Filled.Mic, stringResource(R.string.reply_redo)) }
             }
             // What the button will do, when it is not simply sending: always in view, just above it.
             if (whatsapp || !directSend) Text(stringResource(if (whatsapp) R.string.reply_hint_whatsapp else R.string.reply_hint), fontSize = SimpleType.Body, textAlign = TextAlign.Center)

@@ -124,7 +124,7 @@ private val MIN_PICTURE = 28.dp
 private val PICTURE_WITH_COUNT = 48.dp
 
 /** The count sticks out above the picture, more so in a large font. */
-private val BADGE_ROOM = 12.sp
+private val BADGE_ROOM = 16.sp
 
 /** Below this height left to the home screen, everything is closer together. */
 private val TIGHT_HEIGHT = 700.dp

@@ -282,7 +282,7 @@
     <string name="message_reply">Répondre</string>
     <string name="reply_to">Répondre à %1$s</string>
     <string name="reply_send">Ouvrir Messages</string>
-    <string name="reply_redo">Dire autre chose</string>
+    <string name="reply_redo">Redire</string>
     <string name="dictate_prompt">Parlez maintenant</string>
     <string name="dictate_unavailable">Je ne peux pas écouter votre voix sur ce téléphone. Demandez à un proche.</string>
     <string name="listen_unavailable">Je ne peux pas lire à voix haute sur ce téléphone.</string>
@@ -308,7 +308,7 @@
     <string name="setup_photo_choose">Choisir une photo</string>
     <string name="setup_photo_remove">Retirer la photo</string>
     <string name="setup_photo_failed">Cette photo n\'a pas pu être utilisée.</string>
-    <string name="reply_hint">Messages s\'ouvre : touchez la flèche.</string>
+    <string name="reply_hint">Puis touchez la flèche pour envoyer.</string>
     <string name="reply_cancel">Ne pas envoyer</string>
     <string name="dictate_empty">Je n\'ai rien entendu. Touchez «&#160;Répondre&#160;» pour réessayer.</string>
     <string name="tile_new_count">%1$d nouveaux</string>
