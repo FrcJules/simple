@@ -201,4 +201,18 @@ class MessageStoreTest {
         assertFalse(profile.contains("sms_synced_up_to"))
         context.deleteDatabase("messages.db")
     }
+
+    /** The version before the SIM cards were remembered (v0.3). */
+    @Test
+    fun anOlderHistoryIsKeptWhenTheAppIsUpdated() {
+        store().add(msg("a", 1_000, address = "0611223344"))
+        context.openOrCreateDatabase(dbName, Context.MODE_PRIVATE, null).use {
+            it.execSQL("DROP TABLE sims")
+            it.version = 3
+        }
+        val s = store()
+        assertEquals("a", s.messages.value.single().id)
+        s.rememberSim("0611223344", 1)
+        assertEquals(1, s.simOf("0611223344"))
+    }
 }

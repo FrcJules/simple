@@ -1,5 +1,7 @@
 package app.simple.launcher.messages
 
+import app.simple.launcher.notifications.SensitiveText
+
 /**
  * What "Écouter" says: everything received and not opened yet, in order, or else the last message that can be read. A picture or a security
  * code is named, never skipped in silence: the person would think there was nothing else.
@@ -30,10 +32,13 @@ object ReadAloud {
     /** Something can be listened to in this conversation. */
     fun possible(thread: List<StoredMessage>) = thread.any { !it.outgoing && readable(it) }
 
-    private fun readable(m: StoredMessage) = !m.sensitive && m.text.isNotBlank()
+    private fun readable(m: StoredMessage) = !secret(m) && m.text.isNotBlank()
+
+    /** Looked at again: an old message was judged by the rules of its time. */
+    private fun secret(m: StoredMessage) = m.sensitive || SensitiveText.looksSensitive(m.text)
 
     private fun say(m: StoredMessage, words: Words): String = when {
-        m.sensitive -> words.sensitive
+        secret(m) -> words.sensitive
         m.mms && m.status == MessageStatus.SENDING -> words.receiving
         m.mms && m.status == MessageStatus.FAILED -> words.notReceived
         m.attachments.isEmpty() -> m.text

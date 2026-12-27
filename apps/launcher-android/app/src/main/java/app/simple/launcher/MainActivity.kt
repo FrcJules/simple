@@ -539,7 +539,7 @@ class MainActivity : ComponentActivity() {
         val key = state.getString(STATE_THREAD)
         val number = state.getString(STATE_COMPOSE_NUMBER)
         if (number != null && NUMBER_FORMAT.matches(number)) {
-            val contact = try { ContactsRepository(contentResolver).byNumber(number) } catch (e: RuntimeException) { null }
+            val contact = try { ContactsRepository(contentResolver).ownerOf(number, LauncherActions.country(this)) } catch (e: RuntimeException) { null }
             val first = StoredMessage("new", contact?.name ?: number, Channel.SMS, "", System.currentTimeMillis(), address = number)
             composeItem = MessageItem(first, contact)
         }
@@ -646,7 +646,7 @@ class MainActivity : ComponentActivity() {
                 null
             }
             val body = if (known == null) "" else (intent.getStringExtra("sms_body") ?: intent.getStringExtra(Intent.EXTRA_TEXT))?.trim().orEmpty().take(SmsSender.MAX_CHARS)
-            startConversationWithNumber(number, body, known)
+            startConversationWithNumber(number, body, known) // a stranger whose number looks like a relative's never gets their face
             return true
         }
         return false
@@ -840,12 +840,7 @@ class MainActivity : ComponentActivity() {
 
     private fun startNewConversation(contact: Contact) = startConversationWithNumber(contact.textNumber, "", contact)
 
-    private fun startConversationWithNumber(number: String, body: String, known: Contact? = null) {
-        val contact = known ?: try {
-            ContactsRepository(contentResolver).byNumber(number)
-        } catch (e: RuntimeException) {
-            null
-        }
+    private fun startConversationWithNumber(number: String, body: String, contact: Contact?) {
         val name = contact?.name ?: number
         val first = StoredMessage("new", name, Channel.SMS, "", System.currentTimeMillis(), address = number)
         val item = MessageItem(first, contact)
@@ -951,13 +946,9 @@ class MainActivity : ComponentActivity() {
                 withContext(Dispatchers.IO) { MessageStore.get(this@MainActivity) }.messages
                     .mapNotNull { list -> list.firstOrNull { it.id == messageId }?.status }
                     .first { it != MessageStatus.SENDING }
-            } ?: return@launch
-            if (status == MessageStatus.FAILED) {
-                if (notice == R.string.photo_on_the_way) notice = null // the message itself now says "Non envoyé"
-                feedback.failed()
-            } else {
-                feedback.sent()
             }
+            if (status == MessageStatus.FAILED || status == null) if (notice == R.string.photo_on_the_way) notice = null // the message itself says how it goes
+            if (status == MessageStatus.FAILED) feedback.failed() else if (status != null) feedback.sent()
         }
     }
 

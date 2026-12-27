@@ -12,11 +12,17 @@ object SensitiveText {
     private val digits = Regex("""\b\d{4,10}\b|\b\d{3}[ -]\d{3}\b""")
     // Letters and digits mixed ("A7K9P2"), at least two digits: only next to a word that names a secret.
     private val mixed = Regex("""\b(?=[a-z0-9]*[a-z])(?=[a-z0-9]*\d[a-z0-9]*\d)[a-z0-9]{5,10}\b""")
+    // The same in small groups ("12 34 56", "1234 5678", "A7K-9P2"). Not a phone number, which has more of them.
+    private val grouped = Regex("""(?<!\d[ -])\b(?:\d{2}[ -]\d{2}[ -]\d{2}|\d{4}[ -]\d{4})\b(?![ -]\d)|\b(?=[a-z0-9-]*[a-z])(?=[a-z0-9-]*\d[a-z0-9-]*\d)[a-z0-9]{3,5}-[a-z0-9]{3,5}\b""")
+    private val time = Regex("""\b\d{1,2}h\d{2}\b""")
+
+    /** A PIN that is announced, not "12 rue du Pin". */
+    private val pin = Regex("""\b(?:votre|your|le|the) pin\b|\bpin ?(?::|est|is) ?\d""")
     private val year = Regex("""(19|20)\d{2}""")
 
     /** Words that name a secret: with any number of 4+ digits the message is sensitive. */
     private val strong = words(
-        "code", "codes", "otp", "cvv", "pin", "passcode", "login", "password", "mot de passe", "3d secure", "usage unique", "one-time",
+        "code", "codes", "otp", "cvv", "passcode", "login", "password", "mot de passe", "3d secure", "usage unique", "one-time",
         "ne communiquez", "ne partagez", "do not share",
     ) + stems("verification", "authentif")
 
@@ -32,8 +38,8 @@ object SensitiveText {
     fun looksSensitive(text: String): Boolean {
         val t = normalizeName(text) // lower-cased, accents removed
         val numbers = digits.findAll(t).map { it.value }.filterNot(::isPhoneNumber).toList()
-        val secret = strong.any { it.containsMatchIn(t) }
-        if (secret && (numbers.isNotEmpty() || mixed.containsMatchIn(t))) return true // any number: even a year or a time can be the code
+        val secret = strong.any { it.containsMatchIn(t) } || pin.containsMatchIn(t)
+        if (secret && (numbers.isNotEmpty() || mixed.containsMatchIn(time.replace(t, " ")) || grouped.containsMatchIn(t))) return true // any number: even a year or a time can be the code
         if (numbers.isEmpty()) return false
         val long = numbers.filter { it.length >= 5 || it.contains(' ') || it.contains('-') }
         return long.isNotEmpty() && weak.any { it.containsMatchIn(t) } && numbers.any { !year.matches(it) }

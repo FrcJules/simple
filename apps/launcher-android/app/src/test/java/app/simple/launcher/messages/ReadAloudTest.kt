@@ -44,6 +44,7 @@ class ReadAloudTest {
     fun nothingToReadIsNothing() {
         assertNull(ReadAloud.text(listOf(m("Oui", outgoing = true)), words))
         assertFalse(ReadAloud.possible(listOf(m("", photos = 1), m("Code", sensitive = true))))
+        assertFalse(ReadAloud.possible(listOf(m("Votre code : 482913")))) // kept before the rules knew it
         assertTrue(ReadAloud.possible(listOf(m("Bonjour"))))
     }
 }

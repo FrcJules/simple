@@ -38,6 +38,17 @@ class SensitiveTextTest {
     }
 
     @Test
+    fun codesInSmallGroupsAreCaughtButNotPhoneNumbers() {
+        assertTrue(SensitiveText.looksSensitive("Votre code : 12 34 56"))
+        assertTrue(SensitiveText.looksSensitive("Votre code : A7K-9P2"))
+        assertFalse(SensitiveText.looksSensitive("Pour le code du portail, appelle le 06 12 34 56 78"))
+        assertTrue(SensitiveText.looksSensitive("Votre code : A7K9P2"))
+        assertTrue(SensitiveText.looksSensitive("Votre PIN est 4821"))
+        assertFalse(SensitiveText.looksSensitive("Le code de la porte a changé, j'arrive à 14h30"))
+        assertFalse(SensitiveText.looksSensitive("J'habite 12 rue du Pin, 75012 Paris"))
+    }
+
+    @Test
     fun moreBankingWordsAreCaught() {
         assertTrue(SensitiveText.looksSensitive("Achat de 59 EUR chez X : saisissez 482913 pour valider"))
         assertTrue(SensitiveText.looksSensitive("Pour votre securite, le CVV temporaire est 4821"))

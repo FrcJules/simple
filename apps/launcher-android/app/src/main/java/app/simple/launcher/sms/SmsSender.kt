@@ -30,14 +30,17 @@ interface SmsTransport {
     fun send(address: String, parts: List<String>, sent: List<PendingIntent>, delivered: List<PendingIntent>, subId: Int)
 }
 
-/** [subId] when that SIM card is still in the phone and on, otherwise -1 (the phone's own choice). */
-internal fun simInUse(subId: Int): Int = if (subId >= 0 && SubscriptionManager.getSlotIndex(subId) >= 0) subId else -1
+/** [subId] when that SIM card is still in the phone and on, otherwise -1 (the phone's own choice, also on Android 8 and 9, which do not tell). */
+internal fun simInUse(subId: Int): Int = if (subId >= 0 && Build.VERSION.SDK_INT >= 29 && SubscriptionManager.getSlotIndex(subId) >= 0) subId else -1
 
 /** The SmsManager of one SIM (or the default one when [subId] is -1), shared by SMS and MMS. */
 internal fun smsManagerFor(context: Context, subId: Int): SmsManager {
-    if (subId >= 0 && Build.VERSION.SDK_INT < 31) @Suppress("DEPRECATION") return SmsManager.getSmsManagerForSubscriptionId(subId)
-    val default = if (Build.VERSION.SDK_INT >= 31) context.getSystemService(SmsManager::class.java) else @Suppress("DEPRECATION") SmsManager.getDefault()
-    return if (subId >= 0) default.createForSubscriptionId(subId) else default
+    if (Build.VERSION.SDK_INT >= 31) {
+        val default = context.getSystemService(SmsManager::class.java)
+        return if (subId >= 0) default.createForSubscriptionId(subId) else default
+    }
+    @Suppress("DEPRECATION")
+    return if (subId >= 0) SmsManager.getSmsManagerForSubscriptionId(subId) else SmsManager.getDefault()
 }
 
 class SmsManagerTransport(private val context: Context) : SmsTransport {

@@ -2,6 +2,7 @@
 # Generates the Play *upload* key (Play App Signing keeps the real app-signing key on Google's side).
 # Run it on YOUR machine (needs a JDK). Never commit the .jks file or the passwords.
 set -euo pipefail
+umask 077 # the key file is for you alone
 
 OUT="${1:-$HOME/simple-upload-key.jks}"
 ALIAS="${2:-simple-upload}"
@@ -12,8 +13,10 @@ command -v keytool >/dev/null || { echo "keytool not found: install a JDK 17" >&
 read -r -s -p "Keystore password (min 12 chars): " PASS; echo
 [ "${#PASS}" -ge 12 ] || { echo "Password too short" >&2; exit 1; }
 
+# Through the environment: on the command line, any user of this machine could read the password in the list of processes.
+export PASS
 keytool -genkeypair -v -keystore "$OUT" -alias "$ALIAS" -keyalg RSA -keysize 4096 -validity 10000 \
-  -storepass "$PASS" -keypass "$PASS" -dname "CN=Simple, O=Simple, C=FR"
+  -storepass:env PASS -keypass:env PASS -dname "CN=Simple, O=Simple, C=FR"
 
 cat <<MSG
 

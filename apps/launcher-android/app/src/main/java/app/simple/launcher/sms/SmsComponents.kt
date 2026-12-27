@@ -76,6 +76,7 @@ object SmsComponents {
     private val syncLock = Any()
 
     private fun syncLocked(app: Context, onlyMarker: Boolean = false, allowFirstCopy: Boolean = true): Int = synchronized(syncLock) {
+        MessageStore.get(app) // opened first: should its file be damaged, the marks read below are reset
         val profile = app.getSharedPreferences("profile", Context.MODE_PRIVATE)
         val last = profile.getLong("sms_synced_up_to", 0L)
         // "First copy" is its own flag: an empty inbox leaves the marker at 0, and the first SMS after that must still count as new.
@@ -104,6 +105,6 @@ object SmsComponents {
     fun importer(context: Context): SmsHistoryImporter {
         val app = context.applicationContext
         val store = MessageStore.get(app)
-        return SmsHistoryImporter(TelephonyGateway(app.contentResolver), store::addAll, nameFor(app), sentSince = store::sentSince)
+        return SmsHistoryImporter(TelephonyGateway(app.contentResolver), store::addAll, nameFor(app), sentSince = store::sentSince, erasedAt = store::erasedAt, unknownSender = app.getString(R.string.mms_unknown_sender))
     }
 }

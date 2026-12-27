@@ -114,6 +114,10 @@ class MessageStore(
             .remove("sms_imported").remove("sms_first_copy_done").remove("sms_synced_up_to").commit()
     }
 
+    /** When the family last erased the messages (0: never): what is older must not come back, from WhatsApp nor from the phone's own SMS. */
+    fun erasedAt(): Long =
+        marks.getLong(KEY_ERASED, 0).takeIf { it <= System.currentTimeMillis() + SAME_MESSAGE_MS } ?: 0 // set by a wrong clock, in the future, it would hide everything until then
+
     @Synchronized
     fun add(message: StoredMessage) {
         helper.writableDatabase.insertWithOnConflict("messages", null, values(message), SQLiteDatabase.CONFLICT_REPLACE)
@@ -142,8 +146,7 @@ class MessageStore(
     @Synchronized
     fun addShown(messages: List<StoredMessage>): Int {
         val db = helper.writableDatabase
-        // Erased while the clock was wrong, in the future: that mark would hide every message until then.
-        val erasedAt = marks.getLong(KEY_ERASED, 0).takeIf { it <= System.currentTimeMillis() + SAME_MESSAGE_MS } ?: 0
+        val erasedAt = erasedAt()
         val added = messages.count { m ->
             val known = m.receivedAtMs <= erasedAt || db.rawQuery(
                 "SELECT 1 FROM messages WHERE thread = ? AND body = ? AND outgoing = 0 AND id NOT LIKE '$SHOWN_PREFIX%' AND abs(at - ?) < $SAME_MESSAGE_MS",

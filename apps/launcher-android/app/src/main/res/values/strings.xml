@@ -223,7 +223,7 @@
     <string name="photo_choose">Une photo de mon téléphone</string>
     <string name="photo_other">Pas cette photo</string>
     <string name="photo_sending">Envoi en cours…</string>
-    <string name="photo_on_the_way">Votre photo est partie.</string>
+    <string name="photo_on_the_way">Votre photo est en route.</string>
     <string name="photo_to_send_for">Photo à envoyer à %1$s</string>
     <string name="photo_send_failed">La photo n\'a pas pu partir. Touchez «&#160;Envoyer&#160;» pour réessayer, ou choisissez une autre photo.</string>
     <string name="mms_retry">Recevoir à nouveau</string>

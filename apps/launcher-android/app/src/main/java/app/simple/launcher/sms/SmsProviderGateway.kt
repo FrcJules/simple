@@ -67,7 +67,9 @@ class TelephonyGateway(private val resolver: ContentResolver) : SmsProviderGatew
 
     override fun delete(providerId: Long) {
         try {
-            resolver.delete(Telephony.Sms.CONTENT_URI, "${Telephony.Sms._ID} = ?", arrayOf(providerId.toString()))
+            // Only one that did not leave: were the number of the row used again by the phone, a received SMS must never go.
+            val notSent = listOf(Telephony.Sms.MESSAGE_TYPE_OUTBOX, Telephony.Sms.MESSAGE_TYPE_FAILED, Telephony.Sms.MESSAGE_TYPE_QUEUED).joinToString(",")
+            resolver.delete(Telephony.Sms.CONTENT_URI, "${Telephony.Sms._ID} = ? AND ${Telephony.Sms.TYPE} IN ($notSent)", arrayOf(providerId.toString()))
         } catch (e: SecurityException) {
             // Not the default SMS app any more: the system record is no longer ours.
         }

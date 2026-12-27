@@ -49,7 +49,8 @@ Garde-fous contre une réponse envoyée à la mauvaise personne (la conversation
 ## Limites connues des messages
 - La base de messages **n'est pas chiffrée** (elle est protégée par le stockage privé d'Android) : un téléphone « rooté » pourrait la lire. Chiffrement Keystore possible plus tard.
 - Les codes de sécurité reçus par SMS sont **conservés en clair** dans cette base (masqués à l'écran, jamais lus à voix haute).
-- « Effacer les messages » supprime l'historique **de Simple** (avec écrasement et compactage de la base). La boîte SMS **du système** (celle d'Android, lue par les autres applications) n'est pas touchée, et elle survit à la désinstallation de Simple.
+- « Effacer les messages » supprime l'historique **de Simple** (avec écrasement et compactage de la base). La boîte SMS **du système** (celle d'Android, lue par les autres applications) n'est pas touchée, et elle survit à la désinstallation de Simple. Ce qui a été effacé ne revient pas si Simple recopie un jour les SMS du téléphone (historique endommagé).
+- « Réessayer » retire de la boîte SMS du système la ligne du message **qui n'était pas parti**, remplacée par celle du nouvel envoi. Sur un téléphone à deux cartes SIM, Simple retient, par conversation, laquelle a reçu le dernier message (pour répondre avec la même) ; « Effacer les messages » l'efface aussi.
 - Le texte reçu est nettoyé des caractères de contrôle et d'inversion de sens (qui peuvent faire lire un texte autrement que ce qu'il dit).
 - Un expéditeur de SMS peut se faire passer pour quelqu'un : un faux SMS « de Marie » (même numéro falsifié) affichera sa photo. C'est inhérent au SMS.
 
