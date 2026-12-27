@@ -19,9 +19,9 @@ cat <<MSG
 
 Created: $OUT   (BACK IT UP somewhere safe: a password manager + an offline copy)
 
-Add these 4 GitHub secrets (Settings > Secrets and variables > Actions), e.g. with the gh CLI:
-  base64 -w0 "$OUT" | gh secret set ANDROID_KEYSTORE_BASE64
-  gh secret set ANDROID_KEYSTORE_PASSWORD   # the password you just typed
-  gh secret set ANDROID_KEY_PASSWORD        # same password
-  echo -n "$ALIAS" | gh secret set ANDROID_KEY_ALIAS
+Add these 4 GitHub secrets to the "release" environment (Settings > Environments > release), never to the repository itself, e.g. with the gh CLI:
+  base64 -w0 "$OUT" | gh secret set --env release ANDROID_KEYSTORE_BASE64
+  gh secret set --env release ANDROID_KEYSTORE_PASSWORD   # the password you just typed
+  gh secret set --env release ANDROID_KEY_PASSWORD        # same password
+  echo -n "$ALIAS" | gh secret set --env release ANDROID_KEY_ALIAS
 MSG

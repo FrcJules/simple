@@ -5,9 +5,26 @@ on:
 # Nothing by default: each job asks only for what it needs (supply-chain hardening, see docs/release.md).
 permissions: {}
 jobs:
+  # First and on a machine of its own, without the "release" environment: test-only libraries (Robolectric, Roborazzi…) never run where
+  # the keystore will be.
+  tests:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    defaults:
+      run: { working-directory: apps/launcher-android }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with: { gradle-version: 9.6.0, cache-disabled: true }
+      - run: gradle --no-daemon :app:testDebugUnitTest
+
   # Signs the bundle and uploads it to Play. The "release" environment requires a maintainer's approval before this job starts;
   # it protects the signing and Play secrets only once they are environment secrets (docs/release.md).
   android:
+    needs: [tests]
     runs-on: ubuntu-latest
     environment: release
     permissions: { contents: read }
@@ -23,9 +40,6 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with: { gradle-version: 9.6.0, cache-disabled: true }
-      # Tests first, with no secret anywhere: test-only libraries (Robolectric, Roborazzi…) never run next to the keystore.
-      - name: Unit tests (no secrets)
-        run: gradle --no-daemon :app:testDebugUnitTest
       # Secrets are given to the single step that needs each of them, never to the whole job.
       - name: Decode keystore
         env: { KS: "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" }
