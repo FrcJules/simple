@@ -46,6 +46,11 @@ Avec un **autre téléphone** (ou un proche) :
 - Envoi d'un SMS : accepté par Android, mais la SIM par défaut n'avait pas de réseau : « Non envoyé » et « Réessayer » s'affichent bien.
 - Pas essayé : SMS qui part et qui arrive vraiment, MMS, WhatsApp, vrai appel manqué, mode avion, longue veille, redémarrage.
 
+**Même téléphone, 27 décembre 2026**, lettres au maximum (×2) :
+- Bon : 15 demandes hostiles d'autres applications (liens, codes d'opérateur, fichiers abîmés) refusées ou sans effet, aucune donnée personnelle dans les journaux ; mode avion annoncé sur l'accueil ; « Réessayer » touché deux fois de suite : un seul envoi, un seul message ; « Non envoyé » dans la liste ; flèches ; « Écouter » et « Arrêter » ; « Retour » ferme la recherche sans quitter « Appeler ».
+- Corrigé : après un historique endommagé, « Pas encore de messages » restait affiché alors que le téléphone avait encore les SMS ; après un envoi, le nouveau message restait sous le bord de l'écran.
+- Toujours pas essayé : SMS qui part et qui arrive vraiment, MMS, WhatsApp, vrai appel manqué, longue veille, redémarrage avec un code.
+
 ## 4. Revenir en arrière
 Réglages Android → Applications → Applications par défaut → **Application SMS** → choisissez l'ancienne. Rien n'est perdu côté Android.
 
